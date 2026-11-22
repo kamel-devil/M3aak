@@ -23,10 +23,27 @@ import 'package:provider/provider.dart';
 
 class NotificationHelper {
 
+  /// iOS: show the banner and play the default sound for notifications the
+  /// app displays itself while it is open.
+  static const DarwinNotificationDetails _iosDetails = DarwinNotificationDetails(
+    presentAlert: true, presentBanner: true, presentList: true,
+    presentBadge: true, presentSound: true, sound: 'default',
+  );
+
 
   // {is_read: 0, image: , body: new-messages.demo_data_is_being_reset_to_default., type: demo_reset, title: Demo reset alert, order_id: }
 
   static Future<void> initialize(FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin) async {
+    try {
+      await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+    } catch (e) {
+      debugPrint('Error setting foreground notification options: $e');
+    }
+
     var androidInitialize = const AndroidInitializationSettings('notification_icon');
     var iOSInitialize = const DarwinInitializationSettings();
     var initializationsSettings = InitializationSettings(android: androidInitialize, iOS: iOSInitialize);
@@ -174,43 +191,43 @@ class NotificationHelper {
   }
 
   static Future<void> showNotification(RemoteMessage message, FlutterLocalNotificationsPlugin fln, bool data) async {
-    if(!Platform.isIOS) {
-      String? title;
-      String? body;
-      String? orderID;
-      String? image;
-      NotificationBody notificationBody = convertNotification(message.data);
-      if(data) {
-        title = message.data['title'];
-        body = message.data['body'];
-        orderID = message.data['order_id'];
-        image = (message.data['image'] != null && message.data['image'].isNotEmpty)
-            ? message.data['image'].startsWith('http') ? message.data['image']
-            : '${AppConstants.baseUrl}/storage/app/public/notification/${message.data['image']}' : null;
-      }else {
-        title = message.notification?.title;
-        body = message.notification?.body;
-        orderID = message.notification?.titleLocKey;
-        if(Platform.isAndroid) {
-          image = (message.notification?.android?.imageUrl != null && message.notification!.android!.imageUrl!.isNotEmpty)
-              ? message.notification!.android!.imageUrl!.startsWith('http') ? message.notification!.android!.imageUrl
-              : '${AppConstants.baseUrl}/storage/app/public/notification/${message.notification?.android?.imageUrl}' : null;
-        }else if(Platform.isIOS) {
-          image = (message.notification?.apple?.imageUrl != null && message.notification!.apple!.imageUrl!.isNotEmpty)
-              ? message.notification!.apple!.imageUrl!.startsWith('http') ? message.notification?.apple?.imageUrl
-              : '${AppConstants.baseUrl}/storage/app/public/notification/${message.notification!.apple!.imageUrl}' : null;
-        }
+    String? title;
+    String? body;
+    String? orderID;
+    String? image;
+    NotificationBody notificationBody = convertNotification(message.data);
+    if(data) {
+      title = message.data['title'];
+      body = message.data['body'];
+      orderID = message.data['order_id'];
+      image = (message.data['image'] != null && message.data['image'].isNotEmpty)
+          ? message.data['image'].startsWith('http') ? message.data['image']
+          : '${AppConstants.baseUrl}/storage/app/public/notification/${message.data['image']}' : null;
+    }else {
+      title = message.notification?.title ?? message.data['title'];
+      body = message.notification?.body ?? message.data['body'];
+      orderID = message.notification?.titleLocKey;
+      if(Platform.isAndroid) {
+        image = (message.notification?.android?.imageUrl != null && message.notification!.android!.imageUrl!.isNotEmpty)
+            ? message.notification!.android!.imageUrl!.startsWith('http') ? message.notification!.android!.imageUrl
+            : '${AppConstants.baseUrl}/storage/app/public/notification/${message.notification?.android?.imageUrl}' : null;
+      }else if(Platform.isIOS) {
+        image = (message.notification?.apple?.imageUrl != null && message.notification!.apple!.imageUrl!.isNotEmpty)
+            ? message.notification!.apple!.imageUrl!.startsWith('http') ? message.notification?.apple?.imageUrl
+            : '${AppConstants.baseUrl}/storage/app/public/notification/${message.notification!.apple!.imageUrl}' : null;
       }
+    }
 
-      if(image != null && image.isNotEmpty) {
-        try{
-          await showBigPictureNotificationHiddenLargeIcon(title, body, orderID, notificationBody, image, fln);
-        }catch(e) {
-          await showBigTextNotification(title, body!, orderID, notificationBody, fln);
-        }
-      }else {
-        await showBigTextNotification(title, body!, orderID, notificationBody, fln);
+    if(body == null || body.isEmpty) return;
+
+    if(image != null && image.isNotEmpty) {
+      try{
+        await showBigPictureNotificationHiddenLargeIcon(title, body, orderID, notificationBody, image, fln);
+      }catch(e) {
+        await showBigTextNotification(title, body, orderID, notificationBody, fln);
       }
+    }else {
+      await showBigTextNotification(title, body, orderID, notificationBody, fln);
     }
   }
 
@@ -219,7 +236,7 @@ class NotificationHelper {
       '6valley', '6valley', playSound: true,
       importance: Importance.max, priority: Priority.max, sound: RawResourceAndroidNotificationSound('notification'),
     );
-    const NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics);
+    const NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics, iOS: _iosDetails);
     await fln.show(0, title, body, platformChannelSpecifics, payload: notificationBody != null ? jsonEncode(notificationBody.toJson()) : null);
   }
 
@@ -233,7 +250,7 @@ class NotificationHelper {
       styleInformation: bigTextStyleInformation, priority: Priority.max, playSound: true,
       sound: const RawResourceAndroidNotificationSound('notification'),
     );
-    NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics);
+    NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics, iOS: _iosDetails);
     await fln.show(0, title, body, platformChannelSpecifics, payload: notificationBody != null ? jsonEncode(notificationBody.toJson()) : null);
   }
 
@@ -251,7 +268,7 @@ class NotificationHelper {
       styleInformation: bigPictureStyleInformation, importance: Importance.max,
       sound: const RawResourceAndroidNotificationSound('notification'),
     );
-    final NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics);
+    final NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics, iOS: _iosDetails);
     await fln.show(0, title, body, platformChannelSpecifics, payload: notificationBody != null ? jsonEncode(notificationBody.toJson()) : null);
   }
 

@@ -53,7 +53,7 @@ class ConditionCheckBox extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
                 child: Text(getTranslated('terms_condition', context)!, style: textBold.copyWith(
-                  fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).primaryColor,
+                  fontSize: Dimensions.fontSizeSmall, color: AppPalette.brandInk(context),
                 )),
               ),
             ),

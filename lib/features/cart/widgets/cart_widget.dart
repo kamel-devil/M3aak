@@ -241,7 +241,7 @@ class _CartProductDetailsWidget extends StatelessWidget {
               cartModel?.variant ?? '',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).primaryColor),
+              style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: AppPalette.brandInk(context)),
             ),
           ),
 

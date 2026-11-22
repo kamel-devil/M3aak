@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/clearance_sale/widgets/clearance_sale_shop_list_widget.dart';
@@ -83,7 +84,7 @@ class _ShopOverviewScreenState extends State<ShopOverviewScreen> {
                               alignment: Alignment.bottomRight,
                               child: Row(mainAxisSize: MainAxisSize.min, children: [
                                 Text('${couponController.couponCurrentIndex+1}',
-                                  style: textMedium.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeExtraSmall),),
+                                  style: textMedium.copyWith(color: AppPalette.brandInk(context), fontSize: Dimensions.fontSizeExtraSmall),),
                                 Text('/${couponController.couponItemModel!.coupons!.length}',
                                   style: textRegular.copyWith(color: Theme.of(context).hintColor, fontSize: Dimensions.fontSizeExtraSmall),),
                               ]),

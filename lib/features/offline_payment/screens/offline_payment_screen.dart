@@ -63,7 +63,7 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
     if (methods.isEmpty || checkoutProvider.offlineMethodSelectedIndex < 0) return true;
     final infos = methods[checkoutProvider.offlineMethodSelectedIndex].methodInformations ?? [];
     for (int i = 0; i < infos.length; i++) {
-      if (infos[i].isRequired == 1 &&
+      if (!infos[i].isDisplayOnly && infos[i].isRequired == 1 &&
           (i >= checkoutProvider.inputFieldControllerList.length ||
               checkoutProvider.inputFieldControllerList[i].text.trim().isEmpty)) {
         return true;
@@ -125,7 +125,9 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
 
                   for (int index = 0; index < infos.length && index < checkoutProvider.inputFieldControllerList.length; index++) ...[
                     const SizedBox(height: 14),
-                    if ((infos[index].isImage ?? 0) == 1) ...[
+                    if (infos[index].isDisplayOnly)
+                      _DisplayNote(title: _label(infos[index].customerInput), text: infos[index].customerPlaceholder ?? '')
+                    else if ((infos[index].isImage ?? 0) == 1) ...[
                       _FieldLabel(text: _label(infos[index].customerInput), required: infos[index].isRequired == 1),
                       const SizedBox(height: 8),
                       checkoutProvider.inputFieldControllerList[index].text.isEmpty
@@ -392,7 +394,7 @@ class _AccountCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(method.methodName ?? '',
-                style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: AppPalette.primaryDeep)),
+                style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: AppPalette.textHighlight(context))),
           ),
         ]),
         for (final field in fields) ...[
@@ -549,7 +551,7 @@ class _UploadedReceipt extends StatelessWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
             child: Text(getTranslated('checkout_change', context) ?? '',
-                style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: AppPalette.primaryDeep)),
+                style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: AppPalette.textHighlight(context))),
           ),
           const SizedBox(height: 6),
           TextButton(
@@ -611,6 +613,34 @@ class _PayButton extends StatelessWidget {
           ]),
         ),
       ),
+    );
+  }
+}
+
+
+/// A field the admin marked "display only": shown as information.
+class _DisplayNote extends StatelessWidget {
+  final String title;
+  final String text;
+  const _DisplayNote({required this.title, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final Color? textColor = Theme.of(context).textTheme.bodyLarge?.color;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(color: AppPalette.tint(context), borderRadius: BorderRadius.circular(18)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.info_outline_rounded, size: 18, color: Theme.of(context).primaryColor),
+        const SizedBox(width: 10),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: textColor)),
+          if (text.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(text, style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall + 1, color: textColor)),
+          ],
+        ])),
+      ]),
     );
   }
 }

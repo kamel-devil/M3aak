@@ -53,37 +53,39 @@ class PharmacyBannerCarousel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-        final BannerController bannerProvider =
-            Provider.of<BannerController>(context, listen: false);
-        final List<BannerModel> mainBanners = banners;
-        final double width = MediaQuery.of(context).size.width;
-        final double bannerHeight = width * .46;
+    final BannerController bannerProvider =
+        Provider.of<BannerController>(context, listen: false);
+    final List<BannerModel> mainBanners = banners;
+    final double width = MediaQuery.of(context).size.width;
+    final double bannerHeight = (width - 32) * .46;
 
-        return Column(
-          children: [
-            SizedBox(
-              height: bannerHeight + 16,
-              child: CarouselSlider.builder(
-                options: CarouselOptions(
-                  height: bannerHeight + 16,
-                  viewportFraction: .9,
-                  autoPlay: mainBanners.length > 1,
-                  enableInfiniteScroll: mainBanners.length > 1,
-                  autoPlayInterval: const Duration(seconds: 5),
-                  autoPlayAnimationDuration: const Duration(milliseconds: 800),
-                  autoPlayCurve: Curves.easeInOutCubic,
-                  pauseAutoPlayOnTouch: true,
-                  enlargeCenterPage: true,
-                  enlargeFactor: .08,
-                  onPageChanged: (index, reason) => onPageChanged(index),
-                ),
-                itemCount: mainBanners.length,
-                itemBuilder: (context, index, _) {
-                  final banner = mainBanners[index];
-                  final bool hasCaption = banner.title?.isNotEmpty ?? false;
-                  final bool hasButton = banner.buttonText?.isNotEmpty ?? false;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        children: [
+          SizedBox(
+            height: bannerHeight,
+            child: CarouselSlider.builder(
+              options: CarouselOptions(
+                height: bannerHeight,
+                viewportFraction: 1.0,
+                autoPlay: mainBanners.length > 1,
+                enableInfiniteScroll: mainBanners.length > 1,
+                autoPlayInterval: const Duration(seconds: 5),
+                autoPlayAnimationDuration: const Duration(milliseconds: 700),
+                autoPlayCurve: Curves.easeInOutCubic,
+                pauseAutoPlayOnTouch: true,
+                onPageChanged: (index, reason) => onPageChanged(index),
+              ),
+              itemCount: mainBanners.length,
+              itemBuilder: (context, index, _) {
+                final banner = mainBanners[index];
+                final bool hasCaption = banner.title?.isNotEmpty ?? false;
+                final bool hasButton = banner.buttonText?.isNotEmpty ?? false;
 
-                  return PressableScale(
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: PressableScale(
                     scale: .98,
                     haptic: false,
                     onTap: () {
@@ -97,42 +99,43 @@ class PharmacyBannerCarousel extends StatelessWidget {
                         );
                       }
                     },
-                    child: Container(
-                      margin: const EdgeInsets.fromLTRB(4, 0, 4, 16),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: AppPalette.softShadow(context),
-                      ),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(24),
-                        child: Stack(fit: StackFit.expand, children: [
-                          ColoredBox(
-                            color: AppPalette.tint(context),
-                            child: CustomImageWidget(
-                              image: '${banner.photoFullUrl?.path}',
-                              fit: BoxFit.cover,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Stack(fit: StackFit.expand, children: [
+                        CustomImageWidget(
+                          image: '${banner.photoFullUrl?.path}',
+                          fit: BoxFit.cover,
+                        ),
+                          // Floating Frosted Page Counter Badge
+                          if (mainBanners.length > 1)
+                            PositionedDirectional(
+                              top: 10,
+                              end: 10,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: .45),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(color: Colors.white.withValues(alpha: .2), width: 1),
+                                ),
+                                child: Text(
+                                  '${index + 1} / ${mainBanners.length}',
+                                  style: textBold.copyWith(color: Colors.white, fontSize: 10),
+                                ),
+                              ),
                             ),
-                          ),
-                          // Thin glass rim.
-                          DecoratedBox(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(24),
-                              border: Border.all(
-                                  color: Colors.white.withValues(alpha: .35), width: 1.2),
-                            ),
-                          ),
                           if (hasCaption || hasButton)
                             Align(
                               alignment: Alignment.bottomCenter,
                               child: Container(
-                                padding: const EdgeInsets.fromLTRB(16, 28, 16, 14),
+                                padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
                                 decoration: BoxDecoration(
                                   gradient: LinearGradient(
                                     begin: Alignment.topCenter,
                                     end: Alignment.bottomCenter,
                                     colors: [
                                       Colors.transparent,
-                                      AppPalette.primaryDeep.withValues(alpha: .75),
+                                      AppPalette.primaryDeep.withValues(alpha: .80),
                                     ],
                                   ),
                                 ),
@@ -147,28 +150,28 @@ class PharmacyBannerCarousel extends StatelessWidget {
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: textBold.copyWith(
-                                                  color: Colors.white, fontSize: 16)),
+                                                  color: Colors.white, fontSize: 15)),
                                         if (banner.subTitle?.isNotEmpty ?? false)
                                           Text(banner.subTitle!,
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
                                               style: textRegular.copyWith(
                                                   color: Colors.white.withValues(alpha: .9),
-                                                  fontSize: 12)),
+                                                  fontSize: 11)),
                                       ],
                                     ),
                                   ),
                                   if (hasButton)
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                          horizontal: 14, vertical: 8),
+                                          horizontal: 12, vertical: 6),
                                       decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(14),
+                                        gradient: AppPalette.offerGradient,
+                                        borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: Text(banner.buttonText!,
                                           style: textBold.copyWith(
-                                              color: AppPalette.primaryDeep, fontSize: 12)),
+                                              color: Colors.white, fontSize: 11)),
                                     ),
                                 ]),
                               ),
@@ -180,28 +183,31 @@ class PharmacyBannerCarousel extends StatelessWidget {
                 },
               ),
             ),
-            if (mainBanners.length > 1)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: List.generate(mainBanners.length, (index) {
-                  final bool isActive = index == currentIndex;
-                  return AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
-                    curve: Curves.easeOutCubic,
-                    width: isActive ? 22 : 7,
-                    height: 7,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      gradient: isActive ? AppPalette.brandGradient : null,
-                      color: isActive
-                          ? null
-                          : Theme.of(context).primaryColor.withValues(alpha: .22),
-                    ),
-                  );
-                }),
-              ),
+          if (mainBanners.length > 1) ...[
+            const SizedBox(height: 10),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(mainBanners.length, (index) {
+                final bool isActive = index == currentIndex;
+                return AnimatedContainer(
+                  duration: const Duration(milliseconds: 300),
+                  curve: Curves.easeOutCubic,
+                  width: isActive ? 22 : 6,
+                  height: 6,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(20),
+                    gradient: isActive ? AppPalette.offerGradient : null,
+                    color: isActive
+                        ? null
+                        : Theme.of(context).primaryColor.withValues(alpha: .22),
+                  ),
+                );
+              }),
+            ),
           ],
-        );
+        ],
+      ),
+    );
   }
 }

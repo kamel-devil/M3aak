@@ -187,7 +187,7 @@ class ShopInfoWidget extends StatelessWidget {
                       side: BorderSide(color: AppPalette.glassBorder(context)),
                     ),
                   ),
-                  icon: const Icon(Icons.chat_bubble_outline_rounded, color: AppPalette.primaryDeep, size: 19),
+                  icon: Icon(Icons.chat_bubble_outline_rounded, color: AppPalette.brandInk(context), size: 19),
                 ),
               ]),
               const SizedBox(height: 12),

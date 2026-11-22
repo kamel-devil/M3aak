@@ -60,30 +60,34 @@ class ReviewAndSpecificationSectionWidget extends StatelessWidget {
                       ),
                     ),
                   ),
-                  Row(children: [
-                    _Segment(
-                      label: getTranslated('description', context) ?? '',
-                      icon: Icons.description_outlined,
-                      selected: !reviewSelected,
-                      onTap: () => controller.selectReviewSection(false),
-                    ),
-                    if (showReviews)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
                       _Segment(
-                        label: getTranslated('reviews', context) ?? '',
-                        icon: Icons.star_outline_rounded,
-                        selected: reviewSelected,
-                        onTap: () => controller.selectReviewSection(true),
-                        badge: Consumer<ReviewController>(
-                          builder: (context, reviewController, _) => Text(
-                            '${reviewController.reviewList?.length ?? 0}',
-                            style: textBold.copyWith(
-                              fontSize: Dimensions.fontSizeExtraSmall,
-                              color: Colors.white,
+                        label: getTranslated('description', context) ?? '',
+                        icon: Icons.description_outlined,
+                        selected: !reviewSelected,
+                        onTap: () => controller.selectReviewSection(false),
+                      ),
+                      if (showReviews)
+                        _Segment(
+                          label: getTranslated('reviews', context) ?? '',
+                          icon: Icons.star_outline_rounded,
+                          selected: reviewSelected,
+                          onTap: () => controller.selectReviewSection(true),
+                          badge: Consumer<ReviewController>(
+                            builder: (context, reviewController, _) => Text(
+                              '${reviewController.reviewList?.length ?? 0}',
+                              style: textBold.copyWith(
+                                fontSize: Dimensions.fontSizeExtraSmall,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                  ]),
+                    ],
+                  ),
                 ]);
               }),
             ),
@@ -110,33 +114,41 @@ class _Segment extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = selected ? AppPalette.primaryDeep : Theme.of(context).hintColor;
+    final Color textColor = AppPalette.isDark(context) ? AppPalette.secondary : AppPalette.primaryDeep;
+    final Color color = selected ? textColor : Theme.of(context).hintColor;
     return Expanded(
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, size: 18, color: color),
-          const SizedBox(width: 6),
-          Flexible(
-            child: AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 250),
-              style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: color),
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ),
-          ),
-          if (badge != null) ...[
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
-                color: AppPalette.primary,
-                borderRadius: BorderRadius.circular(10),
+        child: Center(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 18, color: color),
+              const SizedBox(width: 6),
+              Flexible(
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 250),
+                  style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: color),
+                  child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
               ),
-              child: badge,
-            ),
-          ],
-        ]),
+              if (badge != null) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppPalette.primary,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: badge,
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

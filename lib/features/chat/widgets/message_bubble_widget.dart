@@ -468,7 +468,7 @@ class _MediaGridWidgetState extends State<_MediaGridWidget> {
                                   ),
                                   child: Icon(
                                     Icons.play_arrow,
-                                    color: Theme.of(context).primaryColor,
+                                    color: AppPalette.primaryDeep,
                                     size: 40,
                                   ),
                                 ),
@@ -531,7 +531,7 @@ class _DownloadButtonWidget extends StatelessWidget {
       ),
       child: Padding(
         padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-        child: Icon(Icons.file_download_outlined, color: Theme.of(context).primaryColor),
+        child: Icon(Icons.file_download_outlined, color: AppPalette.brandInk(context)),
       ),
     );
   }

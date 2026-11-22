@@ -226,7 +226,7 @@ class _SearchIdleView extends StatelessWidget {
                         border: Border.all(color: AppPalette.glassBorder(context)),
                       ),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        Icon(Icons.trending_up_rounded, size: 16, color: Theme.of(context).primaryColor),
+                        Icon(Icons.trending_up_rounded, size: 16, color: AppPalette.brandInk(context)),
                         const SizedBox(width: 6),
                         ConstrainedBox(
                           constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * .6),

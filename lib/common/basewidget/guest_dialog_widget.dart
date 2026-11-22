@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/helper/route_healper.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
@@ -32,7 +33,7 @@ class GuestDialog extends StatelessWidget {
                   child: Container(padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
                     alignment: Alignment.center,
                     decoration: const BoxDecoration(borderRadius: BorderRadius.only(bottomLeft: Radius.circular(10))),
-                    child: Text(getTranslated('cancel', context)!, style: titilliumBold.copyWith(color: Theme.of(context).primaryColor))))),
+                    child: Text(getTranslated('cancel', context)!, style: titilliumBold.copyWith(color: AppPalette.brandInk(context)))))),
 
                 Expanded(child: InkWell(
                   onTap: () {

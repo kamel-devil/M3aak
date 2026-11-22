@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/custom_asset_image_widget.dart';
@@ -297,7 +298,7 @@ class _OnlySocialLoginWidgetState extends State<OnlySocialLoginWidget> {
                       TextSpan(text: getTranslated('guest', context),
                         style: titilliumRegular.copyWith(
                           fontSize: Dimensions.fontSizeDefault,
-                          color: Theme.of(context).primaryColor,
+                          color: AppPalette.brandInk(context),
                           fontWeight: FontWeight.w600,
                         ),
                       ),

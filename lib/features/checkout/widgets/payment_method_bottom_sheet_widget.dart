@@ -126,7 +126,8 @@ class PaymentMethodBottomSheetWidgetState extends State<PaymentMethodBottomSheet
                                 selected: checkoutController.isOfflineChecked,
                                 onTap: () => checkoutController.setOfflineChecked('offline'),
                                 expanded: checkoutController.isOfflineChecked
-                                    ? Wrap(spacing: 8, runSpacing: 8, children: [
+                                    ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                      Wrap(spacing: 8, runSpacing: 8, children: [
                                         for (int index = 0; index < offlineMethods.length; index++)
                                           ChoiceChip(
                                             label: Text(offlineMethods[index].methodName ?? ''),
@@ -143,7 +144,13 @@ class PaymentMethodBottomSheetWidgetState extends State<PaymentMethodBottomSheet
                                                 ? Theme.of(context).primaryColor : AppPalette.glassBorder(context)),
                                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                           ),
-                                      ])
+                                      ]),
+                                      _OfflineMethodNotes(
+                                        method: (checkoutController.offlineMethodSelectedIndex >= 0 &&
+                                                checkoutController.offlineMethodSelectedIndex < offlineMethods.length)
+                                            ? offlineMethods[checkoutController.offlineMethodSelectedIndex] : null,
+                                      ),
+                                    ])
                                     : null,
                               ),
                               const SizedBox(height: 10),
@@ -307,4 +314,39 @@ bool _isPaymentMethodsAvailable(BuildContext context, List<OfflineMethods>? offl
   bool isOfflinePaymentMethodsOn = offlineMethods?.isNotEmpty ?? false;
 
   return isCashOnDeliveryOn || isWalletOn || isOnlinePaymentMethodsOn || isOfflinePaymentMethodsOn;
+}
+
+
+/// Display-only fields of an offline method (e.g. "Pay by card with the
+/// courier: bring the card machine"), shown as notes rather than inputs.
+class _OfflineMethodNotes extends StatelessWidget {
+  final OfflineMethods? method;
+  const _OfflineMethodNotes({required this.method});
+
+  @override
+  Widget build(BuildContext context) {
+    final notes = (method?.methodInformations ?? []).where((info) => info.isDisplayOnly).toList();
+    if (notes.isEmpty) return const SizedBox.shrink();
+    final Color? textColor = Theme.of(context).textTheme.bodyLarge?.color;
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final note in notes)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.info_outline_rounded, size: 16, color: Theme.of(context).primaryColor),
+              const SizedBox(width: 6),
+              Expanded(child: Text.rich(TextSpan(children: [
+                TextSpan(text: (note.customerInput ?? '').replaceAll('_', ' '),
+                    style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: textColor)),
+                if ((note.customerPlaceholder ?? '').isNotEmpty)
+                  TextSpan(text: ': ${note.customerPlaceholder}',
+                      style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: textColor)),
+              ]))),
+            ]),
+          ),
+      ]),
+    );
+  }
 }

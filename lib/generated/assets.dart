@@ -14,8 +14,7 @@ class Assets {
 class $AssetsImagesGen {
   const $AssetsImagesGen();
 
-  final AssetGenImage a20260226699f9fecc4ffb =
-      const AssetGenImage('assets/images/2026-02-26-699f9fecc4ffb.png');
+
   final AssetGenImage a1 = const AssetGenImage('assets/images/a1.png');
   final AssetGenImage a2 = const AssetGenImage('assets/images/a2.png');
   final AssetGenImage aboutUs =

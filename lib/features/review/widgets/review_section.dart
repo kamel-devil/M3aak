@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/product_details/controllers/product_details_controller.dart';
 import 'package:kk_thotix_m3aak/features/review/controllers/review_controller.dart';
@@ -66,7 +67,7 @@ class ReviewSection extends StatelessWidget {
               }
               },
                 child: reviewController.reviewList != null && reviewController.reviewList!.length > 3?
-                Text(getTranslated('view_more', context)!, style: titilliumRegular.copyWith(color: Theme.of(context).primaryColor)):
+                Text(getTranslated('view_more', context)!, style: titilliumRegular.copyWith(color: AppPalette.brandInk(context))):
                 const SizedBox())
           ]),
         );

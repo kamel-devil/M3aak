@@ -20,6 +20,8 @@ class CustomImageWidget extends StatelessWidget {
       imageUrl: image, fit: fit?? BoxFit.cover,
       height: height,width: width,
       memCacheWidth: _memCacheWidth(context),
+      fadeInDuration: const Duration(milliseconds: 250),
+      fadeOutDuration: const Duration(milliseconds: 150),
       errorWidget: (c, o, s) => Image.asset(placeholder?? Images.placeholder, height: height, width: width, fit: BoxFit.cover),
     );
   }

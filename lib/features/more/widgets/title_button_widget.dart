@@ -61,8 +61,8 @@ class MenuButtonWidget extends StatelessWidget {
               ),
             ),
             child: icon != null
-                ? Icon(icon, size: 20, color: color)
-                : CustomAssetImageWidget(image, width: 20, height: 20, fit: BoxFit.contain, color: color),
+                ? Icon(icon, size: 20, color: color == AppPalette.primary ? AppPalette.brandInk(context) : color)
+                : CustomAssetImageWidget(image, width: 20, height: 20, fit: BoxFit.contain, color: color == AppPalette.primary ? AppPalette.brandInk(context) : color),
           ),
           const SizedBox(width: 12),
           Expanded(

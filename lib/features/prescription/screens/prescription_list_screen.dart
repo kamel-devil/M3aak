@@ -29,9 +29,11 @@ class _PrescriptionListScreenState extends State<PrescriptionListScreen> {
   @override
   void initState() {
     super.initState();
-    if (Provider.of<AuthController>(context, listen: false).isLoggedIn()) {
-      Provider.of<PrescriptionController>(context, listen: false).getPrescriptions(1);
-    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && Provider.of<AuthController>(context, listen: false).isLoggedIn()) {
+        Provider.of<PrescriptionController>(context, listen: false).getPrescriptions(1);
+      }
+    });
     _scrollController.addListener(_onScroll);
   }
 
@@ -173,12 +175,12 @@ class _PrescriptionCard extends StatelessWidget {
                 Text('${prescription.imageUrls.length}', style: textRegular.copyWith(fontSize: 12, color: Theme.of(context).hintColor)),
                 if (hasResponse) ...[
                   const SizedBox(width: 12),
-                  const Icon(Icons.mark_chat_read_rounded, size: 14, color: AppPalette.primary),
+                  Icon(Icons.mark_chat_read_rounded, size: 14, color: AppPalette.brandInk(context)),
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text(getTranslated('pharmacist_response', context) ?? '',
                         maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: textMedium.copyWith(fontSize: 12, color: AppPalette.primary)),
+                        style: textMedium.copyWith(fontSize: 12, color: AppPalette.brandInk(context))),
                   ),
                 ],
               ]),

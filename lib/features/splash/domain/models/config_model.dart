@@ -57,7 +57,7 @@ class ConfigModel {
   OfflinePayment? offlinePayment;
   String? paymentMethodImagePath;
   String? refEarningStatus;
-  String? activeTheme;
+  final String activeTheme = 'theme_aster';
   List<PopularTags>? popularTags;
   int? guestCheckOut;
   int? addFundsToWallet;
@@ -145,7 +145,6 @@ class ConfigModel {
         this.offlinePayment,
         this.paymentMethodImagePath,
         this.refEarningStatus,
-        this.activeTheme,
         this.popularTags,
         this.guestCheckOut,
         this.addFundsToWallet,
@@ -179,7 +178,7 @@ class ConfigModel {
       });
 
   ConfigModel.fromJson(Map<String, dynamic> json) {
-    brandSetting = json['brand_setting'];
+    brandSetting = json['brand_setting']?.toString();
     digitalProductSetting = json['digital_product_setting'];
     systemDefaultCurrency = json['system_default_currency'];
     digitalPayment = json['digital_payment'];
@@ -287,8 +286,6 @@ class ConfigModel {
     offlinePayment = json['offline_payment'] != null ? OfflinePayment.fromJson(json['offline_payment']) : null;
     paymentMethodImagePath = json['payment_method_image_path'];
     refEarningStatus = json['ref_earning_status'].toString();
-    activeTheme = json['active_theme'];
-    //activeTheme = 'theme_lifestyle';
     if (json['popular_tags'] != null) {
       popularTags = <PopularTags>[];
       json['popular_tags'].forEach((v) {

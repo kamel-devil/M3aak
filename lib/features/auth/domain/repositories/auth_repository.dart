@@ -2,6 +2,7 @@ import 'dart:developer';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:kk_thotix_m3aak/data/datasource/remote/dio/dio_client.dart';
 import 'package:kk_thotix_m3aak/data/datasource/remote/exception/api_error_handler.dart';
 import 'package:kk_thotix_m3aak/data/model/api_response.dart';
@@ -104,12 +105,28 @@ class AuthRepository implements AuthRepoInterface{
   Future<String?> _getDeviceToken() async {
     String? deviceToken;
     if(Platform.isIOS) {
-      deviceToken = await FirebaseMessaging.instance.getToken();
+      // On iOS the FCM token can only be issued once APNs has handed the app
+      // its token; asking earlier throws and the server never gets a token.
+      final FirebaseMessaging messaging = FirebaseMessaging.instance;
+      await messaging.requestPermission(alert: true, badge: true, sound: true);
+      String? apnsToken = await messaging.getAPNSToken();
+      for (int attempt = 0; apnsToken == null && attempt < 6; attempt++) {
+        await Future.delayed(const Duration(milliseconds: 500));
+        apnsToken = await messaging.getAPNSToken();
+      }
+      try {
+        deviceToken = await messaging.getToken();
+      } catch (e) {
+        log('--------FCM token error (iOS)---------- $e');
+      }
     }else {
       deviceToken = await FirebaseMessaging.instance.getToken();
     }
     if (deviceToken != null) {
       log('--------Device Token---------- $deviceToken--');
+      // debugPrint('\n=================== FIREBASE FCM TOKEN ===================');
+      // debugPrint(deviceToken);
+      // debugPrint('==========================================================\n');
     }
     return deviceToken;
   }

@@ -67,10 +67,10 @@ class ProductPopupFilterWidget extends StatelessWidget {
                     border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha: .25), width: 1.2),
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.swap_vert_rounded, size: 18, color: Theme.of(context).primaryColor),
+                    Icon(Icons.swap_vert_rounded, size: 18, color: AppPalette.brandInk(context)),
                     const SizedBox(width: 4),
                     Text(getTranslated('sort_by', context) ?? '',
-                        style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall + 1, color: Theme.of(context).primaryColor)),
+                        style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall + 1, color: AppPalette.brandInk(context))),
                   ]),
                 ),
               ),

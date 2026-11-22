@@ -107,7 +107,7 @@ class NotificationItemWidget extends StatelessWidget {
                         textDirection: TextDirection.ltr,
                         style: textMedium.copyWith(
                           fontSize: Dimensions.fontSizeExtraSmall + 1,
-                          color: Theme.of(context).primaryColor,
+                          color: AppPalette.brandInk(context),
                         )),
                     ],
                   )),

@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/tracking/widgets/line_dashed_widget.dart';
@@ -41,7 +42,7 @@ class StatusStepperWidget extends StatelessWidget {
               Column(mainAxisAlignment: MainAxisAlignment.start, crossAxisAlignment: CrossAxisAlignment.start, children: [
 
                 checked?
-                Text(title!, style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).primaryColor)):
+                Text(title!, style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: AppPalette.brandInk(context))):
                 Text(title!, style: textRegular.copyWith(fontSize: Dimensions.fontSizeLarge, color: Theme.of(context).hintColor)),
 
                 if(dateTime != null)
@@ -59,7 +60,7 @@ class StatusStepperWidget extends StatelessWidget {
 
         if(checked)
           Padding(padding: const EdgeInsets.all(8.0),
-              child: SizedBox(child: Icon(CupertinoIcons.checkmark_alt_circle_fill, color: Theme.of(context).primaryColor))),
+              child: SizedBox(child: Icon(CupertinoIcons.checkmark_alt_circle_fill, color: AppPalette.brandInk(context)))),
 
       ],
       ),

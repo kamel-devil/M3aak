@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/order_details/controllers/order_details_controller.dart';
@@ -176,7 +177,7 @@ class _DeliveryManReviewDialogWidgetState extends State<DeliveryManReviewDialogW
                                 if(reviewController.rating > 0 && index == (reviewController.rating-1))
                                   Text(getTranslated(AppConstants.reviewList[reviewController.rating-1], context)!, style: textRegular.copyWith(
                                     fontSize: Dimensions.fontSizeExtraSmall,
-                                    color: Theme.of(context).primaryColor,
+                                    color: AppPalette.brandInk(context),
                                   )),
                               ]),
                             );

@@ -83,13 +83,20 @@ class ProductRepository extends DataSyncService implements ProductRepositoryInte
 
 
   @override
-  Future<ApiResponseModel> getBrandOrCategoryProductList({required bool isBrand, required int id, String searchProduct = '', required int offset}) async {
+  Future<ApiResponseModel> getBrandOrCategoryProductList({
+    required bool isBrand,
+    required int id,
+    int? parentCategoryId,
+    String searchProduct = '',
+    required int offset,
+    int limit = 10,
+  }) async {
     try {
       String uri;
-      if(isBrand){
-        uri = '${AppConstants.brandProductUri}$id?guest_id=1&limit=10&offset=$offset&search=$searchProduct';
-      }else {
-        uri = '${AppConstants.categoryProductUri}$id?guest_id=1&search=$searchProduct&limit=10&offset=$offset';
+      if (isBrand) {
+        uri = '${AppConstants.brandProductUri}$id?guest_id=1&limit=$limit&offset=$offset&search=$searchProduct';
+      } else {
+        uri = '${AppConstants.categoryProductUri}$id?guest_id=1&search=$searchProduct&limit=$limit&offset=$offset';
       }
       final response = await dioClient.get(uri);
       return ApiResponseModel.withSuccess(response);
@@ -171,8 +178,6 @@ class ProductRepository extends DataSyncService implements ProductRepositoryInte
 
   }
 
-
-
   @override
   Future<ApiResponseModel> getClearanceSearchProducts(String query, String? categoryIds, String? brandIds, String? authorIds, String? publishingIds, String? sort, String? priceMin, String? priceMax, int offset, String? productType, String? offerType) async {
 
@@ -199,8 +204,6 @@ class ProductRepository extends DataSyncService implements ProductRepositoryInte
     }
   }
 
-
-
   @override
   Future add(value) {
     // TODO: implement add
@@ -219,21 +222,16 @@ class ProductRepository extends DataSyncService implements ProductRepositoryInte
     throw UnimplementedError();
   }
 
-
-
   @override
   Future getList({int? offset = 1}) {
     // TODO: implement getList
     throw UnimplementedError();
   }
 
-
   @override
   Future update(Map<String, dynamic> body, int id) {
     // TODO: implement update
     throw UnimplementedError();
   }
-
-
 
 }

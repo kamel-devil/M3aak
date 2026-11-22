@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -68,7 +69,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                 left:  Provider.of<LocalizationController>(context, listen: false).isLtr ? Dimensions.paddingSizeLarge : null,
                 right: Provider.of<LocalizationController>(context, listen: false).isLtr ? null : Dimensions.paddingSizeLarge,
                 child: IconButton(
-                  icon: Icon(Icons.arrow_back_ios, size: 20, color: Theme.of(context).primaryColor),
+                  icon: Icon(Icons.arrow_back_ios, size: 20, color: AppPalette.brandInk(context)),
                   onPressed: () {
                     if(widget.fromLogout) {
                       RouterHelper.getDashboardRoute(action: RouteAction.pushNamedAndRemoveUntil);
@@ -148,7 +149,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                                               borderRadius: BorderRadius.circular(3)
                                             ),
                                             child: authProvider.isActiveRememberMe
-                                              ? Icon(Icons.done, color: Theme.of(context).primaryColor, size: 14)
+                                              ? Icon(Icons.done, color: AppPalette.primaryDeep, size: 14)
                                               : const SizedBox.shrink(),
                                           ),
                                           const SizedBox(width: Dimensions.paddingSizeSmall),
@@ -235,7 +236,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                                     style: titilliumRegular.copyWith(
                                       fontWeight: FontWeight.w600,
                                       fontSize: Dimensions.fontSizeDefault,
-                                      color: Theme.of(context).primaryColor,
+                                      color: AppPalette.brandInk(context),
                                     ),
                                   ),
                                 ])),

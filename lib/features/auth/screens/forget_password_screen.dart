@@ -1,10 +1,9 @@
-import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/auth/widgets/auth_ui.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/show_custom_snakbar_widget.dart';
 import 'package:kk_thotix_m3aak/data/model/response_model.dart';
 import 'package:kk_thotix_m3aak/features/splash/domain/models/config_model.dart';
-import 'package:kk_thotix_m3aak/helper/number_checker_helper.dart';
+import 'package:kk_thotix_m3aak/helper/email_checker_helper.dart';
 import 'package:kk_thotix_m3aak/helper/route_healper.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
 import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
@@ -16,7 +15,9 @@ import 'package:kk_thotix_m3aak/common/basewidget/custom_textfield_widget.dart';
 import 'package:provider/provider.dart';
 import 'package:kk_thotix_m3aak/features/auth/enums/from_page.dart';
 
-
+/// Step 1 of the password reset: the customer enters the email on the account
+/// and a verification code is sent to it. The code is then checked on the
+/// verification screen before the new password is set.
 class ForgetPasswordScreen extends StatefulWidget {
   const ForgetPasswordScreen({super.key});
   @override
@@ -25,7 +26,6 @@ class ForgetPasswordScreen extends StatefulWidget {
 
 class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
   TextEditingController? _userInputController;
-  String? _countryCode;
 
   final GlobalKey<ScaffoldMessengerState> _key = GlobalKey();
 
@@ -42,125 +42,79 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
     authProvider.setIsLoading = false;
     authProvider.setIsPhoneVerificationButttonLoading = false;
     authProvider.toggleIsNumberLogin(value: false, isUpdate: false);
-    _countryCode = CountryCode.fromCountryCode(Provider.of<SplashController>(context, listen: false).configModel!.countryCode!).dialCode;
     super.initState();
   }
 
+  @override
+  void dispose() {
+    _userInputController?.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendCode(AuthController authProvider) async {
+    final String email = _userInputController!.text.trim();
+
+    if (email.isEmpty || EmailCheckerHelper.isNotValid(email)) {
+      showCustomSnackBar(getTranslated('enter_valid_email_address', context), context);
+      return;
+    }
+
+    final ResponseModel? response = await authProvider.forgetPassword(config: config, phoneOrEmail: email, type: 'email');
+    if (!mounted) return;
+
+    if (response != null && response.isSuccess) {
+      showCustomSnackBar(response.message, context, isError: false);
+      RouterHelper.getVerificationRoute(
+        userInput: email,
+        fromPage: FromPage.forgetPassword,
+        action: RouteAction.push,
+      );
+    } else if (response != null) {
+      showCustomSnackBar(response.message, context);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final ConfigModel configModel =  Provider.of<SplashController>(context, listen: false).configModel!;
     return Scaffold(
       key: _key,
-
       body: SafeArea(child: Consumer<AuthController>(
-        builder: (context, authProvider,_) {
-          return Consumer<SplashController>(
-            builder: (context, splashProvider, _) {
-              return Form(
-                key: forgetFormKey,
-                child: ListView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 24), children: [
+        builder: (context, authProvider, _) {
+          return Form(
+            key: forgetFormKey,
+            child: ListView(padding: const EdgeInsets.fromLTRB(20, 14, 20, 24), children: [
 
-                  AuthStepHeader(step: 1, total: 3, onBack: () => Navigator.pop(context)),
-                  const SizedBox(height: 36),
+              AuthStepHeader(step: 1, total: 3, onBack: () => Navigator.pop(context)),
+              const SizedBox(height: 36),
 
-                  AuthIllustration(
-                    icon: Icons.lock_reset_rounded,
-                    title: getTranslated('forget_password', context)!,
-                    description: Text(getTranslated('enter_phone_number_for_password_reset', context)!),
-                  ),
-                  const SizedBox(height: 28),
+              AuthIllustration(
+                icon: Icons.lock_reset_rounded,
+                title: getTranslated('forget_password', context)!,
+                description: Text(getTranslated('enter_email_for_password_reset', context)!),
+              ),
+              const SizedBox(height: 28),
 
-                  AuthFormCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  AuthFieldLabel(getTranslated('phone', context) ?? ''),
+              AuthFormCard(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                AuthFieldLabel(getTranslated('email', context) ?? ''),
 
-                  Selector<AuthController, bool>(
-                    selector: (context, authProvider) => authProvider.isNumberLogin,
-                    builder: (_, isNumberLogin, ___) {
-                      return CustomTextFieldWidget(
-                        countryDialCode: isNumberLogin ? _countryCode : null,
-                        showCodePicker: isNumberLogin,
-                        onCountryChanged: (CountryCode value) {
-                          _countryCode = value.dialCode;
-                        },
+                CustomTextFieldWidget(
+                  hintText: '',
+                  isShowBorder: true,
+                  controller: _userInputController,
+                  inputType: TextInputType.emailAddress,
+                  showLabelText: false,
+                ),
+                const SizedBox(height: Dimensions.paddingSizeDefault),
 
-                        onChanged: (String text){
-
-                          final numberRegExp = RegExp(r'^[+-]?[0-9]+$');
-
-                          if(text.isEmpty && authProvider.isNumberLogin){
-                            authProvider.toggleIsNumberLogin();
-                          }
-                          if(text.startsWith(numberRegExp) && !authProvider.isNumberLogin){
-                            authProvider.toggleIsNumberLogin();
-                          }
-
-
-                          final emailRegExp = RegExp(r'@');
-
-                          if(text.contains(emailRegExp) && authProvider.isNumberLogin) {
-                            authProvider.toggleIsNumberLogin();
-                          }
-                        },
-                        hintText: '',
-                        isShowBorder: true,
-                        controller: _userInputController,
-                        inputType: TextInputType.number,
-                        showLabelText: false,
-                      );
-                    },
-                  ),
-                  const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                  CustomButton(
-                    isLoading: (authProvider.isLoading || authProvider.isForgotPasswordLoading),
-                    buttonText: getTranslated('send', context),
-                    onTap: () async {
-                      if(forgetFormKey.currentState?.validate() ?? false) {
-                        if(!(config.emailVerification ?? false) && !(config.phoneVerification ?? false) && config.customerVerification?.phone == 0 && config.customerVerification?.firebase == 0 && config.customerVerification?.email == 0) {
-                          showCustomSnackBar(getTranslated('forgot_password_configuration_is_not', context), context);
-                        } else if (_userInputController!.text.isEmpty) {
-                          showCustomSnackBar(getTranslated('enter_email_or_phone', context), context);
-                        } else if(!NumberCheckerHelper.isNumber(_userInputController!.text.trim())) {
-                          showCustomSnackBar(getTranslated('enter_phone_number', context), context);
-                        } else {
-
-                          String userInput = _userInputController!.text.trim();
-                          bool isNumber = NumberCheckerHelper.isNumber(userInput);
-
-                          if(isNumber) {
-                            userInput = _countryCode! + userInput;
-                          }
-
-                          ResponseModel? response =  await authProvider.forgetPassword(config: configModel, phoneOrEmail: userInput, type: isNumber ? 'phone' : 'email');
-                          if(response != null && response.isSuccess) {
-                            if(isNumber && !authProvider.sendToEmail) {
-                              RouterHelper.getVerificationRoute(
-                                userInput: userInput,
-                                fromPage: FromPage.forgetPassword,
-                                action: RouteAction.push,
-                              );
-                            } else {
-                              if(context.mounted) {
-                                showCustomSnackBar(response.message, context, isError: false);
-                              }
-                            }
-                          } else if(response != null && !response.isSuccess) {
-                            if(context.mounted){
-                              showCustomSnackBar(response.message, context);
-                            }
-                          }
-
-                        }
-                      }
-                    },
-                  ),
-                  ])),
-                ]),
-              );
-            }
+                CustomButton(
+                  isLoading: (authProvider.isLoading || authProvider.isForgotPasswordLoading),
+                  buttonText: getTranslated('send', context),
+                  onTap: () => _sendCode(authProvider),
+                ),
+              ])),
+            ]),
           );
-        }
+        },
       )),
     );
   }

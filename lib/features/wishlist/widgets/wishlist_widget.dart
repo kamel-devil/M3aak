@@ -107,7 +107,7 @@ class WishListWidget extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
                 child: CustomDirectionalityWidget(child: Text(_getProductPrice(context),
-                    style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: AppPalette.primaryDeep))),
+                    style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: AppPalette.brandInk(context)))),
               ),
               if (hasDiscount)
                 CustomDirectionalityWidget(child: Text(PriceConverter.convertPrice(context, product?.unitPrice),

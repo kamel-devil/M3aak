@@ -125,7 +125,7 @@ class AddTicketScreenState extends State<AddTicketScreen> {
                       child: Container(
                         alignment: Alignment.center,
                         color: AppPalette.tint(context),
-                        child: Icon(Icons.add_photo_alternate_outlined, color: Theme.of(context).primaryColor, size: 26),
+                        child: Icon(Icons.add_photo_alternate_outlined, color: AppPalette.brandInk(context), size: 26),
                       ))) :
                   Stack(children: [
                     Padding(padding: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),

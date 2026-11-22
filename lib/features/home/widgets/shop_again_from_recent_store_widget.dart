@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
 import 'package:kk_thotix_m3aak/features/splash/domain/models/config_model.dart';
@@ -47,7 +48,7 @@ class ShopAgainFromRecentStoreWidget extends StatelessWidget {
 
                 Text(PriceConverter.convertPrice(context, shopAgainFromRecentStoreModel?.unitPrice),
                     style: robotoBold.copyWith(fontSize: Dimensions.fontSizeLarge,
-                        color: Theme.of(context).primaryColor))]),
+                        color: AppPalette.brandInk(context)))]),
           ),
           const SizedBox(width: Dimensions.paddingSizeSmall),
 

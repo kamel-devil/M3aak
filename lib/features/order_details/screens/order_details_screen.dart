@@ -210,9 +210,9 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                                 radius: 20,
                                                 padding: const EdgeInsets.all(14),
                                                 child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                                                  const Padding(
+                                                  Padding(
                                                     padding: EdgeInsets.only(top: 2),
-                                                    child: Icon(Icons.sticky_note_2_outlined, size: 19, color: AppPalette.primaryDeep),
+                                                    child: Icon(Icons.sticky_note_2_outlined, size: 19, color: AppPalette.brandInk(context)),
                                                   ),
                                                   const SizedBox(width: 10),
                                                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

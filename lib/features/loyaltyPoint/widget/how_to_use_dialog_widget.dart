@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
@@ -31,7 +32,7 @@ class _HowToUseDialogWidgetState extends State<HowToUseDialogWidget> {
 
         const SizedBox(height: Dimensions.paddingSizeExtraLarge),
           Text('${getTranslated('how_to_use', context)}',
-              style: textBold.copyWith(color: Theme.of(context).primaryColor,
+              style: textBold.copyWith(color: AppPalette.brandInk(context),
                   fontSize: Dimensions.fontSizeLarge)),
           const SizedBox(height: Dimensions.homePagePadding),
 

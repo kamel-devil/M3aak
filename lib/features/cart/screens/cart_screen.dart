@@ -325,14 +325,14 @@ class CartScreenState extends State<CartScreen> {
                                         child: Row(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            Icon(Icons.info_outline, size: 18, color: Theme.of(context).primaryColor),
+                                            Icon(Icons.info_outline, size: 18, color: AppPalette.brandInk(context)),
                                             const SizedBox(width: Dimensions.paddingSizeSmall),
                                             Expanded(
                                               child: Text(
                                                 configProvider.configModel!.orderInstructions!,
                                                 style: textRegular.copyWith(
                                                   fontSize: Dimensions.fontSizeSmall,
-                                                  color: Theme.of(context).primaryColor,
+                                                  color: AppPalette.brandInk(context),
                                                 ),
                                               ),
                                             ),

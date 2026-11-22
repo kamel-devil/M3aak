@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
-/// Pharmacy design tokens: a calm medical teal/mint palette with a frosted
-/// glass surface system. Every themed colour in the app derives from here.
+/// Master Store design tokens: Metallic Steel Blue primary with Luxury Gold secondary
+/// and frosted glass surfaces matched to the official Master Store logo.
 class AppPalette {
   AppPalette._();
 
-  // ── Brand ────────────────────────────────────────────────────────────────
+  // ── Brand (Metallic Steel Primary & Gold Secondary) ──────────────────────
   static const Color primary = Color(0xFF0E9F8E); // pharmacy teal
   static const Color primaryDeep = Color(0xFF0A6F6B); // deep teal
   static const Color primaryLight = Color(0xFF5FD8C6); // mint
@@ -13,42 +13,42 @@ class AppPalette {
   static const Color accent = Color(0xFFFF7A6B); // coral (offers / sale)
 
   // ── Status ───────────────────────────────────────────────────────────────
-  static const Color success = Color(0xFF1FB57A);
-  static const Color warning = Color(0xFFF5A524);
-  static const Color error = Color(0xFFEF4E64);
-  static const Color info = Color(0xFF3B9BF5);
+  static const Color success = Color(0xFF28A745);
+  static const Color warning = Color(0xFFED8936);
+  static const Color error = Color(0xFFE53E3E);
+  static const Color info = Color(0xFF3182CE);
 
   // ── Light surfaces ───────────────────────────────────────────────────────
-  static const Color lightInk = Color(0xFF0F2A2E);
-  static const Color lightInkSoft = Color(0xFF4F6B70);
-  static const Color lightHint = Color(0xFF8FA5AA);
-  static const Color lightBgTop = Color(0xFFE6FAF5);
-  static const Color lightBgMid = Color(0xFFF2FAFB);
-  static const Color lightBgBottom = Color(0xFFEAF3FC);
-  static const Color lightGlass = Color(0xD9FFFFFF); // 85% white
-  static const Color lightGlassBorder = Color(0xB3FFFFFF);
-  static const Color lightTint = Color(0xFFE3F6F2); // soft teal tint
+  static const Color lightInk = Color(0xFF1E242B);
+  static const Color lightInkSoft = Color(0xFF4A5568);
+  static const Color lightHint = Color(0xFF718096);
+  static const Color lightBgTop = Color(0xFFF7FAFC);
+  static const Color lightBgMid = Color(0xFFEDF2F7);
+  static const Color lightBgBottom = Color(0xFFE2E8F0);
+  static const Color lightGlass = Color(0xFAFFFFFF); // 98% white
+  static const Color lightGlassBorder = Color(0x264A5568); // Steel border
+  static const Color lightTint = Color(0xFFEDF2F7); // Soft steel tint
 
-  // ── Dark surfaces ────────────────────────────────────────────────────────
-  static const Color darkInk = Color(0xFFE6F4F2);
-  static const Color darkInkSoft = Color(0xFFA9C2C1);
-  static const Color darkHint = Color(0xFF6E8B8C);
-  static const Color darkBgTop = Color(0xFF041A1D);
-  static const Color darkBgMid = Color(0xFF07161E);
-  static const Color darkBgBottom = Color(0xFF0A1424);
-  static const Color darkGlass = Color(0xE6122A30); // 90% deep teal glass
-  static const Color darkGlassBorder = Color(0x26FFFFFF);
-  static const Color darkTint = Color(0xFF113236);
+  // ── Dark surfaces (Metallic Slate & Dark Steel) ──────────────────────────
+  static const Color darkInk = Color(0xFFF7FAFC);
+  static const Color darkInkSoft = Color(0xFFCBD5E0);
+  static const Color darkHint = Color(0xFFA0AEC0);
+  static const Color darkBgTop = Color(0xFF232832); // Steel slate top
+  static const Color darkBgMid = Color(0xFF1A1E26);
+  static const Color darkBgBottom = Color(0xFF14171F);
+  static const Color darkGlass = Color(0xEB252B36); // Steel slate glass
+  static const Color darkGlassBorder = Color(0x33C59B3F); // Gold subtle border
+  static const Color darkTint = Color(0xFF1E242B);
 
   // ── Gradients ────────────────────────────────────────────────────────────
   static const LinearGradient brandGradient = LinearGradient(
-    colors: [Color(0xFF13B5A0), primary, primaryDeep],
+    colors: [primaryLight, primary, primaryDeep],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
 
   static const LinearGradient offerGradient = LinearGradient(
-    colors: [Color(0xFFFF8F6B), accent, Color(0xFFF2557A)],
+    colors: [Color(0xFFD8AF58), Color(0xFFC59B3F), Color(0xFF9A7426)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -62,14 +62,21 @@ class AppPalette {
   static Color glassBorder(BuildContext context) =>
       isDark(context) ? darkGlassBorder : lightGlassBorder;
 
+  /// Brand ink that stays readable on both themes (primaryDeep is invisible on dark backgrounds).
+  static Color brandInk(BuildContext context) =>
+      isDark(context) ? darkInk : primaryDeep;
+
   static Color tint(BuildContext context) =>
       isDark(context) ? darkTint : lightTint;
+
+  static Color textHighlight(BuildContext context) =>
+      isDark(context) ? secondary : primaryDeep;
 
   static List<BoxShadow> softShadow(BuildContext context) => [
         BoxShadow(
           color: isDark(context)
-              ? Colors.black.withValues(alpha: .35)
-              : primaryDeep.withValues(alpha: .10),
+              ? Colors.black.withValues(alpha: .40)
+              : primaryDeep.withValues(alpha: .15),
           blurRadius: 24,
           offset: const Offset(0, 10),
         ),

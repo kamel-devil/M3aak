@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/show_custom_snakbar_widget.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
@@ -66,10 +67,10 @@ class WalletCardWidget extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 18),
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.add_rounded, color: Theme.of(context).primaryColor, size: 20),
+              Icon(Icons.add_rounded, color: AppPalette.primaryDeep, size: 20),
               const SizedBox(width: 6),
               Text(getTranslated('add_fund', context) ?? '',
-                  style: textBold.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeDefault)),
+                  style: textBold.copyWith(color: AppPalette.primaryDeep, fontSize: Dimensions.fontSizeDefault)),
             ]),
           ),
         ),

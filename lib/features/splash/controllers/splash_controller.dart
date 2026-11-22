@@ -200,7 +200,11 @@ class SplashController extends ChangeNotifier {
     }
   }
 
-  Future<void> getBusinessPagesList(String type) async {
+  Future<void> getBusinessPagesList(String type, {bool reload = false}) async {
+    if (!reload) {
+      if (type == 'default' && _defaultBusinessPages != null && _defaultBusinessPages!.isNotEmpty) return;
+      if (type != 'default' && _businessPages != null && _businessPages!.isNotEmpty) return;
+    }
     ApiResponseModel apiResponse = await splashServiceInterface!.getBusinessPages(type);
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
 

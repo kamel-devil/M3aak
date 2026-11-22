@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/refund/controllers/refund_controller.dart';
@@ -67,7 +68,7 @@ class RefundImageSelectionWidget extends StatelessWidget {
                   Text(
                     getTranslated('upload_image', context)!,
                     style: textRegular.copyWith(
-                      color: Theme.of(context).primaryColor,
+                      color: AppPalette.brandInk(context),
                     ),
                   ),
                   const SizedBox(width: Dimensions.paddingSizeDefault),

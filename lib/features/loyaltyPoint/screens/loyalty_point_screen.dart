@@ -53,7 +53,7 @@ class _LoyaltyPointScreenState extends State<LoyaltyPointScreen> {
           padding: const EdgeInsetsDirectional.only(end: 14),
           child: IconButton(
             tooltip: getTranslated('how_to_use', context),
-            icon: Icon(Icons.info_outline_rounded, color: Theme.of(context).primaryColor),
+            icon: Icon(Icons.info_outline_rounded, color: AppPalette.brandInk(context)),
             onPressed: () => showModalBottomSheet(
               backgroundColor: Colors.transparent,
               context: context,

@@ -368,7 +368,7 @@ class HomeV2HealthHero extends StatelessWidget {
                       ),
                       child: Text(
                         getTranslated('trusted_pharmacy', context) ??
-                            'Trusted pharmacy',
+                            'Trusted store',
                         style: textMedium.copyWith(
                             color: Colors.white,
                             fontSize: Dimensions.fontSizeExtraSmall),
@@ -377,7 +377,7 @@ class HomeV2HealthHero extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(
                       getTranslated('your_health_delivered', context) ??
-                          'Your health, delivered',
+                          'Your products, delivered',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: textBold.copyWith(
@@ -388,7 +388,7 @@ class HomeV2HealthHero extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       getTranslated('order_medicine_now', context) ??
-                          'Order your medicine now',
+                          'Order your products now',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: textRegular.copyWith(
@@ -454,7 +454,7 @@ class _FloatingPillState extends State<_FloatingPill>
           color: Colors.white.withValues(alpha: .20),
           border: Border.all(color: Colors.white.withValues(alpha: .45)),
         ),
-        child: const Icon(Icons.medication_liquid_rounded,
+        child: const Icon(Icons.shopping_bag_rounded,
             color: Colors.white, size: 48),
       ),
     );
@@ -463,12 +463,14 @@ class _FloatingPillState extends State<_FloatingPill>
 
 class HomeV2QuickAction {
   const HomeV2QuickAction(
-      {required this.icon,
+      {this.icon = Icons.circle,
+      this.iconWidget,
       required this.label,
       required this.color,
       required this.onTap});
 
   final IconData icon;
+  final Widget? iconWidget;
   final String label;
   final Color color;
   final VoidCallback onTap;
@@ -530,7 +532,9 @@ class _QuickActionTile extends StatelessWidget {
                 ],
               ),
             ),
-            child: Icon(action.icon, color: action.color, size: 23),
+            child: Center(
+              child: action.iconWidget ?? Icon(action.icon, color: action.color, size: 23),
+            ),
           ),
           const SizedBox(height: 8),
           Text(

@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/chat/controllers/chat_controller.dart';
 import 'package:kk_thotix_m3aak/utill/custom_themes.dart';
@@ -82,7 +83,7 @@ class _SearchInboxWidgetState extends State<SearchInboxWidget> {
                         )
                       : Padding(
                           padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault),
-                          child: Icon(Icons.search_rounded, color: Theme.of(context).primaryColor, size: 22),
+                          child: Icon(Icons.search_rounded, color: AppPalette.brandInk(context), size: 22),
                         ),
 
                   // suffixIcon: searchController.text.isNotEmpty? InkWell(

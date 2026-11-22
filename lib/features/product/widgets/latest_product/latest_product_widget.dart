@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/common/basewidget/pharmacy_product_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/custom_image_widget.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/discount_tag_widget.dart';
@@ -239,20 +240,7 @@ class _LatestProductWidgetState extends State<LatestProductWidget> {
                                     ],
                                   ),
                                 ),
-                                InkWell(
-                                  onTap: _addToCart,
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: Container(
-                                    width: 32,
-                                    height: 32,
-                                    decoration: BoxDecoration(
-                                      color: brandColor,
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: const Icon(Icons.add_rounded,
-                                        color: Colors.white, size: 18),
-                                  ),
-                                ),
+                                QuickAddCartButton(product: widget.productModel, size: 34),
                               ],
                             ),
                           ],

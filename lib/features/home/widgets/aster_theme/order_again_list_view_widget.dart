@@ -136,7 +136,7 @@ class OrderAgainCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Text('+${details.length - 3}',
-                    style: textBold.copyWith(color: Theme.of(context).primaryColor)),
+                    style: textBold.copyWith(color: AppPalette.brandInk(context))),
               ),
           ]),
         const SizedBox(height: 12),

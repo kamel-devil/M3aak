@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/custom_image_widget.dart';
@@ -117,7 +118,7 @@ class RefundDetailsWidgetState extends State<RefundDetailsWidget> {
                                     children: [
                                       Expanded(
                                         child: Text(PriceConverter.convertPrice(context,
-                                          refund.refundInfoModel!.refund!.refundAmount), style: textMedium.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeExtraLarge),
+                                          refund.refundInfoModel!.refund!.refundAmount), style: textMedium.copyWith(color: AppPalette.brandInk(context), fontSize: Dimensions.fontSizeExtraLarge),
                                         ),
                                       ),
                                     ],

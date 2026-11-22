@@ -113,10 +113,31 @@ class _BrandAndCategoryProductScreenState
     }
   }
 
+  int? get _parentCategoryId {
+    if (widget.categoryModel?.id != null) {
+      return widget.categoryModel!.id;
+    }
+    if (widget.subCategory?.parentId != null) {
+      return widget.subCategory!.parentId;
+    }
+    if (subCategoryList != null && subCategoryList!.isNotEmpty) {
+      return subCategoryList!.first.id;
+    }
+    if (subSubCategoryList != null && subSubCategoryList!.isNotEmpty) {
+      return subSubCategoryList!.first.id;
+    }
+    return null;
+  }
+
   void _getProducts(int? id) async {
     await Provider.of<ProductController>(context, listen: false)
         .initBrandOrCategoryProductList(
-            isBrand: widget.isBrand, id: id, offset: 1, isUpdate: false);
+      isBrand: widget.isBrand,
+      id: id,
+      parentCategoryId: _parentCategoryId,
+      offset: 1,
+      isUpdate: true,
+    );
   }
 
   @override
@@ -130,16 +151,23 @@ class _BrandAndCategoryProductScreenState
       productController.updateSelectedCategoryId(
           id: widget.id!, isUpdate: false);
     }
-    _getProducts(widget.id);
-
+    
     _initializeCategoryList(getTranslated('all_products', Get.context!)!);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _getProducts(widget.id);
+    });
+
     super.initState();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBar(title: widget.name),
+      appBar: CustomAppBar(
+          title: (widget.name?.isNotEmpty ?? false)
+              ? widget.name
+              : getTranslated(widget.isBrand ? 'brand' : 'CATEGORY', context)),
       body: Consumer<ProductController>(
         builder: (context, productController, child) {
           return Column(children: [
@@ -158,6 +186,7 @@ class _BrandAndCategoryProductScreenState
                     productController.initBrandOrCategoryProductList(
                       isBrand: widget.isBrand,
                       id: productController.selectedCategoryId,
+                      parentCategoryId: _parentCategoryId,
                       searchProduct: searchTextEditingController.text.trim(),
                       offset: 1,
                       isUpdate: true,
@@ -169,6 +198,7 @@ class _BrandAndCategoryProductScreenState
                   productController.initBrandOrCategoryProductList(
                     isBrand: widget.isBrand,
                     id: productController.selectedCategoryId,
+                    parentCategoryId: _parentCategoryId,
                     offset: 1,
                     isUpdate: true,
                   );
@@ -201,14 +231,11 @@ class _BrandAndCategoryProductScreenState
                         isSelected: isSubCategorySelected,
                         onTap: () {
                           searchTextEditingController.clear();
-
                           if (productController.selectedCategoryId !=
                               subCategoryList?[index].id) {
-                            debounceHelper.run(() {
-                              productController.updateSelectedCategoryId(
-                                  id: subCategoryList![index].id!);
-                              _getProducts(subCategoryList?[index].id);
-                            });
+                            productController.updateSelectedCategoryId(
+                                id: subCategoryList![index].id!);
+                            _getProducts(subCategoryList?[index].id);
                           }
                         },
                       );
@@ -244,14 +271,11 @@ class _BrandAndCategoryProductScreenState
                         isSelected: isSubSubCategorySelected,
                         onTap: () {
                           searchTextEditingController.clear();
-
                           if (productController.selectedCategoryId !=
                               subSubCategoryList?[index].id) {
-                            debounceHelper.run(() {
-                              productController.updateSelectedCategoryId(
-                                  id: subSubCategoryList![index].id!);
-                              _getProducts(subSubCategoryList?[index].id);
-                            });
+                            productController.updateSelectedCategoryId(
+                                id: subSubCategoryList![index].id!);
+                            _getProducts(subSubCategoryList?[index].id);
                           }
                         },
                       );
@@ -271,6 +295,7 @@ class _BrandAndCategoryProductScreenState
                       await productController.initBrandOrCategoryProductList(
                         isBrand: widget.isBrand,
                         id: productController.selectedCategoryId,
+                        parentCategoryId: _parentCategoryId,
                         offset: offset ?? 1,
                         searchProduct: searchTextEditingController.text,
                       );

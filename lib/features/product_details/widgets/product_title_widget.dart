@@ -56,7 +56,7 @@ class ProductTitleWidget extends StatelessWidget {
                     getTranslated(inStock ? 'in_stock' : 'out_of_stock', context) ?? '',
                     inStock ? AppPalette.success : AppPalette.error),
               if ((details.orderCount ?? 0) > 0)
-                badge(Icons.shopping_bag_outlined, '${details.orderCount} ${getTranslated('orders', context)}', AppPalette.primaryDeep),
+                badge(Icons.shopping_bag_outlined, '${details.orderCount} ${getTranslated('orders', context)}', AppPalette.isDark(context) ? AppPalette.secondary : AppPalette.primaryDeep),
             ]),
             const SizedBox(height: 10),
 

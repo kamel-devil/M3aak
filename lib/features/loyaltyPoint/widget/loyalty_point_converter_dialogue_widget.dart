@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/loyaltyPoint/controllers/loyalty_point_controller.dart';
 import 'package:kk_thotix_m3aak/features/profile/controllers/profile_contrroller.dart';
@@ -52,7 +53,7 @@ class _LoyaltyPointConverterDialogueWidgetState extends State<LoyaltyPointConver
                 child: Padding(padding: const EdgeInsets.all(8.0),
                   child: Column(children: [
                     Text('${getTranslated('convert_point_to_wallet_money', context)}',
-                        style: textRegular.copyWith(color: Theme.of(context).primaryColor, fontWeight: FontWeight.w500)),
+                        style: textRegular.copyWith(color: AppPalette.brandInk(context), fontWeight: FontWeight.w500)),
                     const SizedBox(height: Dimensions.paddingSizeDefault),
 
                     CustomTextFieldWidget(
@@ -76,7 +77,7 @@ class _LoyaltyPointConverterDialogueWidgetState extends State<LoyaltyPointConver
                     const SizedBox(height: Dimensions.paddingSizeSmall),
 
                     Text('${getTranslated('converted_amount', context)} = ${ PriceConverter.getUnitCurrency(context, convertPointAmount)}',
-                        style: textRegular.copyWith(color: Theme.of(context).primaryColor, fontWeight: FontWeight.w400)),
+                        style: textRegular.copyWith(color: AppPalette.brandInk(context), fontWeight: FontWeight.w400)),
                     const SizedBox(height: Dimensions.paddingSizeSmall)]))),
 
 
@@ -88,7 +89,7 @@ class _LoyaltyPointConverterDialogueWidgetState extends State<LoyaltyPointConver
                   color: Theme.of(context).primaryColor.withValues(alpha:0.1)),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('${getTranslated('note', context)}:',
-                        style: textRegular.copyWith(color: Theme.of(context).primaryColor,
+                        style: textRegular.copyWith(color: AppPalette.brandInk(context),
                             fontWeight: FontWeight.w500)),
                     const SizedBox(height: Dimensions.paddingSizeSmall),
 

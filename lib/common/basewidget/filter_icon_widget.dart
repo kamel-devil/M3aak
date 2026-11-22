@@ -29,7 +29,7 @@ class FilterIconWidget extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha: .25), width: 1.2),
             ),
-            child: Icon(Icons.tune_rounded, size: 20, color: Theme.of(context).primaryColor),
+            child: Icon(Icons.tune_rounded, size: 20, color: AppPalette.brandInk(context)),
           ),
           if (filterCount > 0)
             PositionedDirectional(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kk_thotix_m3aak/features/brand/domain/models/brand_model.dart';
 import 'package:kk_thotix_m3aak/common/enums/data_source_enum.dart';
 import 'package:kk_thotix_m3aak/features/banner/domain/models/banner_model.dart';
 import 'package:kk_thotix_m3aak/features/banner/domain/services/banner_service_interface.dart';
@@ -108,11 +109,18 @@ class BannerController extends ChangeNotifier {
         RouterHelper.getProductDetailsRoute(action: RouteAction.push, productId: product.id! , slug: product.slug!);
       }
     } else if(type == 'brand') {
-      final bIndex =  Provider.of<BrandController>(context, listen: false).brandList.indexWhere((element) => element.id == id);
-
-      if(Provider.of<BrandController>(context, listen: false).brandList[bIndex].name != null){
-        RouterHelper.getBrandCategoryRoute(action: RouteAction.push, isBrand: true, id: id!, name: '${Provider.of<BrandController>(context, listen: false).brandList[bIndex].name}');
-      }
+      if(id == null) return;
+      final brands = Provider.of<BrandController>(context, listen: false).brandList;
+      final bIndex = brands.indexWhere((element) => element.id == id);
+      // The brand may not be in the already loaded (paginated) list, so never rely on it
+      final BrandModel? brand = bIndex >= 0 ? brands[bIndex] : null;
+      RouterHelper.getBrandCategoryRoute(
+        action: RouteAction.push,
+        isBrand: true,
+        id: id,
+        name: brand?.name ?? '',
+        image: brand?.imageFullUrl?.path,
+      );
 
     }else if( type == 'shop'){
       final tIndex =  Provider.of<ShopController>(context, listen: false).allSellerModel!.sellers!.indexWhere((element) => element.id == id);

@@ -50,7 +50,7 @@ class FaqScreenState extends State<FaqScreen> {
                     border: Border.all(color: AppPalette.glassBorder(context)),
                   ),
                   child: Row(children: [
-                    Icon(Icons.search_rounded, color: Theme.of(context).primaryColor, size: 21),
+                    Icon(Icons.search_rounded, color: AppPalette.brandInk(context), size: 21),
                     const SizedBox(width: 10),
                     Expanded(child: TextField(
                       onChanged: (v) => setState(() => _query = v.trim()),

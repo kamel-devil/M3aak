@@ -10,7 +10,7 @@ abstract class ProductRepositoryInterface extends RepositoryInterface {
 
   Future<ApiResponseModel<T>> getProductModelByType<T>({required int offset, required ProductType productType, required DataSourceEnum source});
 
-  Future<dynamic> getBrandOrCategoryProductList({required bool isBrand, required int id, String searchProduct = '', required int offset});
+  Future<dynamic> getBrandOrCategoryProductList({required bool isBrand, required int id, int? parentCategoryId, String searchProduct = '', required int offset, int limit = 10});
 
   Future<dynamic> getRelatedProductList(String id);
 

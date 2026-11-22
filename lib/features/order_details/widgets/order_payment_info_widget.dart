@@ -78,7 +78,7 @@ class OrderPaymentInfoWidget extends StatelessWidget {
                       backgroundColor: Theme.of(context).cardColor,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
-                    icon: const Icon(Icons.copy_rounded, size: 18, color: AppPalette.primaryDeep),
+                    icon: Icon(Icons.copy_rounded, size: 18, color: AppPalette.brandInk(context)),
                   ),
                 ]),
               ),

@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/auth/widgets/auth_ui.dart';
@@ -331,7 +332,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
                             },
                             child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
                               child: Text(getTranslated('resend_code', context)??"",
-                              style: textBold.copyWith(color: Theme.of(context).primaryColor))
+                              style: textBold.copyWith(color: AppPalette.brandInk(context)))
                             )
                           )
                         ],
@@ -353,7 +354,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
                               child: Directionality(
                                 textDirection: TextDirection.ltr,
                                 child: Text('$minutesStr:${(_seconds! % 60).toString().padLeft(2, '0')}',
-                                    style: textBold.copyWith(color: Theme.of(context).primaryColor)),
+                                    style: textBold.copyWith(color: AppPalette.brandInk(context))),
                               ),
                             ),
                           ]),

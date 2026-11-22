@@ -87,7 +87,7 @@ class SellerSectionWidget extends StatelessWidget {
             color: Theme.of(context).primaryColor.withValues(alpha: .12),
             borderRadius: BorderRadius.circular(13),
           ),
-          child: const Icon(Icons.storefront_outlined, color: AppPalette.primaryDeep, size: 20),
+          child: Icon(Icons.storefront_outlined, color: AppPalette.brandInk(context), size: 20),
         ),
         const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -108,7 +108,7 @@ class SellerSectionWidget extends StatelessWidget {
               side: BorderSide(color: AppPalette.glassBorder(context)),
             ),
           ),
-          icon: const Icon(Icons.chat_bubble_outline_rounded, size: 19, color: AppPalette.primaryDeep),
+          icon: Icon(Icons.chat_bubble_outline_rounded, size: 19, color: AppPalette.brandInk(context)),
         ),
       ]),
     );

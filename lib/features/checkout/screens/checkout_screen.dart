@@ -200,6 +200,18 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                                             orderNote : orderNote);
                                       }
 
+                                      else if(orderProvider.isOfflineChecked && _selectedOfflineMethodHasNoInputs(orderProvider)){
+                                        // The admin set this method up without customer inputs
+                                        // (e.g. pay the courier on delivery): choosing it is enough.
+                                        orderProvider.placeOrder(callback: _callback,
+                                            addressID : addressId,
+                                            couponCode : couponCode,
+                                            couponAmount : couponCodeAmount,
+                                            billingAddressId : billingAddressId,
+                                            orderNote : orderNote,
+                                            isfOffline: true);
+                                      }
+
                                       else if(orderProvider.isOfflineChecked){
                                         // Navigator.of(context).push(MaterialPageRoute(builder: (_)=> OfflinePaymentScreen(payableAmount: _order + widget.shippingFee - widget.discount - (_referralDiscount ?? 0) - _couponDiscount! + _tax, callback: _callback)));
                                         RouterHelper.getOfflinePaymentScreen(payableAmount: (_order + widget.shippingFee - widget.discount - (_referralDiscount ?? 0) - _couponDiscount! + _tax), callback: _callback);
@@ -287,11 +299,14 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                 trailing: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor.withValues(alpha: .12),
+                    color: AppPalette.isDark(context)
+                        ? AppPalette.secondary.withValues(alpha: .20)
+                        : Theme.of(context).primaryColor.withValues(alpha: .12),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text('${widget.quantity} ${getTranslated(widget.quantity > 1 ? 'items' : 'item', context)}',
-                      style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: AppPalette.primaryDeep)),
+                      style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall,
+                          color: AppPalette.isDark(context) ? AppPalette.secondary : AppPalette.primaryDeep)),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                   if (thumbs.isNotEmpty) ...[
@@ -374,7 +389,8 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                     ])),
                     const SizedBox(width: 12),
                     Text(PriceConverter.convertPrice(context, total),
-                        style: textBold.copyWith(fontSize: 22, color: AppPalette.primaryDeep)),
+                        style: textBold.copyWith(fontSize: 22,
+                            color: AppPalette.isDark(context) ? AppPalette.secondary : AppPalette.primaryDeep)),
                   ]),
                 ]),
               )),
@@ -430,6 +446,13 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
+
+  bool _selectedOfflineMethodHasNoInputs(CheckoutController checkoutController) {
+    final methods = checkoutController.offlinePaymentModel?.offlineMethods ?? [];
+    final int index = checkoutController.offlineMethodSelectedIndex;
+    if (index < 0 || index >= methods.length) return false;
+    return (methods[index].methodInformations ?? []).every((info) => info.isDisplayOnly);
+  }
 
   void _callback(bool isSuccess, String message, String orderID, bool createAccount) async {
     if(isSuccess) {

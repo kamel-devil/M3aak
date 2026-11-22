@@ -174,7 +174,7 @@ class OrderWidget extends StatelessWidget {
                       PriceConverter.convertPrice(
                           context, order.orderType == 'POS' ? orderAmount : order.orderAmount),
                       style: robotoBold.copyWith(
-                          fontSize: Dimensions.fontSizeExtraLarge, color: Theme.of(context).primaryColor),
+                          fontSize: Dimensions.fontSizeExtraLarge, color: AppPalette.brandInk(context)),
                     ),
                   ),
                 ]),

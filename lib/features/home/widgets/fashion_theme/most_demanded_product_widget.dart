@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/product/controllers/product_controller.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
@@ -31,7 +32,7 @@ class MostDemandedProductView extends StatelessWidget {
                 border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:0.3), width: 1)),
               child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                   RichText(text: TextSpan(text: '${getTranslated("most_demanded", context)} ',
-                      style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).primaryColor),
+                      style: textRegular.copyWith(fontSize: Dimensions.fontSizeDefault, color: AppPalette.brandInk(context)),
                       children: <TextSpan>[
                         TextSpan(text: getTranslated("product_of_this_year", context),
                             style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: Theme.of(context).colorScheme.outline))])),

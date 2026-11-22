@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/custom_directionality_widget.dart';
@@ -98,7 +99,7 @@ class _ShopCouponItemState extends State<ShopCouponItem> {
                                   border: Border.all(color: Theme.of(context).primaryColor),
                                 ),
                                 padding: const EdgeInsets.symmetric(vertical: Dimensions.paddingSizeEight, horizontal: Dimensions.paddingSizeExtraSmall),
-                                child: Text(widget.coupons.code ??'', style: titilliumSemiBold.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeLarge), overflow: TextOverflow.ellipsis,),
+                                child: Text(widget.coupons.code ??'', style: titilliumSemiBold.copyWith(color: AppPalette.brandInk(context), fontSize: Dimensions.fontSizeLarge), overflow: TextOverflow.ellipsis,),
                               ),
 
                               Positioned.fill(child: Align(
@@ -157,7 +158,7 @@ class _ShopCouponItemState extends State<ShopCouponItem> {
               },
               child: Padding(
                 padding: const EdgeInsets.only(top: Dimensions.paddingSizeDefault, right: Dimensions.paddingSizeEight),
-                child: Icon(Icons.copy_rounded, color: Theme.of(context).primaryColor,size: 20),
+                child: Icon(Icons.copy_rounded, color: AppPalette.brandInk(context),size: 20),
               )),
         ))),
 

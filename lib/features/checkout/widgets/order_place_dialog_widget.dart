@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:kk_thotix_m3aak/helper/route_healper.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
 import 'package:kk_thotix_m3aak/utill/custom_themes.dart';
 import 'package:kk_thotix_m3aak/utill/dimensions.dart';
@@ -25,8 +26,11 @@ class OrderPlaceDialogWidget extends StatelessWidget {
           const SizedBox(height: Dimensions.paddingSizeSmall),
           Text(description!, textAlign: TextAlign.center, style: titilliumRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color)),
           const SizedBox(height: Dimensions.paddingSizeExtraLarge),
-          SizedBox(height: 35, width: 90, child: CustomButton(
-            radius: 5, buttonText: getTranslated('ok', context), onTap: () => Navigator.pop(context))),
+          SizedBox(height: 40, width: 130, child: CustomButton(
+            radius: 12, buttonText: getTranslated('ok', context) ?? 'OK', onTap: () {
+              Navigator.pop(context);
+              RouterHelper.getOrderScreenRoute(action: RouteAction.push);
+            })),
         ]),
       ),
     );

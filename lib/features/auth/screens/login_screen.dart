@@ -97,7 +97,7 @@ class _LoginScreenState extends State<LoginScreen> {
       canPop: false,
       onPopInvokedWithResult: (didPop, result) async {
         if (!didPop) {
-          if (widget.fromLogout) {
+          if (widget.fromLogout || !Navigator.of(context).canPop()) {
             final authController = Provider.of<AuthController>(context, listen: false);
             if (!authController.isLoading) {
               RouterHelper.getDashboardRoute(action: RouteAction.pushNamedAndRemoveUntil);
@@ -121,7 +121,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         right: Provider.of<LocalizationController>(context, listen: false).isLtr ? null : Dimensions.paddingSizeLarge,
                         child: AuthBackButton(
                           onTap: () {
-                            if(widget.fromLogout) {
+                            if(widget.fromLogout || !Navigator.of(context).canPop()) {
                               RouterHelper.getDashboardRoute(action: RouteAction.pushNamedAndRemoveUntil);
                             } else {
                               Navigator.of(context).pop();
@@ -188,7 +188,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                         focusNode: _emailNumberFocus,
                                         nextFocus: _passwordFocus,
                                         controller: _emailPhoneController,
-                                        inputType: TextInputType.name,
+                                        inputType: isNumberLogin ? TextInputType.phone : TextInputType.emailAddress,
                                         hintText: 'example@mail.com',
                                         showLabelText: false,
                                       );
@@ -377,31 +377,62 @@ class _LoginScreenState extends State<LoginScreen> {
                                     Center(child: SocialLoginWidget(fromPage:  widget.fromPage, onLoginSuccess: widget.onLoginSuccess)),
                                   const SizedBox(height: Dimensions.paddingSizeLarge),
 
-                                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                    Text(getTranslated('create_an_account', context)!,
-                                      style: Theme.of(context).textTheme.displayMedium!.copyWith(
-                                        fontSize: Dimensions.fontSizeDefault,
-                                        color: Theme.of(context).textTheme.bodyLarge?.color,
-                                      ),
-                                    ),
-                                    const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                                    InkWell(
+                                  GlassContainer(
+                                    blur: false,
+                                    radius: 18,
+                                    padding: const EdgeInsets.all(4),
+                                    child: PressableScale(
                                       onTap: () {
-                                        RouterHelper.getAuthScreenRoute(fromLogout:  widget.fromLogout, fromPage: widget.fromPage, onLoginSuccess: widget.onLoginSuccess);
+                                        RouterHelper.getAuthScreenRoute(
+                                          fromLogout: widget.fromLogout,
+                                          fromPage: widget.fromPage,
+                                          onLoginSuccess: widget.onLoginSuccess,
+                                        );
                                       },
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(vertical: 12),
-                                        child: Text(getTranslated('signup_here', context)!,
-                                          style: textBold.copyWith(
-                                            fontSize: Dimensions.fontSizeDefault,
-                                            color: Theme.of(context).primaryColor,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(16),
+                                          border: Border.all(
+                                            color: (AppPalette.isDark(context) ? AppPalette.secondary : Theme.of(context).primaryColor).withValues(alpha: .4),
+                                            width: 1.2,
                                           ),
+                                        ),
+                                        child: Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            Icon(
+                                              Icons.person_add_rounded,
+                                              size: 20,
+                                              color: AppPalette.isDark(context) ? AppPalette.secondary : Theme.of(context).primaryColor,
+                                            ),
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              getTranslated('create_an_account', context) ?? '',
+                                              style: textMedium.copyWith(
+                                                fontSize: Dimensions.fontSizeDefault,
+                                                color: Theme.of(context).textTheme.bodyLarge?.color,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            Text(
+                                              getTranslated('signup_here', context) ?? '',
+                                              style: textBold.copyWith(
+                                                fontSize: Dimensions.fontSizeDefault,
+                                                color: AppPalette.isDark(context) ? AppPalette.secondary : Theme.of(context).primaryColor,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Icon(
+                                              Icons.arrow_forward_rounded,
+                                              size: 16,
+                                              color: AppPalette.isDark(context) ? AppPalette.secondary : Theme.of(context).primaryColor,
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
-
-                                  ]),
+                                  ),
                                   const SizedBox(height: Dimensions.paddingSizeLarge),
 
                                   //Center(child: Text(getTranslated('OR', context)!, style: poppinsRegular.copyWith(fontSize: 12))),

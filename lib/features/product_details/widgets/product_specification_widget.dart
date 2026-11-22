@@ -56,11 +56,11 @@ class ProductSpecificationWidget extends StatelessWidget {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Text(getTranslated('read_more', context) ?? '', style: textBold.copyWith(
                     fontSize: Dimensions.fontSizeSmall + 1,
-                    color: Provider.of<ThemeController>(context, listen: false).darkTheme ? Colors.white : AppPalette.primaryDeep,
+                    color: AppPalette.isDark(context) ? AppPalette.secondary : AppPalette.primaryDeep,
                   )),
                   const SizedBox(width: 2),
                   Icon(Icons.keyboard_arrow_down_rounded, size: 18,
-                      color: Provider.of<ThemeController>(context, listen: false).darkTheme ? Colors.white : AppPalette.primaryDeep),
+                      color: AppPalette.isDark(context) ? AppPalette.secondary : AppPalette.primaryDeep),
                 ]),
               ),
 

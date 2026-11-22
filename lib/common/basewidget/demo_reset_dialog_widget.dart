@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
 import 'package:kk_thotix_m3aak/utill/custom_themes.dart';
@@ -27,7 +28,7 @@ class _DemoResetDialogWidgetState extends State<DemoResetDialogWidget> {
         width: 500,
         padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.error_outline, color: Theme.of(context).primaryColor, size: 55),
+          Icon(Icons.error_outline, color: AppPalette.brandInk(context), size: 55),
           const SizedBox(height: Dimensions.paddingSizeLarge),
 
           Text(getTranslated('session_time_out', context)!, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeExtraLarge)),

@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/utill/custom_themes.dart';
 import 'package:kk_thotix_m3aak/utill/dimensions.dart';
@@ -97,7 +98,7 @@ class _VideoPreviewState extends State<VideoPreview> {
                           _controller.value.isPlaying ? _controller.pause() : _controller.play();
                         });
                       },
-                      icon: Icon( _controller.value.isPlaying ? Icons.pause_sharp : Icons.play_arrow, color: Theme.of(context).primaryColor),
+                      icon: Icon( _controller.value.isPlaying ? Icons.pause_sharp : Icons.play_arrow, color: AppPalette.brandInk(context)),
                     )
                 ),
 
@@ -105,7 +106,7 @@ class _VideoPreviewState extends State<VideoPreview> {
                     bottom: 5, right: 5,
                     child: IconButton(
                       onPressed: () => _toggleFullScreen(context),
-                      icon: Icon( Icons.fullscreen, color: Theme.of(context).primaryColor),
+                      icon: Icon( Icons.fullscreen, color: AppPalette.brandInk(context)),
                     )
                 ),
 
@@ -157,7 +158,7 @@ class FullScreenVideoPlayer extends StatelessWidget {
       floatingActionButton: FloatingActionButton (
         backgroundColor: Theme.of(context).cardColor,
         onPressed: () => Navigator.pop(context),
-        child: Icon(Icons.fullscreen_exit, color: Theme.of(context).primaryColor),
+        child: Icon(Icons.fullscreen_exit, color: AppPalette.brandInk(context)),
       ),
 
     );

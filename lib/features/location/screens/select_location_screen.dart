@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/location/controllers/location_controller.dart';
 import 'package:kk_thotix_m3aak/features/location/widgets/location_search_dialog_widget.dart';
@@ -90,7 +91,7 @@ class SelectLocationScreenState extends State<SelectLocationScreen> {
                         margin: const EdgeInsets.only(right: Dimensions.paddingSizeLarge),
                         decoration: BoxDecoration(borderRadius: BorderRadius.circular(Dimensions.paddingSizeSmall),
                         color: Theme.of(context).hintColor),
-                        child: Icon(Icons.my_location, color: Theme.of(context).primaryColor, size: 35)
+                        child: Icon(Icons.my_location, color: AppPalette.brandInk(context), size: 35)
                       )
                     ),
 
@@ -115,7 +116,7 @@ class SelectLocationScreenState extends State<SelectLocationScreen> {
 
 
 
-              Center(child: Icon(Icons.location_on, color: Theme.of(context).primaryColor, size: 50)),
+              Center(child: Icon(Icons.location_on, color: AppPalette.brandInk(context), size: 50)),
               locationController.loading ?
               Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor))) :
               const SizedBox(),

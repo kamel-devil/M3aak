@@ -69,17 +69,23 @@ class MethodInformations {
   String? customerPlaceholder;
   int? isRequired;
   int? isImage;
+  /// Set by the admin: information shown to the customer, not a field to fill.
+  int? isDisplay;
+
+  bool get isDisplayOnly => isDisplay == 1;
 
   MethodInformations(
       {this.customerInput,
       this.customerPlaceholder,
       this.isRequired,
-      this.isImage});
+      this.isImage,
+      this.isDisplay});
 
   MethodInformations.fromJson(Map<String, dynamic> json) {
     customerInput = json['customer_input'];
     customerPlaceholder = json['customer_placeholder'];
     isRequired = int.tryParse('${json['is_required'] ?? 0}') ?? 0;
     isImage = int.tryParse('${json['is_image'] ?? 0}') ?? 0;
+    isDisplay = int.tryParse('${json['is_display'] ?? 0}') ?? 0;
   }
 }

@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
 import 'package:kk_thotix_m3aak/utill/custom_themes.dart';
@@ -35,7 +36,7 @@ class NotLoggedInWidget extends StatelessWidget {
             padding: const EdgeInsets.only(top: Dimensions.paddingSizeLarge),
             child: Text(getTranslated('back_to_home', context)!,
               style: textRegular.copyWith(fontSize: Dimensions.fontSizeLarge,
-              color: Theme.of(context).primaryColor, decoration: TextDecoration.underline, decorationColor: Theme.of(context).primaryColor),
+              color: AppPalette.brandInk(context), decoration: TextDecoration.underline, decorationColor: AppPalette.brandInk(context)),
             )
           ),
         ),

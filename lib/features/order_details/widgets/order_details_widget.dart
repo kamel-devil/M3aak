@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:ui';
@@ -248,7 +249,7 @@ class _OrderDetailsWidgetState extends State<OrderDetailsWidget> {
                       ),
                       child: Text(getTranslated('refund', context)!,
                           style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall,
-                            color: Theme.of(context).primaryColor,)),
+                            color: AppPalette.brandInk(context),)),
                     )
 
                 ) : const SizedBox();
@@ -292,7 +293,7 @@ class _OrderDetailsWidgetState extends State<OrderDetailsWidget> {
 
                         child: Text(getTranslated('refund_status_btn', context)??'',
                           style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall,
-                          color: Theme.of(context).primaryColor)),)) :const SizedBox();}
+                          color: AppPalette.brandInk(context))),)) :const SizedBox();}
                     );
                   }
               ),

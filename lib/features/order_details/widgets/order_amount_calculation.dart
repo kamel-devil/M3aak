@@ -71,7 +71,7 @@ class OrderAmountCalculation extends StatelessWidget {
           ])),
           const SizedBox(width: 12),
           Text(PriceConverter.convertPrice(context, total),
-              style: textBold.copyWith(fontSize: 22, color: AppPalette.primaryDeep)),
+              style: textBold.copyWith(fontSize: 22, color: AppPalette.textHighlight(context))),
         ]),
 
         if (pos) ...[

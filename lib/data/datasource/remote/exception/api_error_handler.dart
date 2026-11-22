@@ -98,9 +98,6 @@ class ApiErrorHandler {
             case DioExceptionType.unknown:
               errorDescription = "Request to API call limit excited ";
               break;
-            // case DioExceptionType.transformTimeout:
-            //   // TODO: Handle this case.
-            //   throw UnimplementedError();
             case DioExceptionType.transformTimeout:
               // TODO: Handle this case.
               throw UnimplementedError();

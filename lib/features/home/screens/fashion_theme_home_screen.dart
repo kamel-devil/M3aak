@@ -1,4 +1,7 @@
+import 'package:kk_thotix_m3aak/features/brand/widgets/home_brands_section.dart';
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
+import 'package:kk_thotix_m3aak/utill/app_constants.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/title_row_widget.dart';
 import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_m3aak/features/banner/controllers/banner_controller.dart';
@@ -140,6 +143,17 @@ class _FashionThemeHomePageState extends State<FashionThemeHomePage> {
 
 
 
+  String _greetingText(BuildContext context) {
+    final hour = DateTime.now().hour;
+    if (hour < 12) {
+      return getTranslated('good_morning', context) ?? 'Good morning';
+    }
+    if (hour < 17) {
+      return getTranslated('good_afternoon', context) ?? 'Good afternoon';
+    }
+    return getTranslated('good_evening', context) ?? 'Good evening';
+  }
+
   bool singleVendor = false;
   @override
   void initState() {
@@ -160,12 +174,125 @@ class _FashionThemeHomePageState extends State<FashionThemeHomePage> {
           controller: _scrollController,
           slivers: [
             SliverAppBar(
-                floating: true,
-                elevation: 0,
-                centerTitle: false,
-                automaticallyImplyLeading: false,
-                backgroundColor: Theme.of(context).highlightColor,
-                title: Image.asset(Images.logoWithNameImage, height: 35)),
+              floating: true,
+              elevation: 0,
+              centerTitle: false,
+              automaticallyImplyLeading: false,
+              backgroundColor: Theme.of(context).cardColor,
+              titleSpacing: 16,
+              title: Consumer<ProfileController>(
+                builder: (context, profileController, _) {
+                  final String name = profileController.userInfoModel?.fName ?? '';
+                  final String greeting = _greetingText(context);
+
+                  return Row(
+                    children: [
+                      Image.asset(Images.logoWithNameImage, height: 32),
+                      const SizedBox(width: 8),
+                      Container(
+                        height: 20,
+                        width: 1,
+                        color: Theme.of(context).dividerColor.withValues(alpha: .5),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  greeting,
+                                  style: textRegular.copyWith(
+                                    fontSize: Dimensions.fontSizeExtraSmall,
+                                    color: Theme.of(context).hintColor,
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+                                const Text('👋', style: TextStyle(fontSize: 10)),
+                              ],
+                            ),
+                            Text(
+                              name.isNotEmpty ? name : AppConstants.appName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textBold.copyWith(
+                                fontSize: Dimensions.fontSizeSmall + 1,
+                                color: Theme.of(context).textTheme.bodyLarge?.color,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+              actions: [
+                IconButton(
+                  onPressed: () => RouterHelper.getWishListRoute(action: RouteAction.push),
+                  icon: Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: AppPalette.tint(context),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.favorite_border_rounded,
+                      size: 20,
+                      color: Theme.of(context).primaryColor,
+                    ),
+                  ),
+                ),
+                Consumer<NotificationController>(
+                  builder: (context, notificationController, _) {
+                    final int unreadCount = notificationController.notificationModel?.notification?.length ?? 0;
+                    return IconButton(
+                      onPressed: () => RouterHelper.getNotificationRoute(action: RouteAction.push),
+                      icon: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: AppPalette.tint(context),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              Icons.notifications_none_rounded,
+                              size: 21,
+                              color: Theme.of(context).primaryColor,
+                            ),
+                          ),
+                          if (unreadCount > 0)
+                            PositionedDirectional(
+                              top: -2,
+                              end: -2,
+                              child: Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: const BoxDecoration(
+                                  color: AppPalette.secondary,
+                                  shape: BoxShape.circle,
+                                ),
+                                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  '$unreadCount',
+                                  style: textBold.copyWith(color: Colors.white, fontSize: 9, height: 1),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(width: 8),
+              ],
+            ),
 
             SliverToBoxAdapter(child: Provider.of<SplashController>(context, listen: false).configModel!.announcement!.status == '1'?
             Consumer<SplashController>(
@@ -188,6 +315,7 @@ class _FashionThemeHomePageState extends State<FashionThemeHomePage> {
                 const SizedBox(height: Dimensions.paddingSizeDefault),
 
                 const CategoryListWidget(isHomePage: true),
+                const HomeBrandsSection(),
                 const SizedBox(height: Dimensions.paddingSizeSmall),
 
                 Consumer<FlashDealController>(
@@ -205,7 +333,7 @@ class _FashionThemeHomePageState extends State<FashionThemeHomePage> {
                         const SizedBox(height: Dimensions.paddingSizeSmall),
 
                         Text(getTranslated('flash_sale_fore_any_item', context)??'', style: textRegular.copyWith(
-                          color: Theme.of(context).primaryColor,
+                          color: AppPalette.brandInk(context),
                           fontSize: Dimensions.fontSizeDefault,
                         )),
                         const SizedBox(height: Dimensions.paddingSizeSmall),
@@ -404,7 +532,8 @@ class _FashionThemeHomePageState extends State<FashionThemeHomePage> {
             ),
 
             SliverPersistentHeader(pinned: true, delegate: SliverDelegate(
-              child:  Align(
+              height: 96,
+              child: Align(
                 alignment: Alignment.topLeft,
                 child: _AllProductTypeTabWidget(productTypeList: productTypeList),
               ),

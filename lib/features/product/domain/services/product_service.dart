@@ -12,8 +12,8 @@ class ProductService implements ProductServiceInterface{
   ProductService({required this.productRepositoryInterface});
 
   @override
-  Future getBrandOrCategoryProductList({required bool isBrand, required int id, String searchProduct = '', required int offset}) async{
-    return await productRepositoryInterface.getBrandOrCategoryProductList(isBrand: isBrand, id: id, searchProduct: searchProduct, offset: offset);
+  Future getBrandOrCategoryProductList({required bool isBrand, required int id, int? parentCategoryId, String searchProduct = '', required int offset, int limit = 10}) async{
+    return await productRepositoryInterface.getBrandOrCategoryProductList(isBrand: isBrand, id: id, parentCategoryId: parentCategoryId, searchProduct: searchProduct, offset: offset, limit: limit);
   }
 
   @override

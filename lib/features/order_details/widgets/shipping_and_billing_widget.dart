@@ -35,7 +35,7 @@ class ShippingAndBillingWidget extends StatelessWidget {
             ),
             icon: orderProvider.isInvoiceLoading
                 ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.download_rounded, color: AppPalette.primaryDeep, size: 20),
+                : Icon(Icons.download_rounded, color: AppPalette.brandInk(context), size: 20),
           ),
         ]),
       );
@@ -52,7 +52,7 @@ class ShippingAndBillingWidget extends StatelessWidget {
           color: Theme.of(context).primaryColor.withValues(alpha: .12),
           borderRadius: BorderRadius.circular(11),
         ),
-        child: Icon(icon, size: 17, color: AppPalette.primaryDeep),
+        child: Icon(icon, size: 17, color: AppPalette.brandInk(context)),
       ),
       const SizedBox(width: 10),
       Expanded(child: Padding(padding: const EdgeInsets.only(top: 7), child: child)),

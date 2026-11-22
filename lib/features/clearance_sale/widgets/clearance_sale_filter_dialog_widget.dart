@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/custom_loader_widget.dart';
 import 'package:kk_thotix_m3aak/features/product/controllers/seller_product_controller.dart';
@@ -97,7 +98,7 @@ class ClearanceProductFilterDialogState extends State<ClearanceProductFilterDial
                             //   opacity: 0,
                             //   child: Row(children: [
                             //     SizedBox(width: 20, child: Image.asset(Images.reset)),
-                            //     Text('${getTranslated('reset', context)}', style: textRegular.copyWith(color: Theme.of(context).primaryColor)),
+                            //     Text('${getTranslated('reset', context)}', style: textRegular.copyWith(color: AppPalette.brandInk(context))),
                             //     const SizedBox(width: Dimensions.paddingSizeDefault)
                             //   ]),
                             // ),
@@ -136,7 +137,7 @@ class ClearanceProductFilterDialogState extends State<ClearanceProductFilterDial
                               },
                               child: Row(children: [
                                 SizedBox(width: 20, child: Image.asset(Images.reset)),
-                                Text('${getTranslated('reset', context)}', style: textRegular.copyWith(color: Theme.of(context).primaryColor)),
+                                Text('${getTranslated('reset', context)}', style: textRegular.copyWith(color: AppPalette.brandInk(context))),
                                 const SizedBox(width: Dimensions.paddingSizeDefault,)
                               ]),
                             ) : SizedBox(width: size.width * 0.19),

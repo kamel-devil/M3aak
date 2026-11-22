@@ -127,8 +127,132 @@ class ProductPriceText extends StatelessWidget {
   }
 }
 
-/// Gradient "+" that adds one unit to the cart and morphs into a check.
-/// Products with options open the details page instead.
+/// Parabolic fly-to-cart animation when adding an item to cart.
+class CartFlyAnimation {
+  static void run({
+    required BuildContext context,
+    required Offset startOffset,
+    String? imageUrl,
+    VoidCallback? onComplete,
+  }) {
+    final overlay = Overlay.of(context);
+    final size = MediaQuery.of(context).size;
+    // Target center bottom (Cart tab in bottom navigation bar)
+    final endOffset = Offset(size.width * 0.5, size.height - 50);
+
+    late OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (ctx) => _FlyItem(
+        start: startOffset,
+        end: endOffset,
+        imageUrl: imageUrl,
+        onEnd: () {
+          entry.remove();
+          if (onComplete != null) onComplete();
+        },
+      ),
+    );
+
+    overlay.insert(entry);
+  }
+}
+
+class _FlyItem extends StatefulWidget {
+  final Offset start;
+  final Offset end;
+  final String? imageUrl;
+  final VoidCallback onEnd;
+
+  const _FlyItem({
+    required this.start,
+    required this.end,
+    required this.imageUrl,
+    required this.onEnd,
+  });
+
+  @override
+  State<_FlyItem> createState() => _FlyItemState();
+}
+
+class _FlyItemState extends State<_FlyItem> with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 650),
+    );
+    _animation = CurvedAnimation(parent: _controller, curve: Curves.easeInOutCubic);
+
+    _controller.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        widget.onEnd();
+      }
+    });
+
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _animation,
+      builder: (context, child) {
+        final double t = _animation.value;
+        final double currentX = widget.start.dx + (widget.end.dx - widget.start.dx) * t;
+        final double arcHeight = -100 * (4 * t * (1 - t));
+        final double currentY = widget.start.dy + (widget.end.dy - widget.start.dy) * t + arcHeight;
+        final double scale = (1.0 - (0.65 * t)).clamp(0.2, 1.0);
+        final double opacity = (1.0 - (t * 0.2)).clamp(0.0, 1.0);
+
+        return Positioned(
+          left: currentX,
+          top: currentY,
+          child: IgnorePointer(
+            child: Opacity(
+              opacity: opacity,
+              child: Transform.scale(
+                scale: scale,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: AppPalette.brandGradient,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppPalette.primary.withValues(alpha: .45),
+                        blurRadius: 12,
+                        offset: const Offset(0, 5),
+                      ),
+                    ],
+                  ),
+                  child: ClipOval(
+                    child: (widget.imageUrl != null && widget.imageUrl!.isNotEmpty)
+                        ? CustomImageWidget(image: widget.imageUrl!, fit: BoxFit.cover)
+                        : const Icon(Icons.shopping_basket_rounded, color: Colors.white, size: 24),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Gradient "+" that adds one unit to the cart, displays item quantity counter,
+/// and triggers a fly-to-cart animation.
 class QuickAddCartButton extends StatefulWidget {
   const QuickAddCartButton({super.key, required this.product, this.size = 38});
 
@@ -140,8 +264,20 @@ class QuickAddCartButton extends StatefulWidget {
 }
 
 class _QuickAddCartButtonState extends State<QuickAddCartButton> {
-  bool _added = false;
   bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        final cartController = Provider.of<CartController>(context, listen: false);
+        if (cartController.cartList.isEmpty) {
+          cartController.getCartData(context);
+        }
+      }
+    });
+  }
 
   Future<void> _add() async {
     final Product p = widget.product;
@@ -159,6 +295,18 @@ class _QuickAddCartButtonState extends State<QuickAddCartButton> {
       return;
     }
     if (_busy) return;
+
+    // Trigger fly-to-cart animation from button position
+    final renderBox = context.findRenderObject() as RenderBox?;
+    if (renderBox != null) {
+      final startOffset = renderBox.localToGlobal(Offset.zero);
+      CartFlyAnimation.run(
+        context: context,
+        startOffset: startOffset,
+        imageUrl: p.thumbnailFullUrl?.path,
+      );
+    }
+
     setState(() => _busy = true);
 
     final cartController = Provider.of<CartController>(context, listen: false);
@@ -178,61 +326,195 @@ class _QuickAddCartButtonState extends State<QuickAddCartButton> {
       final bool ok = apiResponse.response!.data['status'] != 0;
       showCustomSnackBar(apiResponse.response!.data['message'], context,
           isError: !ok, isToaster: true);
-      cartController.getCartData(context);
-      if (ok) {
-        setState(() => _added = true);
-        Future.delayed(const Duration(milliseconds: 1200), () {
-          if (mounted) setState(() => _added = false);
-        });
-      }
+      await cartController.getCartData(context);
     } else {
       ApiChecker.checkApi(apiResponse);
+    }
+  }
+
+  Future<void> _updateQuantity(CartController cartController, CartModel cartItem, int cartIndex, bool increment) async {
+    if (_busy) return;
+
+    if (increment) {
+      final renderBox = context.findRenderObject() as RenderBox?;
+      if (renderBox != null) {
+        final startOffset = renderBox.localToGlobal(Offset.zero);
+        CartFlyAnimation.run(
+          context: context,
+          startOffset: startOffset,
+          imageUrl: widget.product.thumbnailFullUrl?.path,
+        );
+      }
+
+      setState(() => _busy = true);
+      await cartController.updateCartProductQuantity(
+        cartItem.id,
+        (cartItem.quantity ?? 1) + 1,
+        context,
+        true,
+        cartIndex,
+      );
+      if (mounted) setState(() => _busy = false);
+    } else {
+      setState(() => _busy = true);
+      if ((cartItem.quantity ?? 1) > 1) {
+        await cartController.updateCartProductQuantity(
+          cartItem.id,
+          (cartItem.quantity ?? 1) - 1,
+          context,
+          false,
+          cartIndex,
+        );
+      } else {
+        await cartController.removeFromCartAPI(cartItem.id, cartIndex);
+      }
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final double s = widget.size;
-    return PressableScale(
-      onTap: _add,
-      scale: .85,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        width: s,
-        height: s,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(s * .38),
-          gradient: _added
-              ? const LinearGradient(colors: [AppPalette.success, Color(0xFF17A06A)])
-              : AppPalette.brandGradient,
-          boxShadow: [
-            BoxShadow(
-              color: (_added ? AppPalette.success : AppPalette.primary)
-                  .withValues(alpha: .35),
-              blurRadius: 12,
-              offset: const Offset(0, 5),
+
+    return Consumer<CartController>(
+      builder: (context, cartController, child) {
+        CartModel? matchedItem;
+        int matchedIndex = -1;
+        int qty = 0;
+        final pId = widget.product.id;
+
+        if (pId != null) {
+          for (int i = 0; i < cartController.cartList.length; i++) {
+            final item = cartController.cartList[i];
+            final int? itemPId = item.productId ?? item.id;
+            if (itemPId == pId || itemPId?.toString() == pId.toString()) {
+              matchedItem = item;
+              matchedIndex = i;
+              qty += item.quantity ?? 1;
+            }
+          }
+        }
+
+        if (qty > 0 && matchedItem != null && matchedIndex != -1) {
+          // Expanded Counter Widget: [-]  qty  [+]
+          return AnimatedContainer(
+            duration: const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            height: s,
+            padding: const EdgeInsets.symmetric(horizontal: 3),
+            decoration: BoxDecoration(
+              gradient: AppPalette.brandGradient,
+              borderRadius: BorderRadius.circular(s * .42),
+              boxShadow: [
+                BoxShadow(
+                  color: AppPalette.primary.withValues(alpha: .30),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
-          ],
-        ),
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 250),
-          transitionBuilder: (child, anim) => ScaleTransition(
-            scale: anim,
-            child: RotationTransition(
-                turns: Tween<double>(begin: -.25, end: 0).animate(anim), child: child),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Decrease Button [-]
+                PressableScale(
+                  onTap: () => _updateQuantity(cartController, matchedItem!, matchedIndex, false),
+                  scale: .80,
+                  child: Container(
+                    width: s * .72,
+                    height: s * .72,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .22),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      qty == 1 ? Icons.delete_outline_rounded : Icons.remove_rounded,
+                      color: Colors.white,
+                      size: s * .45,
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: _busy
+                      ? SizedBox(
+                          width: 12,
+                          height: 12,
+                          child: const CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : Text(
+                          '$qty',
+                          style: textBold.copyWith(
+                            color: Colors.white,
+                            fontSize: Dimensions.fontSizeSmall + 1,
+                          ),
+                        ),
+                ),
+                // Increase Button [+]
+                PressableScale(
+                  onTap: () => _updateQuantity(cartController, matchedItem!, matchedIndex, true),
+                  scale: .80,
+                  child: Container(
+                    width: s * .72,
+                    height: s * .72,
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.add_rounded,
+                      color: Theme.of(context).primaryColor,
+                      size: s * .45,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+
+        // Single Add Button (+)
+        return PressableScale(
+          onTap: _add,
+          scale: .85,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 300),
+            width: s,
+            height: s,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(s * .38),
+              gradient: AppPalette.brandGradient,
+              boxShadow: [
+                BoxShadow(
+                  color: AppPalette.primary.withValues(alpha: .35),
+                  blurRadius: 12,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              child: _busy
+                  ? SizedBox(
+                      key: const ValueKey('busy'),
+                      width: s * .42,
+                      height: s * .42,
+                      child: const CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white),
+                    )
+                  : Icon(
+                      Icons.add_rounded,
+                      key: const ValueKey('add'),
+                      color: Colors.white,
+                      size: s * .52,
+                    ),
+            ),
           ),
-          child: _busy
-              ? SizedBox(
-                  key: const ValueKey('busy'),
-                  width: s * .42,
-                  height: s * .42,
-                  child: const CircularProgressIndicator(
-                      strokeWidth: 2, color: Colors.white),
-                )
-              : Icon(_added ? Icons.check_rounded : Icons.add_rounded,
-                  key: ValueKey(_added), color: Colors.white, size: s * .52),
-        ),
-      ),
+        );
+      },
     );
   }
 }

@@ -110,21 +110,21 @@ class TitleRowWidget extends StatelessWidget {
 
                     Padding(
                       padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-                      child: Text(isFlash ? '' :':', style: TextStyle(color: Theme.of(context).primaryColor)),
+                      child: Text(isFlash ? '' :':', style: TextStyle(color: AppPalette.brandInk(context))),
                     ),
 
                     TimerBox(time: hours, day: getTranslated('hour', context), isDetailsPage: isDetailsPage),
 
                     Padding(
                       padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-                      child: Text(isFlash ? '' :':', style: TextStyle(color: Theme.of(context).primaryColor)),
+                      child: Text(isFlash ? '' :':', style: TextStyle(color: AppPalette.brandInk(context))),
                     ),
 
                     TimerBox(time: minutes, day: getTranslated('min', context), isDetailsPage: isDetailsPage),
 
                     Padding(
                       padding: const EdgeInsets.only(top: Dimensions.paddingSizeSmall),
-                      child: Text(isFlash ? '' :':', style: TextStyle(color: Theme.of(context).primaryColor)),
+                      child: Text(isFlash ? '' :':', style: TextStyle(color: AppPalette.brandInk(context))),
                     ),
 
                     TimerBox(time: seconds,day: getTranslated('sec', context), isDetailsPage: isDetailsPage),
@@ -162,10 +162,10 @@ class TitleRowWidget extends StatelessWidget {
                   ),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Text(getTranslated('VIEW_ALL', context)!,
-                        style: textMedium.copyWith(color: Theme.of(context).primaryColor,
+                        style: textMedium.copyWith(color: AppPalette.brandInk(context),
                           fontSize: Dimensions.fontSizeSmall)),
                     const SizedBox(width: 2),
-                    Icon(Icons.chevron_right_rounded, size: 16, color: Theme.of(context).primaryColor),
+                    Icon(Icons.chevron_right_rounded, size: 16, color: AppPalette.brandInk(context)),
                   ]),
                 ) : const SizedBox.shrink(),
               ),

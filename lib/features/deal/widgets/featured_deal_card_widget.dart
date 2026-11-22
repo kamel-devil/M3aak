@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/discount_tag_widget.dart';
 import 'package:kk_thotix_m3aak/features/product/domain/models/product_model.dart';
@@ -128,7 +129,7 @@ class FeaturedDealWidget extends StatelessWidget {
                                   ?  product.clearanceSale?.discountAmount
                                   : product.discount
                               ),
-                              style: textBold.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeDefault,),
+                              style: textBold.copyWith(color: AppPalette.brandInk(context), fontSize: Dimensions.fontSizeDefault,),
                             ),
 
                           ]))],

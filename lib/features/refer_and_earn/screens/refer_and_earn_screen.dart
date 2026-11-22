@@ -176,7 +176,7 @@ class _ReferAndEarnScreenState extends State<ReferAndEarnScreen> {
                         color: Theme.of(context).primaryColor.withValues(alpha: .12),
                         shape: BoxShape.circle,
                       ),
-                      child: Text('${i + 1}', style: textBold.copyWith(color: AppPalette.primaryDeep)),
+                      child: Text('${i + 1}', style: textBold.copyWith(color: AppPalette.brandInk(context))),
                     ),
                     const SizedBox(width: 10),
                     Expanded(child: Padding(

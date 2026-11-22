@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -281,7 +282,7 @@ class _CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
 
 
                 widget.isPassword ? IconButton(
-                  icon: Icon(_obscureText ? Icons.visibility_off : Icons.visibility, color: Theme.of(context).primaryColor.withValues(alpha:.6),),
+                  icon: Icon(_obscureText ? Icons.visibility_off : Icons.visibility, color: AppPalette.brandInk(context).withValues(alpha:.6),),
                   onPressed: _toggle)
 
                  : widget.suffixIcon != null ? Row(

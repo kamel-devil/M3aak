@@ -112,7 +112,7 @@ class _SelectedAddress extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(getTranslated(isBilling ? 'billing_address' : 'shipping_address', context) ?? '',
-                  style: textBold.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: AppPalette.primaryDeep)),
+                  style: textBold.copyWith(fontSize: Dimensions.fontSizeExtraSmall, color: AppPalette.textHighlight(context))),
             ),
           ]),
           const SizedBox(height: 4),

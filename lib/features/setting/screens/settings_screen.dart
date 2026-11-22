@@ -192,7 +192,7 @@ class _SettingsRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textBold.copyWith(
-                        fontSize: Dimensions.fontSizeSmall + 1, color: Theme.of(context).primaryColor)),
+                        fontSize: Dimensions.fontSizeSmall + 1, color: AppPalette.brandInk(context))),
               ),
             const SizedBox(width: 4),
             trailing ??

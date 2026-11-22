@@ -36,10 +36,10 @@ class CancelAndSupportWidget extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(getTranslated('contact_support_center', context) ?? '',
                         style: textBold.copyWith(
-                          color: AppPalette.primaryDeep,
+                          color: AppPalette.brandInk(context),
                           fontSize: Dimensions.fontSizeSmall,
                           decoration: TextDecoration.underline,
-                          decorationColor: AppPalette.primaryDeep,
+                          decorationColor: AppPalette.brandInk(context),
                         )),
                   ),
                 ),

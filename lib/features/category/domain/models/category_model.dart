@@ -117,6 +117,7 @@ class SubCategory {
   String? _createdAt;
   String? _updatedAt;
   List<SubSubCategory>? _subSubCategories;
+  ImageFullUrl? _imageFullUrl;
   bool? isSelected;
   int? _totalProductCount;
 
@@ -125,6 +126,7 @@ class SubCategory {
         String? name,
         String? slug,
         String? icon,
+        ImageFullUrl? imageFullUrl,
         int? parentId,
         int? position,
         String? createdAt,
@@ -137,6 +139,7 @@ class SubCategory {
     _name = name;
     _slug = slug;
     _icon = icon;
+    _imageFullUrl = imageFullUrl;
     _parentId = parentId;
     _position = position;
     _createdAt = createdAt;
@@ -150,6 +153,7 @@ class SubCategory {
   String? get name => _name;
   String? get slug => _slug;
   String? get icon => _icon;
+  ImageFullUrl? get imageFullUrl => _imageFullUrl;
   int? get parentId => _parentId;
   int? get position => _position;
   String? get createdAt => _createdAt;
@@ -162,6 +166,11 @@ class SubCategory {
     _name = json['name'];
     _slug = json['slug'];
     _icon = json['icon'];
+    if (json['icon_full_url'] != null) {
+      _imageFullUrl = ImageFullUrl.fromJson(json['icon_full_url']);
+    } else if (json['image_full_url'] != null) {
+      _imageFullUrl = ImageFullUrl.fromJson(json['image_full_url']);
+    }
     _parentId = json['parent_id'];
     _position = json['position'];
     _createdAt = json['created_at'];

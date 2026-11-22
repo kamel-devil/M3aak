@@ -369,18 +369,23 @@ class _SubCategoryCardState extends State<_SubCategoryCard> {
 
   bool get _hasChildren => widget.subCategory.subSubCategories?.isNotEmpty ?? false;
 
+  void _openSubCategoryProducts() {
+    RouterHelper.getBrandCategoryRoute(
+      action: RouteAction.push,
+      isBrand: false,
+      id: widget.subCategory.id,
+      name: widget.subCategory.name,
+      categoryModel: widget.category,
+      subCategory: widget.subCategory,
+    );
+  }
+
   void _onTap() {
     if (_hasChildren) {
       setState(() => _expanded = !_expanded);
       return;
     }
-    RouterHelper.getBrandCategoryRoute(
-      action: RouteAction.push,
-      isBrand: false,
-      id: widget.subCategory.id,
-      name: widget.category.name,
-      categoryModel: widget.category,
-    );
+    _openSubCategoryProducts();
   }
 
   @override
@@ -414,9 +419,19 @@ class _SubCategoryCardState extends State<_SubCategoryCard> {
                     colors: [accent.withValues(alpha: .25), accent.withValues(alpha: .10)],
                   ),
                 ),
-                child: Text(
-                  name.isNotEmpty ? name.characters.first : '•',
-                  style: textBold.copyWith(color: accent, fontSize: Dimensions.fontSizeLarge),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: (sub.imageFullUrl?.path != null && sub.imageFullUrl!.path!.isNotEmpty)
+                      ? CustomImageWidget(
+                          image: sub.imageFullUrl!.path!,
+                          width: 42,
+                          height: 42,
+                          fit: BoxFit.cover,
+                        )
+                      : Text(
+                          name.isNotEmpty ? name.characters.first : '•',
+                          style: textBold.copyWith(color: accent, fontSize: Dimensions.fontSizeLarge),
+                        ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -463,14 +478,7 @@ class _SubCategoryCardState extends State<_SubCategoryCard> {
                       _Chip(
                         label: getTranslated('all_products', context) ?? '',
                         highlighted: true,
-                        onTap: () => RouterHelper.getBrandCategoryRoute(
-                          action: RouteAction.push,
-                          isBrand: false,
-                          id: sub.id,
-                          name: sub.name,
-                          subCategory: sub,
-                          isAllProduct: true,
-                        ),
+                        onTap: _openSubCategoryProducts,
                       ),
                       for (final subSub in sub.subSubCategories!)
                         _Chip(
@@ -479,8 +487,10 @@ class _SubCategoryCardState extends State<_SubCategoryCard> {
                             action: RouteAction.push,
                             isBrand: false,
                             id: subSub.id,
-                            name: sub.name,
+                            name: subSub.name,
                             subCategory: sub,
+                            categoryModel: widget.category,
+                            isInsideSubSubCategory: true,
                           ),
                         ),
                     ]),

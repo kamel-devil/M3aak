@@ -110,7 +110,7 @@ class CouponItemWidget extends StatelessWidget {
                             ),
                             child: Text(coupons.code ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
                                 textDirection: TextDirection.ltr,
-                                style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, letterSpacing: 1.5, color: AppPalette.primaryDeep)),
+                                style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, letterSpacing: 1.5, color: AppPalette.brandInk(context))),
                           ),
                         ),
                         const SizedBox(width: 8),

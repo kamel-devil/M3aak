@@ -181,7 +181,7 @@ class AddressItemWidget extends StatelessWidget {
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: Icon(Icons.location_on_outlined, color: Theme.of(context).primaryColor, size: 18),
+                  child: Icon(Icons.location_on_outlined, color: AppPalette.brandInk(context), size: 18),
                 ),
                 const SizedBox(width: 8),
                 Expanded(child: Text(address.address ?? '', style: textRegular.copyWith(

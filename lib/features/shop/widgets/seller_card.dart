@@ -313,7 +313,7 @@ class _HomeSellerCard extends StatelessWidget {
                 style: textBold.copyWith(fontSize: Dimensions.fontSizeLarge, color: textColor)),
             const SizedBox(height: 3),
             Row(children: [
-              Icon(Icons.location_on_outlined, size: 14, color: Theme.of(context).primaryColor),
+              Icon(Icons.location_on_outlined, size: 14, color: AppPalette.brandInk(context)),
               const SizedBox(width: 3),
               Expanded(child: Text(seller.shop?.address ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
                   style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).hintColor))),

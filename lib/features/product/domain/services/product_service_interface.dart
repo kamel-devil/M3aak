@@ -6,7 +6,7 @@ import '../../../../common/enums/data_source_enum.dart';
 
 abstract class ProductServiceInterface{
   Future<dynamic> getFilteredProductList(BuildContext context,String offset, ProductType productType);
-  Future<dynamic> getBrandOrCategoryProductList({required bool isBrand, required int id, String searchProduct = '', required int offset});
+  Future<dynamic> getBrandOrCategoryProductList({required bool isBrand, required int id, int? parentCategoryId, String searchProduct = '', required int offset, int limit = 10});
   Future<dynamic> getRelatedProductList(String id);
   Future<dynamic> getLatestProductList(String offset);
   Future<ApiResponseModel<T>> getRecommendedProduct<T>({required DataSourceEnum source});

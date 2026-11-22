@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/custom_loader_widget.dart';
@@ -89,7 +90,7 @@ class ProductFilterDialogState extends State<ProductFilterDialog> {
                         //   opacity: 0,
                         //   child: Row(children: [
                         //     SizedBox(width: 20, child: Image.asset(Images.reset)),
-                        //     Text('${getTranslated('reset', context)}', style: textRegular.copyWith(color: Theme.of(context).primaryColor)),
+                        //     Text('${getTranslated('reset', context)}', style: textRegular.copyWith(color: AppPalette.brandInk(context))),
                         //     const SizedBox(width: Dimensions.paddingSizeDefault)
                         //   ]),
                         // ),
@@ -126,7 +127,7 @@ class ProductFilterDialogState extends State<ProductFilterDialog> {
                           },
                           child: Row(children: [
                             SizedBox(width: 20, child: Image.asset(Images.reset)),
-                            Text('${getTranslated('reset', context)}', style: textRegular.copyWith(color: Theme.of(context).primaryColor)),
+                            Text('${getTranslated('reset', context)}', style: textRegular.copyWith(color: AppPalette.brandInk(context))),
                             const SizedBox(width: Dimensions.paddingSizeDefault,)
                           ]),
                         ) : SizedBox(width: size.width * 0.19),

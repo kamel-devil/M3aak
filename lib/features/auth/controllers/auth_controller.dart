@@ -1133,20 +1133,32 @@ class AuthController with ChangeNotifier {
 
 
   void navigateToHome(String? fromPage, VoidCallback? onLoginSuccess) {
-    if(fromPage != null) {
-      if(fromPage.startsWith('/dashboard')) {
-        final uri = Uri.parse(fromPage);
-        final pageParam = uri.queryParameters['page'];
-        RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement, page : pageParam ?? 'home');
-      } else if (onLoginSuccess != null) {
+    final bool canPop = GoRouter.of(Get.context!).canPop();
+
+    // Login opened as the only screen (after a password reset, logout from a
+    // guest dialog, a notification...): there is nothing to go back to.
+    final bool toDashboard = fromPage != null && fromPage.startsWith('/dashboard');
+    if (!toDashboard && (!canPop || fromPage == null || fromPage.isEmpty)) {
+      if (onLoginSuccess != null && canPop) {
         GoRouter.of(Get.context!).pop();
         onLoginSuccess();
       } else {
-        GoRouter.of(Get.context!).pop();
-        GoRouter.of(Get.context!).replace(fromPage);
+        RouterHelper.getDashboardRoute(action: RouteAction.pushNamedAndRemoveUntil);
+        onLoginSuccess?.call();
       }
+      return;
+    }
+
+    if(toDashboard) {
+      final uri = Uri.parse(fromPage);
+      final pageParam = uri.queryParameters['page'];
+      RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement, page : pageParam ?? 'home');
+    } else if (onLoginSuccess != null) {
+      GoRouter.of(Get.context!).pop();
+      onLoginSuccess();
     } else {
-      RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
+      GoRouter.of(Get.context!).pop();
+      GoRouter.of(Get.context!).replace(fromPage);
     }
   }
 

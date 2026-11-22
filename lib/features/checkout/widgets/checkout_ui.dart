@@ -65,17 +65,20 @@ class CheckoutChangeButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color textColor = AppPalette.isDark(context) ? AppPalette.secondary : AppPalette.primaryDeep;
     return TextButton(
       onPressed: onTap,
       style: TextButton.styleFrom(
         minimumSize: const Size(44, 38),
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        backgroundColor: Theme.of(context).primaryColor.withValues(alpha: .12),
-        foregroundColor: AppPalette.primaryDeep,
+        backgroundColor: AppPalette.isDark(context)
+            ? AppPalette.secondary.withValues(alpha: .20)
+            : Theme.of(context).primaryColor.withValues(alpha: .12),
+        foregroundColor: textColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       child: Text(label ?? getTranslated('checkout_change', context) ?? '',
-          style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall + 1, color: AppPalette.primaryDeep)),
+          style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall + 1, color: textColor)),
     );
   }
 }

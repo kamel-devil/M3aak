@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -33,7 +34,7 @@ class UpdateScreen extends StatelessWidget {
               getTranslated('update', context)!,
               style: robotoBold.copyWith(
                   fontSize: MediaQuery.of(context).size.height * 0.023,
-                  color: Theme.of(context).primaryColor),
+                  color: AppPalette.brandInk(context)),
               textAlign: TextAlign.center,
             ),
             SizedBox(height: MediaQuery.of(context).size.height * 0.01),

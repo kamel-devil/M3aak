@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'dart:io';
 
 import 'package:chewie/chewie.dart';
@@ -182,7 +183,7 @@ class _MediaViewerScreenState extends State<MediaViewerScreen> {
                       ),
                       child: Padding(
                         padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                        child: Icon(Icons.file_download_outlined, color: Theme.of(context).primaryColor),
+                        child: Icon(Icons.file_download_outlined, color: AppPalette.brandInk(context)),
                       ),
                     ),
                   ),

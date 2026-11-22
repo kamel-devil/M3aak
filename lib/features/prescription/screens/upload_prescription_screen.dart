@@ -183,9 +183,9 @@ class _AddTile extends StatelessWidget {
           border: Border.all(color: AppPalette.primary.withValues(alpha: .35)),
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Icon(icon, color: AppPalette.primary, size: 28),
+          Icon(icon, color: AppPalette.brandInk(context), size: 28),
           const SizedBox(height: 6),
-          Text(label, style: textMedium.copyWith(color: AppPalette.primary, fontSize: 12)),
+          Text(label, style: textMedium.copyWith(color: AppPalette.brandInk(context), fontSize: 12)),
         ]),
       ),
     );

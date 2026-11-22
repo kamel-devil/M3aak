@@ -123,7 +123,7 @@ class _MoreScreenState extends State<MoreScreen> {
                   ),
                   MenuButtonWidget(
                     image: Images.restockIcon,
-                    icon: Icons.medical_information_rounded,
+                    icon: Icons.assignment_rounded,
                     color: AppPalette.success,
                     title: getTranslated('prescriptions', context),
                     onTap: () => RouterHelper.getPrescriptionListRoute(action: RouteAction.push),
@@ -300,14 +300,14 @@ class PremiumFooter extends StatelessWidget {
         Text(AppConstants.appName,
             style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault,
                 color: Theme.of(context).textTheme.bodyLarge?.color)),
-        if (version != null && version.isNotEmpty) ...[
-          const SizedBox(height: 2),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Text('Version $version',
-                style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: hint)),
-          ),
-        ],
+        // if (version != null && version.isNotEmpty) ...[
+        //   const SizedBox(height: 2),
+        //   Directionality(
+        //     textDirection: TextDirection.ltr,
+        //     child: Text('Version $version',
+        //         style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: hint)),
+        //   ),
+        // ],
         const SizedBox(height: 2),
         InkWell(
           onTap: () => _open('https://thotix.net'),
@@ -318,7 +318,7 @@ class PremiumFooter extends StatelessWidget {
               TextSpan(text: '${getTranslated('designed_and_developed_by', context) ?? 'Designed & developed by'} ',
                   style: textRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: hint)),
               TextSpan(text: 'Thotix.net',
-                  style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).primaryColor)),
+                  style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: AppPalette.brandInk(context))),
             ])),
           ),
         ),

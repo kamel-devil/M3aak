@@ -42,17 +42,20 @@ class CategoryListWidget extends StatelessWidget {
               // shrinkWrap: true,
 
               itemBuilder: (BuildContext context, int index) {
-                return InkWell( splashColor: Colors.transparent, highlightColor: Colors.transparent,
-                    onTap: () {
-                      RouterHelper.getBrandCategoryRoute(
-                        action: RouteAction.push,
-                        isBrand: false,
-                        id: categoryProvider.categoryList[index].id,
-                        name: categoryProvider.categoryList[index].name,
-                      );
-                    },
-                    child: CategoryWidget(category: categoryProvider.categoryList[index],
-                        index: index,length:  categoryProvider.categoryList.length),
+                final category = categoryProvider.categoryList[index];
+                return CategoryWidget(
+                  category: category,
+                  index: index,
+                  length: categoryProvider.categoryList.length,
+                  onTap: () {
+                    RouterHelper.getBrandCategoryRoute(
+                      action: RouteAction.push,
+                      isBrand: false,
+                      id: category.id,
+                      name: category.name,
+                      categoryModel: category,
+                    );
+                  },
                 );
               },
             ),

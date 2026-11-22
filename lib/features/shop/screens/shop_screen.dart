@@ -199,7 +199,7 @@ class _TopSellerProductScreenState extends State<TopSellerProductScreen> with Ti
                                         border: Border.all(color: Theme.of(context).primaryColor.withValues(alpha:.35)),
                                         borderRadius: BorderRadius.circular(14)),
                                         width: 48,height: 48,
-                                        child: Icon(Icons.tune_rounded, size: 20, color: Theme.of(context).primaryColor)))
+                                        child: Icon(Icons.tune_rounded, size: 20, color: AppPalette.brandInk(context))))
                                   ),
 
                                   Consumer<SellerProductController>(

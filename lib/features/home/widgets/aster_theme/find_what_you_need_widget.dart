@@ -51,6 +51,13 @@ class FindWhatYouNeedView extends StatelessWidget {
             separatorBuilder: (_, __) => const SizedBox(width: 12),
             itemBuilder: (context, index) {
               final item = items[index];
+              int totalCount = item.productCount ?? 0;
+              if (totalCount <= 0 && item.childes != null) {
+                for (final child in item.childes!) {
+                  totalCount += child.subCategoryProductCount ?? 0;
+                }
+              }
+
               return SizedBox(
                 width: width,
                 child: FadeSlideIn(
@@ -59,7 +66,7 @@ class FindWhatYouNeedView extends StatelessWidget {
                   child: _AisleCard(
                     accent: _accents[index % _accents.length],
                     title: item.name ?? '',
-                    productCount: item.productCount ?? 0,
+                    productCount: totalCount,
                     childes: item.childes ?? [],
                     onTap: () => RouterHelper.getBrandCategoryRoute(
                       action: RouteAction.push,
@@ -162,7 +169,11 @@ class _AisleCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '$productCount ${getTranslated('products', context)}',
+                        productCount > 0
+                            ? '$productCount ${getTranslated('products', context)}'
+                            : (childes.isNotEmpty
+                                ? '${childes.length} ${getTranslated('browse_categories', context) ?? 'categories'}'
+                                : (getTranslated('explore_now', context) ?? 'Explore')),
                         style: textMedium.copyWith(
                             fontSize: Dimensions.fontSizeSmall, color: accent),
                       ),

@@ -9,12 +9,15 @@ import 'package:kk_thotix_m3aak/utill/custom_themes.dart';
 import 'package:kk_thotix_m3aak/utill/dimensions.dart';
 import 'package:provider/provider.dart';
 
+import '../../../theme/app_palette.dart';
+
 class CheckoutConditionCheckBox extends StatelessWidget {
   const CheckoutConditionCheckBox({super.key});
 
   @override
   Widget build(BuildContext context) {
     final SplashController splashController = Provider.of<SplashController>(context, listen: false);
+    final Color linkColor = AppPalette.isDark(context) ? AppPalette.secondary : Theme.of(context).primaryColor;
 
     return Padding(
       padding: EdgeInsets.zero,
@@ -33,8 +36,8 @@ class CheckoutConditionCheckBox extends StatelessWidget {
                       width: 22, height: 22,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: checkoutController.isAcceptTerms ? Theme.of(context).primaryColor : Colors.transparent,
-                        border: Border.all(color: Theme.of(context).primaryColor, width: 1.6),
+                        color: checkoutController.isAcceptTerms ? linkColor : Colors.transparent,
+                        border: Border.all(color: linkColor, width: 1.6),
                         borderRadius: BorderRadius.circular(7),
                       ),
                       child: Icon(CupertinoIcons.checkmark_alt, size: 15,
@@ -49,7 +52,7 @@ class CheckoutConditionCheckBox extends StatelessWidget {
               Flexible(
                 child: RichText(
                   text: TextSpan(
-                    style: DefaultTextStyle.of(context).style.copyWith(color: Theme.of(context).textTheme.headlineLarge?.color),
+                    style: DefaultTextStyle.of(context).style.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color),
                     children: <InlineSpan>[
                       TextSpan(
                         text: getTranslated('i_have_read_and_agree_to_the_website', context) ?? '',
@@ -61,12 +64,15 @@ class CheckoutConditionCheckBox extends StatelessWidget {
                         baseline: TextBaseline.alphabetic,
                         child: IntrinsicWidth(
                           child: InkWell(
-                            onTap: ()=> RouterHelper.getHtmlViewRoute(
-                              page: getPageBySlug('terms-and-conditions', splashController.defaultBusinessPages)!,
-                            ),
+                            onTap: () {
+                              final page = getPageBySlug('terms-and-conditions', splashController.defaultBusinessPages);
+                              if (page != null) {
+                                RouterHelper.getHtmlViewRoute(page: page);
+                              }
+                            },
                             child: Text(getTranslated('terms_condition', context)!, style: textMedium.copyWith(
-                              fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).primaryColor.withValues(alpha:0.8),
-                              decoration: TextDecoration.underline, decorationColor: Theme.of(context).primaryColor,
+                              fontSize: Dimensions.fontSizeSmall, color: linkColor,
+                              decoration: TextDecoration.underline, decorationColor: linkColor,
                             )),
                           ),
                         ),
@@ -78,12 +84,15 @@ class CheckoutConditionCheckBox extends StatelessWidget {
                         baseline: TextBaseline.alphabetic,
                         child: IntrinsicWidth(
                           child: InkWell(
-                            onTap: ()=> RouterHelper.getHtmlViewRoute(
-                              page: getPageBySlug('privacy-policy', splashController.defaultBusinessPages)!,
-                            ),
+                            onTap: () {
+                              final page = getPageBySlug('privacy-policy', splashController.defaultBusinessPages);
+                              if (page != null) {
+                                RouterHelper.getHtmlViewRoute(page: page);
+                              }
+                            },
                             child: Text(getTranslated('privacy_policy', context)!, style: textMedium.copyWith(
-                              fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).primaryColor.withValues(alpha:0.8),
-                              decoration: TextDecoration.underline, decorationColor: Theme.of(context).primaryColor,
+                              fontSize: Dimensions.fontSizeSmall, color: linkColor,
+                              decoration: TextDecoration.underline, decorationColor: linkColor,
                             )),
                           ),
                         ),
@@ -96,12 +105,15 @@ class CheckoutConditionCheckBox extends StatelessWidget {
                         baseline: TextBaseline.alphabetic,
                         child: IntrinsicWidth(
                           child: InkWell(
-                            onTap: ()=> RouterHelper.getHtmlViewRoute(
-                              page: getPageBySlug('refund-policy', splashController.defaultBusinessPages)!,
-                            ),
+                            onTap: () {
+                              final page = getPageBySlug('refund-policy', splashController.defaultBusinessPages);
+                              if (page != null) {
+                                RouterHelper.getHtmlViewRoute(page: page);
+                              }
+                            },
                             child: Text(getTranslated('refund_policy', context)!, style: textMedium.copyWith(
-                              fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).primaryColor.withValues(alpha:0.8),
-                              decoration: TextDecoration.underline, decorationColor: Theme.of(context).primaryColor,
+                              fontSize: Dimensions.fontSizeSmall, color: linkColor,
+                              decoration: TextDecoration.underline, decorationColor: linkColor,
                             )),
                           ),
                         ),

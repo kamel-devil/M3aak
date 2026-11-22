@@ -346,7 +346,7 @@ class SignUpWidgetState extends State<SignUpWidget> {
                                 text: getTranslated('sign_in', context)!,
                                 style: textBold.copyWith(
                                     fontSize: Dimensions.fontSizeDefault,
-                                    color: Theme.of(context).primaryColor)),
+                                    color: AppPalette.brandInk(context))),
                           ])),
                         ),
                       ),

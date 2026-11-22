@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/order_details/controllers/order_details_controller.dart';
@@ -33,7 +34,7 @@ class PaymentInfoWidget extends StatelessWidget {
                   style: titilliumRegular.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)),
 
               Text(order!.orders!.paymentMethod!.replaceAll('_', ' ').capitalize(),
-                  style: titilliumBold.copyWith(color: Theme.of(context).primaryColor)),
+                  style: titilliumBold.copyWith(color: AppPalette.brandInk(context))),
             ]) : const SizedBox(),
           ]),
     );

@@ -232,33 +232,58 @@ class ProductController extends ChangeNotifier {
 
   ProductModel? get brandOrCategoryProductList => _brandOrCategoryProductList;
 
-  Future<void> initBrandOrCategoryProductList({required bool isBrand, required int? id, String searchProduct = '', required int offset, bool isUpdate = true}) async {
-    if(offset == 1) {
+  Future<void> initBrandOrCategoryProductList({
+    required bool isBrand,
+    required int? id,
+    int? parentCategoryId,
+    String searchProduct = '',
+    required int offset,
+    bool isUpdate = true,
+  }) async {
+    if (offset == 1) {
       _brandOrCategoryProductList = null;
     }
-    if(isUpdate) {
-      notifyListeners();
+    if (isUpdate) {
+      _safeNotifyListeners();
     }
 
-    ApiResponseModel apiResponse = await productServiceInterface!.getBrandOrCategoryProductList(isBrand: isBrand, id: id!, searchProduct: searchProduct, offset: offset);
+    ApiResponseModel apiResponse = await productServiceInterface!
+        .getBrandOrCategoryProductList(
+            isBrand: isBrand,
+            id: id!,
+            parentCategoryId: parentCategoryId,
+            searchProduct: searchProduct,
+            offset: offset);
 
     if (apiResponse.response?.statusCode == 200) {
-      final ProductModel parsedProductModelResponse = ProductModel.fromJson(apiResponse.response?.data);
-      if(offset == 1){
+      final ProductModel parsedProductModelResponse =
+          ProductModel.fromJson(apiResponse.response?.data);
+
+      if (offset == 1) {
         _brandOrCategoryProductList = parsedProductModelResponse;
-
       } else {
-        _brandOrCategoryProductList?.products?.addAll(parsedProductModelResponse.products ?? []);
-        _brandOrCategoryProductList?.offset = parsedProductModelResponse.offset;
-        _brandOrCategoryProductList?.totalSize = parsedProductModelResponse.totalSize;
-
+        _brandOrCategoryProductList?.products
+            ?.addAll(parsedProductModelResponse.products ?? []);
+        _brandOrCategoryProductList?.offset =
+            parsedProductModelResponse.offset;
+        _brandOrCategoryProductList?.totalSize =
+            parsedProductModelResponse.totalSize;
       }
     } else {
-      ApiChecker.checkApi( apiResponse);
-
+      ApiChecker.checkApi(apiResponse);
     }
 
-    notifyListeners();
+    _safeNotifyListeners();
+  }
+
+  void _safeNotifyListeners() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      notifyListeners();
+    });
+    // A post-frame callback alone never schedules a frame: on a still screen
+    // (static placeholders) the loaded data would not appear until the user
+    // touched something.
+    WidgetsBinding.instance.scheduleFrame();
   }
 
 

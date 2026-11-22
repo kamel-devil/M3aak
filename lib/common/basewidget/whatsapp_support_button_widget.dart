@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
 import 'package:kk_thotix_m3aak/utill/custom_themes.dart';
 import 'package:kk_thotix_m3aak/utill/dimensions.dart';
-import 'package:kk_thotix_m3aak/utill/images.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class WhatsAppSupportButton extends StatefulWidget {
@@ -114,8 +113,7 @@ class _WhatsAppSupportButtonState extends State<WhatsAppSupportButton> {
             child: SizedBox(
               width: 54,
               height: 54,
-              child: Center(child: SizedBox(width: 26, height: 26,
-                  child: Image.asset(Images.whatsapp, fit: BoxFit.contain))),
+              child: Center(child: const WhatsAppLogo(size: 32)),
             ),
           ),
         ),
@@ -178,14 +176,7 @@ class _WhatsAppSupportButtonState extends State<WhatsAppSupportButton> {
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: Image.asset(
-                      Images.whatsapp,
-                      fit: BoxFit.contain,
-                    ),
-                  ),
+                  const WhatsAppLogo(size: 28),
                   const SizedBox(width: 10),
                   Text(
                     getTranslated('تواصل مع الدعم', context) ?? 'تواصل مع الدعم',
@@ -203,4 +194,54 @@ class _WhatsAppSupportButtonState extends State<WhatsAppSupportButton> {
       ),
     );
   }
+}
+
+
+/// WhatsApp-style mark (green bubble with a phone) so the support button is
+/// recognisable at a glance instead of showing a generic chat icon.
+class WhatsAppLogo extends StatelessWidget {
+  const WhatsAppLogo({super.key, this.size = 28});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _WhatsAppLogoPainter(),
+        child: Center(
+          child: Icon(Icons.call_rounded, color: Colors.white, size: size * .56),
+        ),
+      ),
+    );
+  }
+}
+
+class _WhatsAppLogoPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Paint green = Paint()..color = const Color(0xFF25D366);
+    final double r = size.width / 2;
+    final Offset c = Offset(r, r);
+    // bubble tail (bottom-left)
+    final Path tail = Path()
+      ..moveTo(size.width * .06, size.height * .98)
+      ..lineTo(size.width * .30, size.height * .80)
+      ..lineTo(size.width * .14, size.height * .62)
+      ..close();
+    canvas.drawPath(tail, green);
+    canvas.drawCircle(c, r * .94, green);
+    canvas.drawCircle(
+        c,
+        r * .74,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = r * .12
+          ..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

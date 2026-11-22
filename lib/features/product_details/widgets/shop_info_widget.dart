@@ -193,7 +193,7 @@ class _ShopInfoWidgetState extends State<ShopInfoWidget> {
                     side: BorderSide(color: AppPalette.glassBorder(context)),
                   ),
                 ),
-                icon: const Icon(Icons.chat_bubble_outline_rounded, size: 20, color: AppPalette.primaryDeep),
+                icon: Icon(Icons.chat_bubble_outline_rounded, size: 20, color: AppPalette.isDark(context) ? AppPalette.secondary : AppPalette.primaryDeep),
               ),
             ]),
             const SizedBox(height: 12),
@@ -202,12 +202,12 @@ class _ShopInfoWidgetState extends State<ShopInfoWidget> {
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(46),
                 side: BorderSide(color: Theme.of(context).primaryColor, width: 1.5),
-                foregroundColor: AppPalette.primaryDeep,
+                foregroundColor: AppPalette.isDark(context) ? AppPalette.secondary : AppPalette.primaryDeep,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
               ),
               icon: const Icon(Icons.storefront_outlined, size: 19),
               label: Text(getTranslated('visit_store', context) ?? '',
-                  style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: AppPalette.primaryDeep)),
+                  style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: AppPalette.isDark(context) ? AppPalette.secondary : AppPalette.primaryDeep)),
             ),
           ]),
         );

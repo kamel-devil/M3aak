@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/localization/controllers/localization_controller.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
@@ -91,7 +92,7 @@ class SearchHomePageWidget extends StatelessWidget {
                       ),
                       child: Icon(
                         Icons.qr_code_scanner,
-                        color: Theme.of(context).primaryColor,
+                        color: AppPalette.brandInk(context),
                         size: Dimensions.iconSizeSmall,
                       ),
                     ),

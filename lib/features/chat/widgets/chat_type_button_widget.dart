@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/chat/controllers/chat_controller.dart';
 import 'package:kk_thotix_m3aak/utill/custom_themes.dart';
@@ -27,7 +28,7 @@ class ChatTypeButtonWidget extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.start, children: [
 
                   Text(text!, style: chat.userTypeIndex == index ?
-                  textMedium.copyWith(color: Theme.of(context).primaryColor, fontSize: Dimensions.fontSizeLarge):
+                  textMedium.copyWith(color: AppPalette.brandInk(context), fontSize: Dimensions.fontSizeLarge):
 
                   textRegular.copyWith(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: Dimensions.fontSizeLarge)),
 

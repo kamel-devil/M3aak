@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/title_row_widget.dart';
+import 'package:kk_thotix_m3aak/common/basewidget/whatsapp_support_button_widget.dart';
 import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_m3aak/features/banner/controllers/banner_controller.dart';
 import 'package:kk_thotix_m3aak/features/banner/widgets/banners_widget.dart';
 import 'package:kk_thotix_m3aak/features/banner/widgets/single_banner_widget.dart';
 import 'package:kk_thotix_m3aak/features/brand/controllers/brand_controller.dart';
+import 'package:kk_thotix_m3aak/features/brand/widgets/home_brands_section.dart';
 import 'package:kk_thotix_m3aak/features/cart/controllers/cart_controller.dart';
 import 'package:kk_thotix_m3aak/features/category/controllers/category_controller.dart';
 import 'package:kk_thotix_m3aak/features/category/widgets/category_list_widget.dart';
@@ -16,7 +18,6 @@ import 'package:kk_thotix_m3aak/features/deal/widgets/featured_deal_list_widget.
 import 'package:kk_thotix_m3aak/features/deal/widgets/flash_deals_list_widget.dart';
 import 'package:kk_thotix_m3aak/features/home/shimmers/flash_deal_shimmer.dart';
 import 'package:kk_thotix_m3aak/features/home/shimmers/order_again_shimmer.dart';
-import 'package:kk_thotix_m3aak/features/home/shimmers/top_store_shimmer.dart';
 import 'package:kk_thotix_m3aak/features/home/widgets/announcement_widget.dart';
 import 'package:kk_thotix_m3aak/features/home/widgets/aster_theme/find_what_you_need_shimmer.dart';
 import 'package:kk_thotix_m3aak/features/home/widgets/aster_theme/find_what_you_need_widget.dart';
@@ -28,7 +29,6 @@ import 'package:kk_thotix_m3aak/features/home/widgets/just_for_you/just_for_you_
 import 'package:kk_thotix_m3aak/features/home/widgets/product_list_widget.dart';
 import 'package:kk_thotix_m3aak/features/home/widgets/product_type_popup_menu_widget.dart';
 import 'package:kk_thotix_m3aak/features/home/widgets/search_home_page_widget.dart';
-import 'package:kk_thotix_m3aak/features/home/widgets/top_seller_widget.dart';
 import 'package:kk_thotix_m3aak/features/notification/controllers/notification_controller.dart';
 import 'package:kk_thotix_m3aak/features/order/controllers/order_controller.dart';
 import 'package:kk_thotix_m3aak/features/product/controllers/product_controller.dart';
@@ -43,7 +43,6 @@ import 'package:kk_thotix_m3aak/features/search_product/controllers/search_produ
 import 'package:kk_thotix_m3aak/features/shop/controllers/shop_controller.dart';
 import 'package:kk_thotix_m3aak/features/shop/widgets/more_store_list_view.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
-import 'package:kk_thotix_m3aak/helper/responsive_helper.dart';
 import 'package:kk_thotix_m3aak/helper/route_healper.dart';
 import 'package:kk_thotix_m3aak/features/prescription/widgets/home_prescription_banner.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
@@ -349,8 +348,8 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
             SliverToBoxAdapter(
               child: HomeV2QuickActions(actions: [
                 HomeV2QuickAction(
-                  icon: Icons.medication_rounded,
-                  label: getTranslated('medicines', context) ?? 'Medicines',
+                  icon: Icons.category_rounded,
+                  label: getTranslated('medicines', context) ?? 'Products',
                   color: AppPalette.primary,
                   onTap: () => RouterHelper.getCategoryScreenRoute(),
                 ),
@@ -368,9 +367,9 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
                       RouterHelper.getOrderScreenRoute(action: RouteAction.push),
                 ),
                 HomeV2QuickAction(
-                  icon: Icons.support_agent_rounded,
-                  label: getTranslated('pharmacist', context) ?? 'Pharmacist',
-                  color: AppPalette.accent,
+                  iconWidget: const WhatsAppLogo(size: 28),
+                  label: getTranslated('whatsapp', context) ?? 'WhatsApp',
+                  color: const Color(0xFF25D366),
                   onTap: _contactPharmacist,
                 ),
               ]),
@@ -386,6 +385,22 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
               child: _wrapSection(
                 child: const CategoryListWidget(isHomePage: true),
                 padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+            SliverToBoxAdapter(
+                child: SizedBox(
+                    height:
+                        _homeV2Enabled ? 16 : Dimensions.paddingSizeDefault)),
+
+            SliverToBoxAdapter(
+              child: Consumer<BrandController>(
+                builder: (context, brandController, _) =>
+                    (brandController.brandModel?.brands?.isEmpty ?? true)
+                        ? const SizedBox.shrink()
+                        : _wrapSection(
+                            child: const HomeBrandsSection(),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                          ),
               ),
             ),
             SliverToBoxAdapter(
@@ -528,38 +543,6 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
                 child: SizedBox(
                     height:
                         _homeV2Enabled ? 16 : Dimensions.paddingSizeDefault)),
-
-            if (!singleVendor)
-              SliverToBoxAdapter(
-                child: Consumer<ShopController>(
-                    builder: (context, shopController, _) {
-                  return shopController.topSellerModel != null
-                      ? (shopController.topSellerModel!.sellers != null &&
-                              shopController
-                                  .topSellerModel!.sellers!.isNotEmpty)
-                          ? _wrapSection(
-                              child: Column(children: [
-                                TitleRowWidget(
-                                    title: getTranslated('top_stores', context),
-                                    onTap: () =>
-                                        RouterHelper.getAllTopSellerRoute(
-                                            action: RouteAction.push,
-                                            title: 'top_stores')),
-                                const SizedBox(
-                                    height: Dimensions.paddingSizeSmall),
-                                SizedBox(
-                                    height: ResponsiveHelper.isTab(context)
-                                        ? 180
-                                        : 165,
-                                    child: const TopSellerWidget()),
-                                const SizedBox(
-                                    height: Dimensions.paddingSizeDefault),
-                              ]),
-                            )
-                          : const SizedBox()
-                      : const TopStoreShimmer();
-                }),
-              ),
 
             SliverToBoxAdapter(
               child: Consumer<FeaturedDealController>(

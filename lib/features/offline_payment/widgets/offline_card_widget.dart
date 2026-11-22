@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/checkout/controllers/checkout_controller.dart';
@@ -34,7 +35,7 @@ class OfflineCardWidget extends StatelessWidget {
 
                   Padding(padding: const EdgeInsets.only(top: Dimensions.paddingSizeLarge, bottom: Dimensions.paddingSizeExtraSmall),
                     child: Text(offlinePaymentModel.methodName ?? '', style: textBold.copyWith(
-                      color: Theme.of(context).primaryColor,
+                      color: AppPalette.brandInk(context),
                       fontSize: Dimensions.fontSizeLarge,
                     )),
                   ),
@@ -72,7 +73,7 @@ class OfflineCardWidget extends StatelessWidget {
                 child: Row(children: [
                   Text(
                     '${getTranslated('pay_on_this_account', context)}',
-                    style: textRegular.copyWith(color: Theme.of(context).primaryColor),
+                    style: textRegular.copyWith(color: AppPalette.brandInk(context)),
                   ),
 
                   const Padding(

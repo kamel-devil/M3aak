@@ -26,6 +26,7 @@ class SquareButtonWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color tone = color == AppPalette.primary ? AppPalette.brandInk(context) : color;
     final String? value = isWallet
         ? (isLoyalty
             ? (balance ?? 0).toStringAsFixed(0)
@@ -55,7 +56,7 @@ class SquareButtonWidget extends StatelessWidget {
                     colors: [color.withValues(alpha: .22), color.withValues(alpha: .08)],
                   ),
                 ),
-                child: Image.asset(image, color: color),
+                child: Image.asset(image, color: tone),
               ),
               if (hasCount && count > 0)
                 PositionedDirectional(
@@ -87,7 +88,7 @@ class SquareButtonWidget extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 child: Text(value,
                     maxLines: 1,
-                    style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: color)),
+                    style: robotoBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: tone)),
               ),
           ]),
         ),

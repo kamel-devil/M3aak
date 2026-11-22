@@ -69,11 +69,11 @@ class _OrderProductListWidgetState extends State<OrderProductListWidget> {
                     _expanded
                         ? getTranslated('show_less', context) ?? ''
                         : '${getTranslated('show_all_products', context)} ($total)',
-                    style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall + 1, color: AppPalette.primaryDeep),
+                    style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall + 1, color: AppPalette.brandInk(context)),
                   ),
                   const SizedBox(width: 4),
                   Icon(_expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                      size: 18, color: AppPalette.primaryDeep),
+                      size: 18, color: AppPalette.brandInk(context)),
                 ]),
               ),
             ),

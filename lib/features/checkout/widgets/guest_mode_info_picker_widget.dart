@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/address/controllers/address_controller.dart';
 import 'package:kk_thotix_m3aak/features/checkout/controllers/checkout_controller.dart';
@@ -31,7 +32,7 @@ class GuestModeInfoPickerWidget extends StatelessWidget {
                       Expanded(child: Row(children: [
                           SizedBox(width: 25, child: Image.asset(icon)),
                           Text('${getTranslated(title, context)}',
-                            style: textMedium.copyWith(color: Theme.of(context).primaryColor,
+                            style: textMedium.copyWith(color: AppPalette.brandInk(context),
                                 fontSize: Dimensions.fontSizeLarge))])),
                       SizedBox(width: 25, child: Image.asset(Images.edit))])),
 

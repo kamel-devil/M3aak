@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 
 import 'package:kk_thotix_m3aak/data/model/image_full_url.dart';
 import 'package:kk_thotix_m3aak/features/product_details/domain/models/product_details_model.dart';
@@ -24,20 +25,26 @@ class ProductModel {
   List<Product>? get products => _products;
 
   ProductModel.fromJson(Map<String, dynamic> json) {
-    totalSize = json['total_size'];
-    limit = int.parse(json['limit'].toString());
-    offset = int.parse(json['offset'].toString());
+    totalSize = int.tryParse(json['total_size']?.toString() ?? '0') ?? 0;
+    limit = int.tryParse(json['limit']?.toString() ?? '10') ?? 10;
+    offset = int.tryParse(json['offset']?.toString() ?? '1') ?? 1;
     if (json['min_price'] != null) {
-      minPrice =  double.parse(json['min_price'].toString());
+      minPrice = double.tryParse(json['min_price'].toString()) ?? 0;
     }
 
-    if(json['max_price'] != null) {
-      maxPrice = double.parse(json['max_price'].toString());
+    if (json['max_price'] != null) {
+      maxPrice = double.tryParse(json['max_price'].toString()) ?? 0;
     }
-    if (json['products'] != null) {
+    final dynamic productsData = json['products'] ?? json['data'];
+    if (productsData != null && productsData is List) {
       _products = [];
-      json['products'].forEach((v) {_products!.add(Product.fromJson(v));
-      });
+      for (final v in productsData) {
+        try {
+          _products!.add(Product.fromJson(v));
+        } catch (e) {
+          debugPrint('Product parsing error: $e');
+        }
+      }
     }
   }
 
@@ -262,14 +269,22 @@ class Product {
     _productType = json['product_type'];
     if (json['category_ids'] != null) {
       _categoryIds = [];
-      try{
-        json['category_ids'].forEach((v) {
-          _categoryIds!.add(CategoryIds.fromJson(v));
-        });
-      }catch(e){
-        jsonDecode(json['category_ids']).forEach((v) {
-          _categoryIds!.add(CategoryIds.fromJson(v));
-        });
+      try {
+        final dynamic raw = json['category_ids'];
+        final List list = raw is String
+            ? jsonDecode(raw)
+            : (raw is List ? raw : []);
+        for (var v in list) {
+          if (v is Map<String, dynamic>) {
+            _categoryIds!.add(CategoryIds.fromJson(v));
+          } else if (v is Map) {
+            _categoryIds!.add(CategoryIds.fromJson(Map<String, dynamic>.from(v)));
+          } else {
+            _categoryIds!.add(CategoryIds(id: v?.toString()));
+          }
+        }
+      } catch (e) {
+        debugPrint('Error parsing category_ids: $e');
       }
     }
     _unit = json['unit'];
@@ -489,23 +504,28 @@ class Product {
 }
 
 class CategoryIds {
+  String? _id;
   int? _position;
 
-  CategoryIds({int? position}) {
+  CategoryIds({String? id, int? position}) {
+    _id = id;
     _position = position;
   }
 
+  String? get id => _id;
   int? get position => _position;
 
   CategoryIds.fromJson(Map<String, dynamic> json) {
-    _position = json['position'];
+    _id = json['id']?.toString();
+    _position = int.tryParse(json['position']?.toString() ?? '');
   }
-
 
   Map<String, dynamic> toJson() {
-    return {'position': _position};
+    return {
+      'id': _id,
+      'position': _position,
+    };
   }
-
 }
 
 class ProductColors {

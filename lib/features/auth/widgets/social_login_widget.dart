@@ -66,17 +66,18 @@ class SocialLoginWidgetState extends State<SocialLoginWidget> {
                 image: Images.google,
               ),
             )),
-          if (socialLoginConfig?.facebook == 1)
-            Expanded(
-              child: InkWell(
-                onTap: () => facebookLogin(
-                    context, widget.fromPage, widget.onLoginSuccess),
-                child: SocialLoginButtonWidget(
-                  text: getTranslated('continue_with_facebook', context)!,
-                  image: Images.facebook,
-                ),
-              ),
-            ),
+          SizedBox(width: 5,),
+          // if (socialLoginConfig?.facebook == 1)
+          //   Expanded(
+          //     child: InkWell(
+          //       onTap: () => facebookLogin(
+          //           context, widget.fromPage, widget.onLoginSuccess),
+          //       child: SocialLoginButtonWidget(
+          //         text: getTranslated('continue_with_facebook', context)!,
+          //         image: Images.facebook,
+          //       ),
+          //     ),
+          //   ),
           if (socialLoginConfig?.apple == 1 &&
               defaultTargetPlatform == TargetPlatform.iOS)
             Expanded(
@@ -105,20 +106,20 @@ class SocialLoginWidgetState extends State<SocialLoginWidget> {
             )),
             const SizedBox(width: Dimensions.paddingSizeDefault),
           ],
-          if (socialLoginConfig?.facebook == 1) ...[
-            Expanded(
-                child: InkWell(
-              onTap: () => facebookLogin(
-                  context, widget.fromPage, widget.onLoginSuccess),
-              child: SocialLoginButtonWidget(
-                text: getTranslated('facebook', context)!,
-                image: Images.facebook,
-              ),
-            )),
-            socialLoginConfig?.apple == 1
-                ? const SizedBox(width: Dimensions.paddingSizeDefault)
-                : const SizedBox.shrink(),
-          ],
+          // if (socialLoginConfig?.facebook == 1) ...[
+          //   Expanded(
+          //       child: InkWell(
+          //     onTap: () => facebookLogin(
+          //         context, widget.fromPage, widget.onLoginSuccess),
+          //     child: SocialLoginButtonWidget(
+          //       text: getTranslated('facebook', context)!,
+          //       image: Images.facebook,
+          //     ),
+          //   )),
+          //   socialLoginConfig?.apple == 1
+          //       ? const SizedBox(width: Dimensions.paddingSizeDefault)
+          //       : const SizedBox.shrink(),
+          // ],
           if (socialLoginConfig?.apple == 1 &&
               defaultTargetPlatform == TargetPlatform.iOS) ...[
             Expanded(
@@ -147,17 +148,17 @@ class SocialLoginWidgetState extends State<SocialLoginWidget> {
             ),
             const SizedBox(width: Dimensions.paddingSizeLarge),
           ],
-          if (socialLoginConfig?.facebook == 1) ...[
-            InkWell(
-              onTap: () => facebookLogin(
-                  context, widget.fromPage, widget.onLoginSuccess),
-              child: const SocialLoginButtonWidget(
-                image: Images.facebook,
-                padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
-              ),
-            ),
-            const SizedBox(width: Dimensions.paddingSizeLarge),
-          ],
+          // if (socialLoginConfig?.facebook == 1) ...[
+          //   InkWell(
+          //     onTap: () => facebookLogin(
+          //         context, widget.fromPage, widget.onLoginSuccess),
+          //     child: const SocialLoginButtonWidget(
+          //       image: Images.facebook,
+          //       padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
+          //     ),
+          //   ),
+          //   const SizedBox(width: Dimensions.paddingSizeLarge),
+          // ],
           if (socialLoginConfig?.apple == 1 &&
               defaultTargetPlatform == TargetPlatform.iOS) ...[
             InkWell(

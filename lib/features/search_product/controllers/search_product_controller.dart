@@ -576,7 +576,13 @@ class SearchProductController with ChangeNotifier {
 
   // Search product by barcode
   Future<void> searchProductByBarcode(String barcode) async {
-    await searchProduct(query: '', offset: 1, code: barcode);
+    // A UPC-A (12 digits) is the same code as an EAN-13 with a leading zero. The
+    // backend matches with LIKE, so dropping leading zeros finds both spellings.
+    String code = barcode.trim();
+    if (RegExp(r'^\d{13}$').hasMatch(code) && code.startsWith('0')) {
+      code = code.replaceFirst(RegExp(r'^0+'), '');
+    }
+    await searchProduct(query: '', offset: 1, code: code);
     saveSearchAddress(barcode);
   }
 

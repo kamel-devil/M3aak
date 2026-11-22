@@ -370,8 +370,8 @@ class SplashScreenState extends State<SplashScreen> {
                   FadeSlideIn(
                     index: 5,
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      const Icon(Icons.local_pharmacy_rounded,
-                          size: 16, color: AppPalette.primary),
+                      Icon(Icons.local_pharmacy_rounded,
+                          size: 16, color: AppPalette.brandInk(context)),
                       const SizedBox(width: 6),
                       Text(AppConstants.slogan,
                           style: textMedium.copyWith(

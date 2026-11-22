@@ -28,18 +28,28 @@ class HomePrescriptionBanner extends StatelessWidget {
               width: 52,
               height: 52,
               decoration: BoxDecoration(color: Colors.white.withValues(alpha: .20), borderRadius: BorderRadius.circular(16)),
-              child: const Icon(Icons.medical_information_rounded, color: Colors.white, size: 28),
+              child: const Icon(Icons.add_a_photo_rounded, color: Colors.white, size: 28),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(getTranslated('upload_prescription', context) ?? '',
-                    style: textBold.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeLarge)),
+                Text(
+                  getTranslated('upload_prescription', context) ??
+                      (Localizations.localeOf(context).languageCode == 'ar'
+                          ? 'رفع صورة الطلب'
+                          : 'Upload Request Image'),
+                  style: textBold.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeLarge),
+                ),
                 const SizedBox(height: 4),
-                Text(getTranslated('home_prescription_hint', context) ?? '',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: textRegular.copyWith(color: Colors.white.withValues(alpha: .9), fontSize: 12, height: 1.5)),
+                Text(
+                  getTranslated('home_prescription_hint', context) ??
+                      (Localizations.localeOf(context).languageCode == 'ar'
+                          ? 'أرفق صورة المنتج وسيرد عليك الدعم بالأسعار والتفاصيل'
+                          : 'Snap an image or photo of what you need and we will reply with prices and options'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textRegular.copyWith(color: Colors.white.withValues(alpha: .9), fontSize: 12, height: 1.5),
+                ),
               ]),
             ),
             const SizedBox(width: 8),
@@ -47,7 +57,7 @@ class HomePrescriptionBanner extends StatelessWidget {
               width: 38,
               height: 38,
               decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-              child: const Icon(Icons.arrow_forward_rounded, color: AppPalette.primary, size: 20),
+              child: Icon(Icons.arrow_forward_rounded, color: AppPalette.primaryDeep, size: 20),
             ),
           ]),
         ),

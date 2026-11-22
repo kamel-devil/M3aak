@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/custom_image_widget.dart';
@@ -51,7 +52,7 @@ class _ChattingMultiImageSliderState extends State<ChattingMultiImageSlider> {
           Align(alignment: Alignment.centerRight,
               child: Padding(
                 padding: const EdgeInsets.all(8.0),
-                child: IconButton(icon: Icon(Icons.cancel,size: 50, color: Theme.of(context).primaryColor,),
+                child: IconButton(icon: Icon(Icons.cancel,size: 50, color: AppPalette.brandInk(context),),
                     onPressed: () => Navigator.of(context).pop()),
               )),
 

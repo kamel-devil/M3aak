@@ -1,3 +1,4 @@
+import 'package:kk_thotix_m3aak/common/basewidget/whatsapp_support_button_widget.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -185,7 +186,7 @@ class _ContactHero extends StatelessWidget {
     final String email = config?.companyEmail ?? '';
     final String digits = phone.replaceAll(RegExp(r'[^\d]'), '');
 
-    Widget action(IconData icon, String label, VoidCallback? onTap, {bool solid = false}) {
+    Widget action(IconData icon, String label, VoidCallback? onTap, {bool solid = false, Widget? iconWidget}) {
       return Expanded(
         child: PressableScale(
           onTap: onTap,
@@ -197,7 +198,7 @@ class _ContactHero extends StatelessWidget {
               border: solid ? null : Border.all(color: Colors.white.withValues(alpha: .4)),
             ),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(icon, size: 22, color: solid ? const Color(0xFF128C4A) : Colors.white),
+              iconWidget ?? Icon(icon, size: 22, color: solid ? const Color(0xFF128C4A) : Colors.white),
               const SizedBox(height: 4),
               Text(label, style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall,
                   color: solid ? const Color(0xFF128C4A) : Colors.white)),
@@ -227,7 +228,7 @@ class _ContactHero extends StatelessWidget {
                 digits.isEmpty ? null : () => _open(Uri.parse('tel:+$digits'))),
             const SizedBox(width: 8),
             action(Icons.chat_rounded, 'WhatsApp',
-                digits.isEmpty ? null : () => _open(Uri.parse('https://wa.me/$digits')), solid: true),
+                digits.isEmpty ? null : () => _open(Uri.parse('https://wa.me/$digits')), solid: true, iconWidget: const WhatsAppLogo(size: 26)),
             const SizedBox(width: 8),
             action(Icons.mail_outline_rounded, getTranslated('email', context) ?? '',
                 email.isEmpty ? null : () => _open(Uri.parse('mailto:$email'))),

@@ -90,7 +90,7 @@ class ChoosePaymentWidget extends StatelessWidget {
                             )),
                         ])),
                         const SizedBox(width: 8),
-                        leading ?? Icon(icon, color: AppPalette.primaryDeep, size: 26),
+                        leading ?? Icon(icon, color: AppPalette.isDark(context) ? AppPalette.secondary : AppPalette.primaryDeep, size: 26),
                       ]),
                     )
                   : PressableScale(

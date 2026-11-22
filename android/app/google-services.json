@@ -47,10 +47,10 @@
               "client_type": 3
             },
             {
-              "client_id": "789170580509-v62r220mp3n739i7q5bnu4ljccutfmkf.apps.googleusercontent.com",
+              "client_id": "789170580509-fbqdkgk1aa2ofuh60hb5bgq9q9dl0slq.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.sixamtech.6amMart"
+                "bundle_id": "com.thotix.kk.premium"
               }
             }
           ]
@@ -65,6 +65,30 @@
         }
       },
       "oauth_client": [
+        {
+          "client_id": "789170580509-52v8hc5m4lqp7sqf5ih0nkubv7ppfk1k.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.thotix.kk.m3aak",
+            "certificate_hash": "c268d130589140ef53f3b171ef31400cab70d550"
+          }
+        },
+        {
+          "client_id": "789170580509-817j66pr8cqr6eu0p8n4pvmmbu4kbvft.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.thotix.kk.m3aak",
+            "certificate_hash": "b858ee8a86335f5db0f12fa02497636938411092"
+          }
+        },
+        {
+          "client_id": "789170580509-8p7c8el4a6oc4eno73vfg68paj0l2h6i.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.thotix.kk.m3aak",
+            "certificate_hash": "83f4ca435addc71ab95b9db1ad879e9a0a27153f"
+          }
+        },
         {
           "client_id": "789170580509-dsa96r0sehnk7cs8esask5nrp6nfr8j5.apps.googleusercontent.com",
           "client_type": 3
@@ -83,10 +107,10 @@
               "client_type": 3
             },
             {
-              "client_id": "789170580509-v62r220mp3n739i7q5bnu4ljccutfmkf.apps.googleusercontent.com",
+              "client_id": "789170580509-fbqdkgk1aa2ofuh60hb5bgq9q9dl0slq.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.sixamtech.6amMart"
+                "bundle_id": "com.thotix.kk.premium"
               }
             }
           ]
@@ -119,10 +143,10 @@
               "client_type": 3
             },
             {
-              "client_id": "789170580509-v62r220mp3n739i7q5bnu4ljccutfmkf.apps.googleusercontent.com",
+              "client_id": "789170580509-fbqdkgk1aa2ofuh60hb5bgq9q9dl0slq.apps.googleusercontent.com",
               "client_type": 2,
               "ios_info": {
-                "bundle_id": "com.sixamtech.6amMart"
+                "bundle_id": "com.thotix.kk.premium"
               }
             }
           ]

@@ -35,24 +35,24 @@ class HomeV2Header extends StatelessWidget {
     final Color hint = Theme.of(context).hintColor;
 
     return Row(children: [
-      // Brand mark: the pharmacy illustration on a white glass tile.
+      // Brand mark: M3aak app icon tile.
       Container(
         width: 56,
         height: 56,
-        alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: AppPalette.isDark(context) ? AppPalette.darkTint : Colors.white,
-          borderRadius: BorderRadius.circular(19),
-          border: Border.all(color: const Color(0xFFCFF1EA), width: 1.5),
+          borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              color: AppPalette.primary.withValues(alpha: .22),
-              blurRadius: 18,
-              offset: const Offset(0, 8),
+              color: const Color(0xFF2C0166).withValues(alpha: .24),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
           ],
         ),
-        child: Image.asset(Images.pharmacyIcon, width: 40, height: 40),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: Image.asset(Images.pharmacyIcon, width: 56, height: 56, fit: BoxFit.cover),
+        ),
       ),
       const SizedBox(width: 12),
 

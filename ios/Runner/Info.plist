@@ -25,8 +25,18 @@
 		<dict>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>GoogleSignIn</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.789170580509-fbqdkgk1aa2ofuh60hb5bgq9q9dl0slq</string>
+			</array>
 		</dict>
 	</array>
+	<key>GIDClientID</key>
+	<string>789170580509-fbqdkgk1aa2ofuh60hb5bgq9q9dl0slq.apps.googleusercontent.com</string>
+	<key>GIDServerClientID</key>
+	<string>789170580509-dsa96r0sehnk7cs8esask5nrp6nfr8j5.apps.googleusercontent.com</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>FacebookAppID</key>

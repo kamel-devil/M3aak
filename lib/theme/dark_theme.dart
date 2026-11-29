@@ -5,43 +5,43 @@ import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 
 ThemeData dark = ThemeData(
   fontFamily: 'SF-Pro-Rounded-Regular',
-  primaryColor: AppPalette.primaryLight,
+  primaryColor: AppPalette.secondary,
   brightness: Brightness.dark,
-  highlightColor: const Color(0xFF0E2328),
+  highlightColor: const Color(0xFF230E45),
   hintColor: AppPalette.darkHint,
   cardColor: AppPalette.darkGlass,
-  canvasColor: const Color(0xFF0B1E23),
-  disabledColor: const Color(0xFF2C4447),
+  canvasColor: const Color(0xFF14072A),
+  disabledColor: const Color(0xFF3A285C),
   dividerColor: const Color(0x1FFFFFFF),
   splashColor: Colors.transparent,
 
-  // Routes paint the pharmacy backdrop (see GlassPageTransitionsBuilder).
+  // Routes paint the backdrop (see GlassPageTransitionsBuilder).
   scaffoldBackgroundColor: Colors.transparent,
 
   textTheme: const TextTheme(
-    bodyLarge: TextStyle(color: AppPalette.darkInk), // Text colour primary
-    bodyMedium: TextStyle(color: AppPalette.darkInk), // Text colour secondary
-    bodySmall: TextStyle(color: AppPalette.darkInkSoft), // Light grey
+    bodyLarge: TextStyle(color: AppPalette.darkInk),
+    bodyMedium: TextStyle(color: AppPalette.darkInk),
+    bodySmall: TextStyle(color: AppPalette.darkInkSoft),
     titleMedium: TextStyle(color: AppPalette.darkInkSoft),
   ),
 
   colorScheme: const ColorScheme.dark(
-    primary: AppPalette.primaryLight,
-    secondary: AppPalette.info,
-    tertiary: AppPalette.warning, // Warning colour
-    tertiaryContainer: Color(0xFF3A5A66),
-    surface: Color(0xFF10262B),
-    onPrimary: Color(0xFF04201E),
-    onTertiaryContainer: AppPalette.success, // Success colour
-    primaryContainer: Color(0xFF0E5A52),
-    onSecondaryContainer: Color(0x912A2A2A),
-    outline: AppPalette.info, // Info colour
+    primary: AppPalette.secondary,
+    secondary: AppPalette.primaryLight,
+    tertiary: AppPalette.warning,
+    tertiaryContainer: Color(0xFF3E2270),
+    surface: Color(0xFF1A0A35),
+    onPrimary: Color(0xFF1A0538),
+    onTertiaryContainer: AppPalette.success,
+    primaryContainer: Color(0xFF3B1378),
+    onSecondaryContainer: Color(0x91221042),
+    outline: AppPalette.secondary,
     onTertiary: AppPalette.darkTint,
-    secondaryContainer: Color(0xFF1C3438),
+    secondaryContainer: Color(0xFF28124D),
     surfaceContainer: AppPalette.accent,
     onSecondary: AppPalette.accent,
-    error: AppPalette.error, // Danger colour
-    shadow: Color(0xFFE6F4F2),
+    error: AppPalette.error,
+    shadow: Color(0xFFE6DCFF),
   ),
 
   appBarTheme: const AppBarTheme(
@@ -63,14 +63,14 @@ ThemeData dark = ThemeData(
   ),
 
   bottomSheetTheme: const BottomSheetThemeData(
-    backgroundColor: Color(0xFF0D2126),
+    backgroundColor: Color(0xFF190933),
     surfaceTintColor: Colors.transparent,
     shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
   ),
 
   dialogTheme: DialogThemeData(
-    backgroundColor: const Color(0xFF0D2126),
+    backgroundColor: const Color(0xFF190933),
     surfaceTintColor: Colors.transparent,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
   ),
@@ -88,15 +88,15 @@ ThemeData dark = ThemeData(
     ),
     focusedBorder: OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
-      borderSide: const BorderSide(color: AppPalette.primaryLight, width: 1.4),
+      borderSide: const BorderSide(color: AppPalette.secondary, width: 1.4),
     ),
   ),
 
   progressIndicatorTheme:
-      const ProgressIndicatorThemeData(color: AppPalette.primaryLight),
+      const ProgressIndicatorThemeData(color: AppPalette.secondary),
   tabBarTheme: const TabBarThemeData(
-    labelColor: AppPalette.primaryLight,
-    indicatorColor: AppPalette.primaryLight,
+    labelColor: AppPalette.secondary,
+    indicatorColor: AppPalette.secondary,
     unselectedLabelColor: AppPalette.darkInkSoft,
     dividerColor: Colors.transparent,
   ),

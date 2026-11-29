@@ -162,10 +162,7 @@ class SearchProductController with ChangeNotifier {
 
     // If empty or very short, clear suggestions completely
     if (query.isEmpty || query.length < 2) {
-      _clearSuggestions();
-      _lastRequestedSuggestion = '';
-      _suggestionCancelToken?.cancel();
-      _suggestionCancelToken = null;
+      _dismissSuggestions();
       notifyListeners();
       return;
     }
@@ -225,26 +222,23 @@ class SearchProductController with ChangeNotifier {
         if (data is Map<String, dynamic> && data.containsKey('products')) {
           suggestionModel = SuggestionModel.fromJson(data);
 
-          if (suggestionModel?.products != null) {
-            final Set<int> seenProductIds = <int>{};
-            final List<SuggestionOptionData> options = <SuggestionOptionData>[];
+          final Set<int> seenProductIds = <int>{};
+          final List<SuggestionOptionData> options = <SuggestionOptionData>[];
 
-            for (int i = 0; i < suggestionModel!.products!.length; i++) {
-              final product = suggestionModel!.products![i];
-              if (product.name != null &&
-                  product.id != null &&
-                  seenProductIds.add(product.id!)) {
-                options.add(SuggestionOptionData(
-                  name: product.name!,
-                  id: product.id!,
-                  slug: product.slug ?? '',
-                ));
-              }
+          for (final Product product
+              in ProductModel.fromJson(data).products ?? <Product>[]) {
+            if (product.name != null &&
+                product.id != null &&
+                seenProductIds.add(product.id!)) {
+              options.add(SuggestionOptionData(
+                product: product,
+                total: int.tryParse('${data['total_size']}') ?? 0,
+              ));
             }
-
-            _setSuggestionOptions(options);
-            _setSuggestionCache(normalizedQuery, options);
           }
+
+          _setSuggestionOptions(options);
+          _setSuggestionCache(normalizedQuery, options);
         }
       } else {
         _clearSuggestions();
@@ -295,6 +289,8 @@ class SearchProductController with ChangeNotifier {
     }
 
     if (offset == 1) {
+      // The full results replace the live suggestion list.
+      _dismissSuggestions();
       _isLoading = true;
     } else {
       _isPaginationLoading = true;
@@ -380,6 +376,16 @@ class SearchProductController with ChangeNotifier {
     idList = [];
     slugList = [];
     suggestionOptions = [];
+  }
+
+  /// Drops the list and ignores any request still on its way.
+  void _dismissSuggestions() {
+    _suggestionDebounce?.cancel();
+    _suggestionCancelToken?.cancel();
+    _suggestionCancelToken = null;
+    _latestSuggestionRequestId++;
+    _lastRequestedSuggestion = '';
+    _clearSuggestions();
   }
 
   void _setSuggestionOptions(List<SuggestionOptionData> options) {
@@ -598,13 +604,14 @@ class SearchProductController with ChangeNotifier {
 
 @immutable
 class SuggestionOptionData {
-  final String name;
-  final int id;
-  final String slug;
+  final Product product;
 
-  const SuggestionOptionData({
-    required this.name,
-    required this.id,
-    required this.slug,
-  });
+  /// How many products match the query in total, not only the ones listed.
+  final int total;
+
+  String get name => product.name!;
+  int get id => product.id!;
+  String get slug => product.slug ?? '';
+
+  const SuggestionOptionData({required this.product, required this.total});
 }

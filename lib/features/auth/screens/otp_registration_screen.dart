@@ -100,7 +100,7 @@ class _OtpRegistrationScreenState extends State<OtpRegistrationScreen> {
                         const Directionality(
                           textDirection: TextDirection.ltr,
                           child: CustomAssetImageWidget(
-                            Images.logoWithNameImage, width: 50, height: 140, fit: BoxFit.scaleDown,
+                            Images.logoWithNameImage, width: 210, height: 80, fit: BoxFit.contain,
                           ),
                         ),
                         const SizedBox(height: 30),

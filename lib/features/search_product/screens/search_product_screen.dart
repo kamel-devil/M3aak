@@ -131,7 +131,10 @@ class _SearchScreenState extends State<SearchScreen> {
                                   ])
                                 : const NoInternetOrDataScreenWidget(
                                     isNoInternet: false)
-                            : const _SearchIdleView();
+                            // The live product list takes the idle view's place.
+                            : searchProvider.suggestionOptions.isNotEmpty
+                                ? const SizedBox(height: 24)
+                                : const _SearchIdleView();
                   },
                 ),
               ],

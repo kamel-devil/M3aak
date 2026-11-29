@@ -43,9 +43,20 @@ class SearchProductRepository implements SearchProductRepositoryInterface{
   @override
   Future<ApiResponseModel> getSearchProductName(String name, {CancelToken? cancelToken}) async {
     try {
-      final String encodedName = Uri.encodeQueryComponent(name.trim());
-      final response = await dioClient!.get(
-          '${AppConstants.getSuggestionProductName}$encodedName&limit=10&offset=1',
+      // Same Elasticsearch backed endpoint as the results list: unlike the
+      // suggestion endpoint it returns the image, price and total match count.
+      final response = await dioClient!.post(AppConstants.searchUri,
+          data: {
+            'search': base64.encode(utf8.encode(name.trim())),
+            'category': '[]',
+            'brand': '[]',
+            'product_authors': '[]',
+            'publishing_houses': '[]',
+            'limit': '6',
+            'offset': 1,
+            'guest_id': '1',
+            'product_type': 'all',
+          },
           cancelToken: cancelToken);
       return ApiResponseModel.withSuccess(response);
     } catch (e) {

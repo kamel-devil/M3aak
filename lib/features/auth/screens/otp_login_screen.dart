@@ -108,7 +108,7 @@ class _OtpLoginScreenState extends State<OtpLoginScreen> {
                             const Directionality(
                               textDirection: TextDirection.ltr,
                               child: CustomAssetImageWidget(
-                                Images.logoWithNameImage, width: 150, height: 140, fit: BoxFit.scaleDown,
+                                Images.logoWithNameImage, width: 210, height: 80, fit: BoxFit.contain,
                               ),
                             ),
 

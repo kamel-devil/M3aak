@@ -288,13 +288,13 @@ class PremiumFooter extends StatelessWidget {
         Container(
           width: 48,
           height: 48,
-          padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: AppPalette.isDark(context) ? AppPalette.darkTint : Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFCFF1EA), width: 1.5),
+            borderRadius: BorderRadius.circular(14),
           ),
-          child: Image.asset(Images.pharmacyIcon),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Image.asset(Images.pharmacyIcon, fit: BoxFit.cover),
+          ),
         ),
         const SizedBox(height: 8),
         Text(AppConstants.appName,

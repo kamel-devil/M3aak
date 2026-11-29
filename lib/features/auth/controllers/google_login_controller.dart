@@ -1,32 +1,51 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:kk_thotix_m3aak/utill/app_constants.dart';
 
 class GoogleSignInController with ChangeNotifier {
+  static const List<String> _scopes = <String>['email', 'profile'];
+
   final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
   GoogleSignInAccount? googleAccount;
   GoogleSignInClientAuthorization? auth;
+  String? idToken;
   String errorMessage = '';
+  bool wasCanceled = false;
   bool _isInitialized = false;
+  Future<void>? _initFuture;
+  StreamSubscription<GoogleSignInAuthenticationEvent>? _authEventSub;
 
   GoogleSignInController() {
-    _initialize();
+    _ensureInitialized();
+  }
+
+  Future<void> _ensureInitialized() {
+    if (_isInitialized) return Future<void>.value();
+    return _initFuture ??= _initialize();
   }
 
   Future<void> _initialize() async {
     try {
+      final bool isIos = !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+      final String? clientId = isIos && AppConstants.googleIosClientId.trim().isNotEmpty
+          ? AppConstants.googleIosClientId.trim()
+          : null;
+
       await _googleSignIn.initialize(
-        serverClientId: AppConstants.googleServerClientId,
+        clientId: clientId,
+        serverClientId: AppConstants.googleServerClientId.trim(),
       );
 
-      // Listen to authentication events like official example.
-      _googleSignIn.authenticationEvents.listen(_handleAuthenticationEvent);
+      await _authEventSub?.cancel();
+      _authEventSub =
+          _googleSignIn.authenticationEvents.listen(_handleAuthenticationEvent);
       _isInitialized = true;
     } catch (e) {
       errorMessage = _errorMessageFromSignInException(e);
       _isInitialized = false;
+      _initFuture = null;
       notifyListeners();
     }
   }
@@ -39,32 +58,43 @@ class GoogleSignInController with ChangeNotifier {
     };
 
     if (googleAccount != null) {
-      const List<String> scopes = <String>['email'];
-      auth = await googleAccount?.authorizationClient
-          .authorizationForScopes(scopes);
+      idToken = googleAccount!.authentication.idToken;
+      auth = await googleAccount!.authorizationClient
+          .authorizationForScopes(_scopes);
     } else {
       auth = null;
+      idToken = null;
     }
 
     notifyListeners();
   }
 
   Future<void> login() async {
-    StreamSubscription<GoogleSignInAuthenticationEvent>? sub;
     try {
       errorMessage = '';
+      wasCanceled = false;
+      googleAccount = null;
+      auth = null;
+      idToken = null;
 
       if (AppConstants.googleServerClientId.trim().isEmpty ||
           AppConstants.googleServerClientId == 'client_id here') {
         errorMessage =
-            'Google Sign-In is not configured. Add the real server client ID in AppConstants.googleServerClientId.';
+            'Google Sign-In is not configured. Add the real Web OAuth client ID in AppConstants.googleServerClientId.';
         notifyListeners();
         return;
       }
 
-      if (!_isInitialized) {
-        await _initialize();
+      if (!kIsWeb &&
+          defaultTargetPlatform == TargetPlatform.iOS &&
+          AppConstants.googleIosClientId.trim().isEmpty) {
+        errorMessage =
+            'Google Sign-In for iOS is not configured. Add the iOS OAuth client ID in AppConstants.googleIosClientId.';
+        notifyListeners();
+        return;
       }
+
+      await _ensureInitialized();
 
       if (!_isInitialized) {
         if (errorMessage.isEmpty) {
@@ -74,21 +104,26 @@ class GoogleSignInController with ChangeNotifier {
         return;
       }
 
-      final completer = Completer<void>();
+      final GoogleSignInAccount account =
+          await _googleSignIn.authenticate(scopeHint: _scopes);
+      googleAccount = account;
+      idToken = account.authentication.idToken;
 
-      // Temporary subscription to wait for event
-      sub = _googleSignIn.authenticationEvents.listen((event) async {
-        await _handleAuthenticationEvent(event);
-        if (!completer.isCompleted) completer.complete();
-      });
+      // In google_sign_in v7, authorizationForScopes returns null until scopes
+      // are explicitly granted on iOS/Android, so fall back to authorizeScopes.
+      auth = await account.authorizationClient.authorizationForScopes(_scopes) ??
+          await account.authorizationClient.authorizeScopes(_scopes);
 
-      await _googleSignIn.authenticate();
-      await completer.future; // Wait for the event
-    } catch (e) {
-      errorMessage = _errorMessageFromSignInException(e);
       notifyListeners();
-    } finally {
-      await sub?.cancel();
+    } catch (e) {
+      if (e is GoogleSignInException &&
+          e.code == GoogleSignInExceptionCode.canceled) {
+        wasCanceled = true;
+        errorMessage = '';
+      } else {
+        errorMessage = _errorMessageFromSignInException(e);
+      }
+      notifyListeners();
     }
   }
 
@@ -101,13 +136,29 @@ class GoogleSignInController with ChangeNotifier {
 
       return switch (e.code) {
         GoogleSignInExceptionCode.canceled => 'Sign in canceled',
-        _ => 'GoogleSignInException ${e.code}: ${e.description}',
+        _ => 'GoogleSignInException ${e.code}: $description',
       };
     }
-    return 'Unknown error: $e';
+    return 'Google Sign-In error: $e';
   }
 
   Future<void> logout() async {
-    await _googleSignIn.disconnect();
+    try {
+      await _googleSignIn.signOut();
+      await _googleSignIn.disconnect();
+    } catch (_) {
+      // Ignore if no active Google session exists.
+    } finally {
+      googleAccount = null;
+      auth = null;
+      idToken = null;
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _authEventSub?.cancel();
+    super.dispose();
   }
 }

@@ -105,9 +105,9 @@ class _OnlySocialLoginWidgetState extends State<OnlySocialLoginWidget> {
                   textDirection: TextDirection.ltr,
                   child: CustomAssetImageWidget(
                     Images.logoWithNameImage,
-                    height: 100,
-                    width: 150,
-                    // fit: BoxFit.scaleDown,
+                    height: 82,
+                    width: 220,
+                    fit: BoxFit.contain,
                   ),
                 ),
 

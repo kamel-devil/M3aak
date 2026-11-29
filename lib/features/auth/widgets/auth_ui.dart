@@ -33,26 +33,25 @@ class AuthBackButton extends StatelessWidget {
   }
 }
 
-/// Brand logo on a white glass tile.
+/// Brand logo badge for auth headers.
 class AuthLogoTile extends StatelessWidget {
   const AuthLogoTile({super.key, this.size = 104});
   final double size;
 
   @override
   Widget build(BuildContext context) {
+    final double width = size * 2.05;
+    final double height = size * 0.76;
     return Container(
-      width: size,
-      height: size,
-      padding: EdgeInsets.all(size * .12),
+      width: width,
+      height: height,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(size * .31),
-        border: Border.all(color: const Color(0xFFCFF1EA), width: 1.5),
+        borderRadius: BorderRadius.circular(height * .26),
         boxShadow: [
           BoxShadow(
-            color: AppPalette.primary.withValues(alpha: .22),
-            blurRadius: 30,
-            offset: const Offset(0, 14),
+            color: const Color(0xFF2C0166).withValues(alpha: .24),
+            blurRadius: 26,
+            offset: const Offset(0, 12),
           ),
         ],
       ),

@@ -346,13 +346,28 @@ class SplashScreenState extends State<SplashScreen> {
                       ratio: 0.5,
                       pause: 0.25,
                       child: PulseGlow(
-                        radius: 40,
-                        child: GlassContainer(
-                          width: 148,
-                          height: 148,
-                          radius: 40,
-                          padding: const EdgeInsets.all(22),
-                          child: Image.asset(Images.icon),
+                        radius: 28,
+                        child: Container(
+                          width: 248,
+                          height: 94,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: [
+                              BoxShadow(
+                                color: const Color(0xFF2C0166)
+                                    .withValues(alpha: .28),
+                                blurRadius: 28,
+                                offset: const Offset(0, 12),
+                              ),
+                            ],
+                          ),
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Image.asset(
+                              Images.logoWithNameImage,
+                              fit: BoxFit.contain,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -388,9 +403,9 @@ class SplashScreenState extends State<SplashScreen> {
                         width: 120,
                         height: 5,
                         child: LinearProgressIndicator(
-                          backgroundColor: Color(0x330E9F8E),
+                          backgroundColor: Color(0x334B158C),
                           valueColor:
-                              AlwaysStoppedAnimation(AppPalette.primary),
+                              AlwaysStoppedAnimation(AppPalette.secondary),
                         ),
                       ),
                     ),

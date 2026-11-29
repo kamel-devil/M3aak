@@ -160,7 +160,7 @@ class AnimatedCartBadge extends StatefulWidget {
   const AnimatedCartBadge({
     super.key,
     required this.count,
-    this.backgroundColor = const Color(0xFF0E9F8E),
+    this.backgroundColor = const Color(0xFF4B158C),
     this.textColor = Colors.white,
   });
 
@@ -489,7 +489,7 @@ class PremiumBottomNavigation extends StatelessWidget {
                           child: Icon(
                             active ? item.activeIcon : item.icon,
                             key: ValueKey(active),
-                            color: active ? const Color(0xFF0E9F8E) : const Color(0xFF4F6B70),
+                            color: active ? const Color(0xFF4B158C) : const Color(0xFF6B6285),
                             size: 22,
                           ),
                         ),
@@ -507,7 +507,7 @@ class PremiumBottomNavigation extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: active ? const Color(0xFF0E9F8E) : const Color(0xFF4F6B70),
+                        color: active ? const Color(0xFF4B158C) : const Color(0xFF6B6285),
                         fontSize: 11,
                         fontWeight: active ? FontWeight.w700 : FontWeight.w500,
                       ),
@@ -649,7 +649,7 @@ class _BurstPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final paint = Paint()
       ..style = PaintingStyle.fill
-      ..color = const Color(0xFF0E9F8E).withValues(alpha: (1 - p) * .8);
+      ..color = const Color(0xFF16E0B3).withValues(alpha: (1 - p) * .85);
 
     for (int i = 0; i < 10; i++) {
       final angle = (math.pi * 2 / 10) * i;

@@ -103,11 +103,11 @@ class _PharmacyBackdropPainter extends CustomPainter {
     final double w = size.width;
     final double h = size.height;
     _orb(canvas, Offset(w * (.05 + .05 * math.sin(t)), h * (.08 + .03 * math.cos(t))),
-        w * .75, AppPalette.primaryLight.withValues(alpha: dark ? .22 : .45));
+        w * .75, AppPalette.primaryLight.withValues(alpha: dark ? .22 : .16));
     _orb(canvas, Offset(w * (.95 - .06 * math.cos(t)), h * (.38 + .04 * math.sin(t))),
-        w * .70, AppPalette.secondary.withValues(alpha: dark ? .18 : .22));
+        w * .70, AppPalette.secondary.withValues(alpha: dark ? .16 : .18));
     _orb(canvas, Offset(w * (.25 + .05 * math.cos(t)), h * (.92 - .03 * math.sin(t))),
-        w * .80, AppPalette.primary.withValues(alpha: dark ? .20 : .22));
+        w * .80, AppPalette.primary.withValues(alpha: dark ? .20 : .12));
 
     // Faint scattered medical crosses.
     final Paint crossPaint = Paint()

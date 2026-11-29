@@ -183,7 +183,7 @@ class _SellerCardState extends State<SellerCard> {
                                 borderRadius: BorderRadius.circular(12)),
                             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                               Text(NumberFormat.compact().format(widget.sellerModel?.productCount??0),
-                                style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: const Color(0xFF0E9F8E)),),
+                                style: textBold.copyWith(fontSize: Dimensions.fontSizeDefault, color: const Color(0xFF4B158C)),),
                               const SizedBox(width: Dimensions.paddingSizeExtraSmall),
 
                               Text("${getTranslated('products', context)}", style: textMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).textTheme.bodyLarge?.color)

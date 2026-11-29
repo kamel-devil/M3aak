@@ -98,9 +98,13 @@ class ApiErrorHandler {
             case DioExceptionType.unknown:
               errorDescription = "Request to API call limit excited ";
               break;
-            case DioExceptionType.transformTimeout:
-              // TODO: Handle this case.
-              throw UnimplementedError();
+            // pubspec.lock is not committed, so dio versions differ between
+            // machines: newer ones add types (e.g. transformTimeout) that older
+            // ones do not have. A default compiles with both.
+            // ignore: unreachable_switch_default
+            default:
+              errorDescription = "Response processing timeout";
+              break;
           }
         } else {
           errorDescription = "Unexpected error occured";

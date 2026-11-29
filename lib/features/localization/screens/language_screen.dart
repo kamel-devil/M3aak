@@ -40,14 +40,14 @@ class _LanguageScreenState extends State<LanguageScreen> {
           FadeSlideIn(child: Container(
             width: 84,
             height: 84,
-            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Theme.of(context).cardColor,
-              borderRadius: BorderRadius.circular(26),
-              border: Border.all(color: AppPalette.glassBorder(context)),
+              borderRadius: BorderRadius.circular(24),
               boxShadow: AppPalette.softShadow(context),
             ),
-            child: Image.asset(Images.pharmacyIcon),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(24),
+              child: Image.asset(Images.pharmacyIcon, fit: BoxFit.cover),
+            ),
           )),
           const SizedBox(height: 18),
           Text(getTranslated('select_language', context) ?? 'Select Language',

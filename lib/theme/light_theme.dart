@@ -14,39 +14,39 @@ ThemeData light({Color? primaryColor, Color? secondaryColor}) {
     primaryColor: primary,
     brightness: Brightness.light,
     highlightColor: Colors.white,
-    hintColor: AppPalette.lightHint, // Border / hint colour
+    hintColor: AppPalette.lightHint,
     splashColor: Colors.transparent,
-    disabledColor: const Color(0xFFC3D3D5),
-    dividerColor: const Color(0x1A0A6F6B),
+    disabledColor: const Color(0xFFD1CBE0),
+    dividerColor: const Color(0x1A4B158C),
     cardColor: AppPalette.lightGlass,
-    canvasColor: const Color(0xFFF7FCFC),
+    canvasColor: const Color(0xFFFBF9FF),
 
-    // Routes paint the pharmacy backdrop (see GlassPageTransitionsBuilder).
+    // Routes paint the backdrop (see GlassPageTransitionsBuilder).
     scaffoldBackgroundColor: Colors.transparent,
 
     textTheme: const TextTheme(
-      bodyLarge: TextStyle(color: AppPalette.lightInk), // Text colour primary
-      bodyMedium: TextStyle(color: AppPalette.lightInk), // Text colour secondary
-      bodySmall: TextStyle(color: AppPalette.lightHint), // Light grey
+      bodyLarge: TextStyle(color: AppPalette.lightInk),
+      bodyMedium: TextStyle(color: AppPalette.lightInk),
+      bodySmall: TextStyle(color: AppPalette.lightHint),
       titleMedium: TextStyle(color: AppPalette.lightInkSoft),
     ),
 
     colorScheme: ColorScheme.light(
       primary: primary,
       secondary: secondary,
-      tertiary: AppPalette.warning, // Warning colour
-      tertiaryContainer: const Color(0xFFBFE6F5),
-      onTertiaryContainer: AppPalette.success, // Success colour
+      tertiary: AppPalette.warning,
+      tertiaryContainer: const Color(0xFFE5DBFF),
+      onTertiaryContainer: AppPalette.success,
       onPrimary: Colors.white,
-      surface: const Color(0xFFF3FBFA),
-      onSecondary: AppPalette.accent,
-      error: AppPalette.error, // Danger colour
-      onSecondaryContainer: const Color(0xFFEFF9F8),
-      outline: AppPalette.info, // Info colour
+      surface: const Color(0xFFF8F5FF),
+      onSecondary: AppPalette.primaryDeep,
+      error: AppPalette.error,
+      onSecondaryContainer: const Color(0xFFE6FCF6),
+      outline: AppPalette.info,
       onTertiary: AppPalette.lightTint,
       shadow: AppPalette.lightInkSoft,
-      primaryContainer: const Color(0xFFBDF0E6),
-      secondaryContainer: const Color(0xFFE4EEF0),
+      primaryContainer: const Color(0xFFEDE2FF),
+      secondaryContainer: const Color(0xFFE9E2F5),
     ),
 
     appBarTheme: const AppBarTheme(
@@ -68,30 +68,30 @@ ThemeData light({Color? primaryColor, Color? secondaryColor}) {
     ),
 
     bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Color(0xFFF7FCFC),
+      backgroundColor: Color(0xFFFBF9FF),
       surfaceTintColor: Colors.transparent,
-      modalBarrierColor: Color(0x660A2A2E),
+      modalBarrierColor: Color(0x661A0538),
       shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
     ),
 
     dialogTheme: DialogThemeData(
-      backgroundColor: const Color(0xFFF7FCFC),
+      backgroundColor: const Color(0xFFFBF9FF),
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
     ),
 
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white.withValues(alpha: .75),
+      fillColor: Colors.white.withValues(alpha: .82),
       hintStyle: const TextStyle(color: AppPalette.lightHint),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: Color(0x1F0A6F6B)),
+        borderSide: const BorderSide(color: Color(0x244B158C)),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: Color(0x1F0A6F6B)),
+        borderSide: const BorderSide(color: Color(0x244B158C)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -110,8 +110,8 @@ ThemeData light({Color? primaryColor, Color? secondaryColor}) {
 
     chipTheme: ChipThemeData(
       backgroundColor: AppPalette.lightGlass,
-      selectedColor: primary.withValues(alpha: .15),
-      side: const BorderSide(color: Color(0x1F0A6F6B)),
+      selectedColor: primary.withValues(alpha: .14),
+      side: const BorderSide(color: Color(0x244B158C)),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
 

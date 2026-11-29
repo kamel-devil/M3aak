@@ -131,7 +131,7 @@ class AuthController with ChangeNotifier {
       if(map.containsKey('user')){
         try{
           profileModel = ProfileModel.fromJson(map['user']);
-          callback(true, null, null, profileModel, message, socialLogin.medium, null, socialLogin.email, socialLogin.name);
+          callback(true, null, null, profileModel, message, socialLogin.medium, null, socialLogin.email, socialLogin.name, fromPage, onLoginSuccess);
         }catch(e) {
           if (kDebugMode) {
             print('----------$e------------');
@@ -162,14 +162,41 @@ class AuthController with ChangeNotifier {
   }
 
   Future<String> onConfigurationAppleEmail(AuthorizationCredentialAppleID credential) async {
-    final email = credential.email;
+    final String? email = credential.email;
 
     if (email != null && email.isNotEmpty && email != 'null') {
       await authServiceInterface.setAppleLoginEmail(email);
       return email;
     }
 
+    // Apple omits credential.email on subsequent logins / reinstalls, but still
+    // embeds the verified (or relay) email inside the identityToken JWT payload.
+    final String? jwtEmail = _extractEmailFromAppleIdentityToken(credential.identityToken);
+    if (jwtEmail != null && jwtEmail.isNotEmpty) {
+      await authServiceInterface.setAppleLoginEmail(jwtEmail);
+      return jwtEmail;
+    }
+
     return authServiceInterface.getAppleLoginEmail();
+  }
+
+  String? _extractEmailFromAppleIdentityToken(String? identityToken) {
+    if (identityToken == null || identityToken.isEmpty) return null;
+    try {
+      final List<String> parts = identityToken.split('.');
+      if (parts.length < 2) return null;
+      final String normalized = base64Url.normalize(parts[1]);
+      final dynamic decoded = jsonDecode(utf8.decode(base64Url.decode(normalized)));
+      if (decoded is Map<String, dynamic>) {
+        final dynamic claim = decoded['email'];
+        if (claim is String && claim.isNotEmpty && claim != 'null') {
+          return claim;
+        }
+      }
+    } catch (_) {
+      // Ignore malformed tokens and fall back to cached email.
+    }
+    return null;
   }
 
 

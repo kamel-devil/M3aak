@@ -14,6 +14,8 @@ class AppConstants {
 
   static const String googleServerClientId =
       '789170580509-dsa96r0sehnk7cs8esask5nrp6nfr8j5.apps.googleusercontent.com';
+  static const String googleIosClientId =
+      '789170580509-fbqdkgk1aa2ofuh60hb5bgq9q9dl0slq.apps.googleusercontent.com';
   static const String userId = 'userId';
 
   static const String name = 'name';

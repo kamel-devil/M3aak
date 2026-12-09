@@ -55,20 +55,13 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
-	<true/>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSAllowsArbitraryLoads</key>
-		<true/>
-	</dict>
+	<false/>
 	<key>NSCameraUsageDescription</key>
-	<string>This app need camera access for taking photo for user profile picture.</string>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>This app needs access to location to manage delivery address when add a new address.</string>
+	<string>M3aak uses your camera to capture medical prescriptions, scan medicine barcodes, and update your profile photo.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>This app needs access to location to manage delivery address when add a new address.</string>
+	<string>M3aak uses your location while using the app to detect your delivery zone and set your pharmacy delivery address.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>This app need photo gallery access for taking photo for user profile picture.</string>
+	<string>M3aak accesses your photo library so you can upload medical prescriptions and update your profile photo.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -98,7 +91,7 @@
 		<string>remote-notification</string>
 	</array>
 	<key>UIFileSharingEnabled</key>
-	<true/>
+	<false/>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

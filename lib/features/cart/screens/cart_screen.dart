@@ -82,7 +82,7 @@ class CartScreenState extends State<CartScreen> {
   }
 
   void _scrollToSeller(int? index) {
-    if (index != null) {
+    if (index != null && index >= 0 && index < sellerKeys.length) {
       final context = sellerKeys[index].currentContext;
       if (context != null) {
         Scrollable.ensureVisible(
@@ -234,9 +234,14 @@ class CartScreenState extends State<CartScreen> {
                         }
                       }
 
-                      sellerKeys.clear();
-                      for (int i = 0; i < sellerList.length; i++) {
+                      while (sellerKeys.length < sellerList.length) {
                         sellerKeys.add(GlobalKey());
+                      }
+                      if (sellerKeys.length > sellerList.length) {
+                        sellerKeys.removeRange(
+                          sellerList.length,
+                          sellerKeys.length,
+                        );
                       }
 
                       final requiredMinOrderQtyCart = _getRequiredMinOrderQtyCartModel(
@@ -1701,7 +1706,6 @@ class CartScreenState extends State<CartScreen> {
       List<CartModel> sellerGroupList,
       List<List<CartModel>> cartProductList,) {
     double total;
-    bool minimum = false;
     for (int index = 0; index < sellerGroupList.length; index++) {
       total = 0;
       for (CartModel cart in cartProductList[index]) {
@@ -1712,7 +1716,6 @@ class CartScreenState extends State<CartScreen> {
       log("===Here===>$total======${sellerGroupList[index]
           .minimumOrderAmountInfo!}>");
       if (total < sellerGroupList[index].minimumOrderAmountInfo!) {
-        minimum = true;
         return (
         productCart: cartProductList[0][0],
         sellerCart: sellerGroupList[index],

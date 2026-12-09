@@ -230,9 +230,13 @@ class MyInAppBrowser extends InAppBrowser {
 
 
     if (_canRedirect) {
-      final isSuccess = url.contains('success') && url.contains(AppConstants.baseUrl);
-      final isFailed = url.contains('fail') && url.contains(AppConstants.baseUrl);
-      final isCancel = url.contains('cancel') && url.contains(AppConstants.baseUrl);
+      final Uri? parsedUrl = Uri.tryParse(url);
+      final Uri baseUri = Uri.parse(AppConstants.baseUrl);
+      final bool isOwnHost = parsedUrl != null && parsedUrl.host == baseUri.host;
+      final String pathLower = (parsedUrl?.path ?? '').toLowerCase();
+      final bool isSuccess = isOwnHost && pathLower.contains('success');
+      final bool isFailed = isOwnHost && pathLower.contains('fail');
+      final bool isCancel = isOwnHost && pathLower.contains('cancel');
 
       if (isSuccess || isFailed || isCancel) {
         _canRedirect = false;

@@ -62,6 +62,14 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 final database = AppDatabase();
 
+NotificationBody? _pendingInitialNotificationBody;
+
+NotificationBody? consumePendingInitialNotificationBody() {
+  final NotificationBody? body = _pendingInitialNotificationBody;
+  _pendingInitialNotificationBody = null;
+  return body;
+}
+
 
 // TEMP (local testing, debug builds only): reach the local Herd site from the Android emulator.
 // The emulator can't resolve the host machine's .test domain, so connections to it go to the host
@@ -108,7 +116,7 @@ Future<void> main() async {
   }
 
   try {
-    await FlutterDownloader.initialize(debug: true, ignoreSsl: true);
+    await FlutterDownloader.initialize(debug: kDebugMode, ignoreSsl: false);
   } catch (e) {
     debugPrint('FlutterDownloader init error: $e');
   }
@@ -119,25 +127,40 @@ Future<void> main() async {
     debugPrint('DI init error: $e');
   }
 
-  flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
+  try {
+    FirebaseMessaging.onBackgroundMessage(myBackgroundMessageHandler);
+  } catch (e) {
+    debugPrint('FCM background handler registration error: $e');
+  }
 
   NotificationBody? body;
+  try {
+    final RemoteMessage? remoteMessage = await FirebaseMessaging.instance
+        .getInitialMessage()
+        .timeout(const Duration(milliseconds: 400), onTimeout: () => null);
+    if (remoteMessage != null) {
+      body = NotificationHelper.convertNotification(remoteMessage.data);
+      _pendingInitialNotificationBody = body;
+    }
+  } catch (e) {
+    debugPrint('FCM getInitialMessage error: $e');
+  }
+
   Future.microtask(() async {
     try {
-      final RemoteMessage? remoteMessage = await FirebaseMessaging.instance.getInitialMessage();
-      if (remoteMessage != null) {
-        body = NotificationHelper.convertNotification(remoteMessage.data);
-      }
+      flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>()
+          ?.requestNotificationsPermission();
       await NotificationHelper.initialize(flutterLocalNotificationsPlugin);
-      FirebaseMessaging.onBackgroundMessage(myBackgroundMessageHandler);
 
-      FirebaseMessaging messaging = FirebaseMessaging.instance;
+      final FirebaseMessaging messaging = FirebaseMessaging.instance;
       await messaging.requestPermission(alert: true, badge: true, sound: true);
-      String? token = await messaging.getToken();
-      if (token != null) {
-        debugPrint('\n=================== FIREBASE FCM TOKEN ===================');
-        debugPrint(token);
-        debugPrint('==========================================================\n');
+      if (kDebugMode) {
+        final String? token = await messaging.getToken();
+        if (token != null) {
+          debugPrint('FCM Token initialized (${token.length} chars)');
+        }
       }
     } catch (e) {
       debugPrint('FCM Token / Notification init error: $e');
@@ -218,8 +241,17 @@ class MyApp extends StatelessWidget {
             GlobalCupertinoLocalizations.delegate,
             FallbackLocalizationDelegate()
           ],
-          builder:(context,child) {
-            return MediaQuery(data: MediaQuery.of(context).copyWith(textScaler: TextScaler.noScaling), child: SafeArea(top: false, child: child!));
+          builder: (context, child) {
+            final MediaQueryData mq = MediaQuery.of(context);
+            return MediaQuery(
+              data: mq.copyWith(
+                textScaler: mq.textScaler.clamp(
+                  minScaleFactor: 0.9,
+                  maxScaleFactor: 1.25,
+                ),
+              ),
+              child: SafeArea(top: false, child: child!),
+            );
           },
           supportedLocales: locals,
           // home: SplashScreen(body: body,),

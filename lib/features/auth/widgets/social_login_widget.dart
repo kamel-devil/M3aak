@@ -157,14 +157,6 @@ Future<void> route(
           onLoginSuccess: onLoginSuccess);
     } else if (token != null) {
       authProvider.navigateToHome(fromPage, onLoginSuccess);
-    } else if (temporaryToken != null && temporaryToken.isNotEmpty) {
-      RouterHelper.getOtpRegistrationRoute(
-          tempToken: temporaryToken,
-          userInput: email ?? '',
-          userName: name ?? '',
-          action: RouteAction.pushNamedAndRemoveUntil,
-          toNavigateScreen: fromPage,
-          onLoginSuccess: onLoginSuccess);
     } else if (profileModel != null) {
       showModalBottomSheet(
           context: navContext,
@@ -175,7 +167,16 @@ Future<void> route(
                 profileModel: profileModel,
                 socialLoginMedium: loginMedium!,
                 con: con,
+                tempToken: temporaryToken,
               ));
+    } else if (temporaryToken != null && temporaryToken.isNotEmpty) {
+      RouterHelper.getOtpRegistrationRoute(
+          tempToken: temporaryToken,
+          userInput: email ?? '',
+          userName: name ?? '',
+          action: RouteAction.pushNamedAndRemoveUntil,
+          toNavigateScreen: fromPage,
+          onLoginSuccess: onLoginSuccess);
     } else {
       showCustomSnackBar(errorMessage, navContext);
     }
@@ -283,8 +284,8 @@ Future<void> appleLogin(BuildContext context, String? fromPage,
 
     socialLogin.email = email;
     socialLogin.medium = 'apple';
-    socialLogin.token = credential.authorizationCode;
-    socialLogin.uniqueId = credential.authorizationCode;
+    socialLogin.token = credential.identityToken ?? credential.authorizationCode;
+    socialLogin.uniqueId = credential.userIdentifier ?? credential.authorizationCode;
     socialLogin.name = fullName;
 
     await authController.socialLogin(

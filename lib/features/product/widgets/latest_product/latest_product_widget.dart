@@ -2,10 +2,6 @@ import 'package:kk_thotix_m3aak/common/basewidget/pharmacy_product_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/custom_image_widget.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/discount_tag_widget.dart';
-import 'package:kk_thotix_m3aak/common/basewidget/show_custom_snakbar_widget.dart';
-import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
-import 'package:kk_thotix_m3aak/features/cart/controllers/cart_controller.dart';
-import 'package:kk_thotix_m3aak/features/cart/domain/models/cart_model.dart';
 import 'package:kk_thotix_m3aak/features/product/domain/models/product_model.dart';
 import 'package:kk_thotix_m3aak/features/product_details/widgets/favourite_button_widget.dart';
 import 'package:kk_thotix_m3aak/helper/price_converter.dart';
@@ -28,34 +24,6 @@ class LatestProductWidget extends StatefulWidget {
 
 class _LatestProductWidgetState extends State<LatestProductWidget> {
   bool _pressed = false;
-
-  void _addToCart() {
-    final AuthController authController =
-        Provider.of<AuthController>(context, listen: false);
-
-    if (!authController.isLoggedIn()) {
-      showCustomSnackBar(
-          getTranslated('please_login_first', context) ?? 'Please login first',
-          context);
-      return;
-    }
-
-    final Product p = widget.productModel;
-    final CartModelBody cart = CartModelBody(
-      productId: p.id,
-      variant:
-          p.colors != null && p.colors!.isNotEmpty ? p.colors![0].name : '',
-      color: p.colors != null && p.colors!.isNotEmpty ? p.colors![0].code : '',
-      quantity: 1,
-    );
-
-    Provider.of<CartController>(context, listen: false).addToCartAPI(
-      cart,
-      context,
-      p.choiceOptions ?? [],
-      null,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {

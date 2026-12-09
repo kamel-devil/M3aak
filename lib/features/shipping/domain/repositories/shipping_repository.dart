@@ -17,7 +17,20 @@ class ShippingRepository implements ShippingRepositoryInterface{
   @override
   Future<ApiResponseModel> getShippingMethod(int? sellerId, String? type) async {
     try {
-      final response = await dioClient!.get('${AppConstants.getShippingMethod}/$sellerId/$type');
+      String guestSuffix = '';
+      final ctx = Get.context;
+      if (ctx != null) {
+        try {
+          final auth = Provider.of<AuthController>(ctx, listen: false);
+          if (!auth.isLoggedIn()) {
+            final guestId = auth.getGuestToken();
+            if (guestId != null && guestId.isNotEmpty) {
+              guestSuffix = '?guest_id=$guestId';
+            }
+          }
+        } catch (_) {}
+      }
+      final response = await dioClient!.get('${AppConstants.getShippingMethod}/$sellerId/$type$guestSuffix');
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));

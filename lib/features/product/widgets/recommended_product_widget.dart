@@ -18,9 +18,9 @@ class RecommendedProductWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Consumer<ProductController>(
-      builder: (context, controller, child) {
-        final Product? product = controller.recommendedProduct;
+    return Selector<ProductController, Product?>(
+      selector: (_, controller) => controller.recommendedProduct,
+      builder: (context, product, child) {
         if (product == null) return const RecommendedProductShimmer();
         if (product.id == -1) return const SizedBox();
 
@@ -54,18 +54,21 @@ class RecommendedProductWidget extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 2, 4, 12),
                 child: Row(children: [
-                  PulseGlow(
-                    color: AppPalette.accent,
-                    radius: 14,
-                    child: Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        gradient: AppPalette.offerGradient,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 24),
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      gradient: AppPalette.offerGradient,
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppPalette.accent.withValues(alpha: .30),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
                     ),
+                    child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 24),
                   ),
                   const SizedBox(width: 10),
                   Expanded(

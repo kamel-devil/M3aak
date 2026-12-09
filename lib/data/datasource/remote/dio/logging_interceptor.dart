@@ -5,66 +5,59 @@ class LoggingInterceptor extends InterceptorsWrapper {
   int maxCharactersPerLine = 200;
 
   @override
-  Future onRequest(
-      RequestOptions options, RequestInterceptorHandler handler) async {
-    if (kDebugMode) {
-      print("--> ${options.method} ${options.uri}");
-      if (options.headers.isNotEmpty) {
-        print("Headers:");
-        _printLargeContent(options.headers.toString());
-      }
-      if (options.queryParameters.isNotEmpty) {
-        print("Query:");
-        _printLargeContent(options.queryParameters.toString());
-      }
-      if (options.data != null) {
-        print("Body:");
-        _printLargeContent(_formatRequestBody(options.data));
-      }
-      print("--> END ${options.method}");
+  Future<void> onRequest(
+    RequestOptions options,
+    RequestInterceptorHandler handler,
+  ) async {
+    if (!kDebugMode) {
+      return super.onRequest(options, handler);
     }
+    debugPrint("--> ${options.method} ${options.uri}");
+    if (options.headers.isNotEmpty) {
+      final Map<String, dynamic> safeHeaders =
+          Map<String, dynamic>.from(options.headers);
+      if (safeHeaders.containsKey('Authorization')) {
+        safeHeaders['Authorization'] = 'Bearer [REDACTED]';
+      }
+      debugPrint("Headers:");
+      _printLargeContent(safeHeaders.toString());
+    }
+    if (options.queryParameters.isNotEmpty) {
+      debugPrint("Query:");
+      _printLargeContent(options.queryParameters.toString());
+    }
+    if (options.data != null) {
+      debugPrint("Body:");
+      _printLargeContent(_formatRequestBody(options.data));
+    }
+    debugPrint("--> END ${options.method}");
     return super.onRequest(options, handler);
   }
 
   @override
-  Future onResponse(
-      Response response, ResponseInterceptorHandler handler) async {
-    if (kDebugMode) {
-      print(
-          "<-- ${response.statusCode} ${response.requestOptions.method} ${response.requestOptions.path}");
+  Future<void> onResponse(
+    Response response,
+    ResponseInterceptorHandler handler,
+  ) async {
+    if (!kDebugMode) {
+      return super.onResponse(response, handler);
     }
-
-    String responseAsString = response.data.toString();
-
-    if (responseAsString.length > maxCharactersPerLine) {
-      int iterations = (responseAsString.length / maxCharactersPerLine).floor();
-      for (int i = 0; i <= iterations; i++) {
-        int endingIndex = i * maxCharactersPerLine + maxCharactersPerLine;
-        if (endingIndex > responseAsString.length) {
-          endingIndex = responseAsString.length;
-        }
-        if (kDebugMode) {
-          // print(responseAsString.substring(i * maxCharactersPerLine, endingIndex));
-        }
-      }
-    } else {
-      if (kDebugMode) {
-        //  print(response.data);
-      }
-    }
-
-    if (kDebugMode) {
-      print("<-- END HTTP");
-    }
-
+    debugPrint(
+      "<-- ${response.statusCode} ${response.requestOptions.method} ${response.requestOptions.path}",
+    );
+    debugPrint("<-- END HTTP");
     return super.onResponse(response, handler);
   }
 
   @override
-  Future onError(DioException err, ErrorInterceptorHandler handler) async {
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
     if (kDebugMode) {
-      print(
-          "ERROR[${err.response?.statusCode}] => PATH: ${err.requestOptions.path}");
+      debugPrint(
+        "ERROR[${err.response?.statusCode}] => PATH: ${err.requestOptions.path}",
+      );
     }
     return super.onError(err, handler);
   }
@@ -84,22 +77,19 @@ class LoggingInterceptor extends InterceptorsWrapper {
   }
 
   void _printLargeContent(String content) {
+    if (!kDebugMode) return;
     if (content.length > maxCharactersPerLine) {
-      int iterations = (content.length / maxCharactersPerLine).ceil();
+      final int iterations = (content.length / maxCharactersPerLine).ceil();
       for (int i = 0; i < iterations; i++) {
-        int startingIndex = i * maxCharactersPerLine;
+        final int startingIndex = i * maxCharactersPerLine;
         int endingIndex = startingIndex + maxCharactersPerLine;
         if (endingIndex > content.length) {
           endingIndex = content.length;
         }
-        if (kDebugMode) {
-          print(content.substring(startingIndex, endingIndex));
-        }
+        debugPrint(content.substring(startingIndex, endingIndex));
       }
     } else {
-      if (kDebugMode) {
-        print(content);
-      }
+      debugPrint(content);
     }
   }
 }

@@ -36,16 +36,16 @@ class HomePrescriptionBanner extends StatelessWidget {
                 Text(
                   getTranslated('upload_prescription', context) ??
                       (Localizations.localeOf(context).languageCode == 'ar'
-                          ? 'رفع صورة الطلب'
-                          : 'Upload Request Image'),
+                          ? 'رفع الروشتة الطبية'
+                          : 'Upload Prescription'),
                   style: textBold.copyWith(color: Colors.white, fontSize: Dimensions.fontSizeLarge),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   getTranslated('home_prescription_hint', context) ??
                       (Localizations.localeOf(context).languageCode == 'ar'
-                          ? 'أرفق صورة المنتج وسيرد عليك الدعم بالأسعار والتفاصيل'
-                          : 'Snap an image or photo of what you need and we will reply with prices and options'),
+                          ? 'صوّر الروشتة وسيرد عليك الصيدلي بالأسعار والبدائل المتاحة'
+                          : 'Snap a photo of your prescription and a pharmacist will reply with prices and options'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: textRegular.copyWith(color: Colors.white.withValues(alpha: .9), fontSize: 12, height: 1.5),

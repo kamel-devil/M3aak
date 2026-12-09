@@ -266,19 +266,6 @@ class QuickAddCartButton extends StatefulWidget {
 class _QuickAddCartButtonState extends State<QuickAddCartButton> {
   bool _busy = false;
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        final cartController = Provider.of<CartController>(context, listen: false);
-        if (cartController.cartList.isEmpty) {
-          cartController.getCartData(context);
-        }
-      }
-    });
-  }
-
   Future<void> _add() async {
     final Product p = widget.product;
     final bool hasOptions = (p.choiceOptions?.isNotEmpty ?? false) ||
@@ -376,26 +363,17 @@ class _QuickAddCartButtonState extends State<QuickAddCartButton> {
   Widget build(BuildContext context) {
     final double s = widget.size;
 
-    return Consumer<CartController>(
-      builder: (context, cartController, child) {
-        CartModel? matchedItem;
-        int matchedIndex = -1;
-        int qty = 0;
-        final pId = widget.product.id;
-
-        if (pId != null) {
-          for (int i = 0; i < cartController.cartList.length; i++) {
-            final item = cartController.cartList[i];
-            final int? itemPId = item.productId ?? item.id;
-            if (itemPId == pId || itemPId?.toString() == pId.toString()) {
-              matchedItem = item;
-              matchedIndex = i;
-              qty += item.quantity ?? 1;
-            }
-          }
-        }
+    return Selector<CartController, ({CartModel? item, int index, int qty})>(
+      selector: (_, cartController) =>
+          cartController.cartStateForProduct(widget.product.id),
+      builder: (context, cartState, child) {
+        final CartModel? matchedItem = cartState.item;
+        final int matchedIndex = cartState.index;
+        final int qty = cartState.qty;
 
         if (qty > 0 && matchedItem != null && matchedIndex != -1) {
+          final CartController cartController =
+              Provider.of<CartController>(context, listen: false);
           // Expanded Counter Widget: [-]  qty  [+]
           return AnimatedContainer(
             duration: const Duration(milliseconds: 280),
@@ -418,7 +396,7 @@ class _QuickAddCartButtonState extends State<QuickAddCartButton> {
               children: [
                 // Decrease Button [-]
                 PressableScale(
-                  onTap: () => _updateQuantity(cartController, matchedItem!, matchedIndex, false),
+                  onTap: () => _updateQuantity(cartController, matchedItem, matchedIndex, false),
                   scale: .80,
                   child: Container(
                     width: s * .72,
@@ -455,7 +433,7 @@ class _QuickAddCartButtonState extends State<QuickAddCartButton> {
                 ),
                 // Increase Button [+]
                 PressableScale(
-                  onTap: () => _updateQuantity(cartController, matchedItem!, matchedIndex, true),
+                  onTap: () => _updateQuantity(cartController, matchedItem, matchedIndex, true),
                   scale: .80,
                   child: Container(
                     width: s * .72,
@@ -553,7 +531,9 @@ class ProductImageTile extends StatelessWidget {
             child: ClipRRect(
               borderRadius: BorderRadius.circular(radius * .6),
               child: CustomImageWidget(
-                image: '${product.thumbnailFullUrl?.path}',
+                image: product.thumbnailFullUrl?.path ?? '',
+                width: size,
+                height: size,
                 fit: BoxFit.cover,
               ),
             ),

@@ -49,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
     _emailPhoneController = TextEditingController();
     _passwordController = TextEditingController();
 
-    final ConfigModel configModel = Provider.of<SplashController>(context, listen: false).configModel!;
+    final ConfigModel? configModel = Provider.of<SplashController>(context, listen: false).configModel;
     final AuthController authController =  Provider.of<AuthController>(context, listen: false);
 
     authController.setIsLoading = false;
@@ -58,24 +58,25 @@ class _LoginScreenState extends State<LoginScreen> {
     authController.toggleIsNumberLoginScreenText(value: false, isUpdate: false);
 
 
-    countryCode = CountryCode.fromCountryCode(configModel.countryCode!).dialCode;
+    countryCode = CountryCode.fromCountryCode(configModel?.countryCode ?? 'EG').dialCode ?? '+20';
 
     if(userData != null) {
       if(userData.email != null) {
         _emailPhoneController?.text = userData.email ?? '';
       } else if (userData.phoneNumber != null) {
         authController.toggleIsNumberLoginScreenText(isUpdate: false);
-        countryCode = userData.countryCode ?? '';
+        countryCode = (userData.countryCode?.isNotEmpty ?? false) ? userData.countryCode : countryCode;
         _emailPhoneController?.text = userData.phoneNumber ?? '';
       }
-          _passwordController!.text = userData.password ?? '';
     }
   }
 
   @override
   void dispose() {
-    _emailPhoneController!.dispose();
-    _passwordController!.dispose();
+    _emailNumberFocus.dispose();
+    _passwordFocus.dispose();
+    _emailPhoneController?.dispose();
+    _passwordController?.dispose();
     super.dispose();
   }
 
@@ -310,13 +311,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                           if (status.isSuccess) {
                                             if (authProvider.isActiveRememberMe) {
                                               authProvider.saveUserEmailAndPassword(UserLogData(
-                                                countryCode:  countryCode,
-                                                phoneNumber: isNumber ? userInput : null,
+                                                countryCode: countryCode,
+                                                phoneNumber: isNumber ? _emailPhoneController!.text.trim() : null,
                                                 email: isNumber ? null : userInput,
-                                                password: password,
+                                                password: null,
                                               ));
                                             } else {
-                                              // authProvider.clearUserLogData();
+                                              authProvider.clearUserEmailAndPassword();
                                             }
 
                                             authProvider.navigateToHome(widget.fromPage, widget.onLoginSuccess);

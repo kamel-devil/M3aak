@@ -381,6 +381,7 @@ class _MediaGridWidgetState extends State<_MediaGridWidget> {
       }
     }
 
+    if (!mounted) return;
     setState(() {
       _videoThumbnails = thumbnails;
     });

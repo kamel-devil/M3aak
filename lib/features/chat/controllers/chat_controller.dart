@@ -339,12 +339,11 @@ class ChatController extends ChangeNotifier {
   }
 
   bool isVideoExtension(String path) {
-    final fileExtension = path.split('.').last.toLowerCase();
+    final String cleanPath =
+        Uri.tryParse(path)?.path ?? path.split('?').first;
+    final String fileExtension = cleanPath.split('.').last.toLowerCase();
 
-    const videoExtensions = [
-      'mp4', 'mkv', 'avi', 'mov', 'flv', 'wmv', 'webm', 'mpeg', 'mpg', '3gp', 'ogv'
-    ];
-    return videoExtensions.contains(fileExtension);
+    return AppConstants.videoExtensions.contains(fileExtension);
   }
   Future<String?> generateThumbnail(String filePath) async {
     final directory = await getTemporaryDirectory();

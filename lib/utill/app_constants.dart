@@ -5,7 +5,7 @@ import 'package:kk_thotix_m3aak/utill/images.dart';
 class AppConstants {
   static const String appName = 'M3aak';
   static const String slogan = 'M3aak Marketplace';
-  static const String appVersion = '15.6';
+  static const String appVersion = '1.0.3';
 
   ///Flutter SDK 3.35.7
   static const LocalCachesTypeEnum cachesType = LocalCachesTypeEnum.all;
@@ -29,17 +29,17 @@ class AppConstants {
 
   static const String logOut = '/api/v1/auth/logout';
   static const String latestProductUri =
-      '/api/v1/products/latest?guest_id=1&limit=10&&offset=';
+      '/api/v1/products/latest?guest_id=1&limit=10&offset=';
   static const String newArrivalProductUri =
-      '/api/v1/products/new-arrival?guest_id=1&limit=10&&offset=';
+      '/api/v1/products/new-arrival?guest_id=1&limit=10&offset=';
   static const String topProductUri =
-      '/api/v1/products/top-rated?guest_id=1&limit=10&&offset=';
+      '/api/v1/products/top-rated?guest_id=1&limit=10&offset=';
   static const String bestSellingProductUri =
       '/api/v1/products/best-sellings?guest_id=1&limit=10&offset=';
   static const String discountedProductUri =
-      '/api/v1/products/discounted-product?guest_id=1&limit=10&&offset=';
+      '/api/v1/products/discounted-product?guest_id=1&limit=10&offset=';
   static const String featuredProductUri =
-      '/api/v1/products/featured?guest_id=1&limit=10&&offset=';
+      '/api/v1/products/featured?guest_id=1&limit=10&offset=';
   static const String homeCategoryProductUri =
       '/api/v1/products/home-categories?guest_id=1';
   static const String productDetailsUri = '/api/v1/products/details/';
@@ -247,6 +247,8 @@ class AppConstants {
   static const double maxFilter = 1000000;
   static const String appleLoginEmail = 'apple_login_email';
   static const String guestCartId = 'guest_cart_id';
+  static const String selectedZoneId = 'selected_zone_id';
+  static const String zoneHeaderKey = 'X-Zone-Id';
 
   // order status
   static const String pending = 'pending';
@@ -268,45 +270,15 @@ class AppConstants {
 
   static List<LanguageModel> languages = [
     LanguageModel(
-        imageUrl: Images.en,
-        languageName: 'English',
-        countryCode: 'US',
-        languageCode: 'en'),
-    LanguageModel(
         imageUrl: Images.ar,
         languageName: 'Arabic',
         countryCode: 'SA',
         languageCode: 'ar'),
     LanguageModel(
-        imageUrl: Images.uz,
-        languageName: 'Uzbek',
-        countryCode: 'UZ',
-        languageCode: 'uz'),
-    LanguageModel(
-        imageUrl: Images.ru,
-        languageName: 'Russian',
-        countryCode: 'RU',
-        languageCode: 'ru'),
-    LanguageModel(
-        imageUrl: Images.my,
-        languageName: 'Malay',
-        countryCode: 'MY',
-        languageCode: 'ms'),
-    LanguageModel(
-        imageUrl: Images.id,
-        languageName: 'Indonesian',
-        countryCode: 'ID',
-        languageCode: 'id'),
-    LanguageModel(
-        imageUrl: Images.tr,
-        languageName: 'Turkish',
-        countryCode: 'TR',
-        languageCode: 'tr'),
-    LanguageModel(
-        imageUrl: Images.fr,
-        languageName: 'French',
-        countryCode: 'FR',
-        languageCode: 'fr'),
+        imageUrl: Images.en,
+        languageName: 'English',
+        countryCode: 'US',
+        languageCode: 'en'),
   ];
 
   static const reviewList = ['very_bad', 'bad', 'good', 'very_good', 'best'];

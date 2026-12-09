@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/show_custom_snakbar_widget.dart';
 import 'package:kk_thotix_m3aak/data/local/cache_response.dart';
 import 'package:kk_thotix_m3aak/data/model/api_response.dart';
+import 'package:kk_thotix_m3aak/data/reposotories/data_sync_repo.dart';
 import 'package:kk_thotix_m3aak/features/splash/domain/models/business_pages_model.dart';
 import 'package:kk_thotix_m3aak/helper/route_healper.dart';
 import 'package:kk_thotix_m3aak/features/splash/domain/models/config_model.dart';
@@ -41,6 +42,7 @@ class SplashController extends ChangeNotifier {
   bool get fromSetting => _fromSetting;
   bool get firstTimeConnectionCheck => _firstTimeConnectionCheck;
   BuildContext? _buildContext;
+  Timer? _maintenanceTimer;
 
   List<BusinessPageModel>? _defaultBusinessPages;
   List<BusinessPageModel>? get defaultBusinessPages => _defaultBusinessPages;
@@ -94,81 +96,69 @@ class SplashController extends ChangeNotifier {
     bool isSuccess;
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
       isSuccess = true;
-      _configModel = ConfigModel.fromJson(apiResponse.response!.data);
+      final ConfigModel parsedConfig =
+          ConfigModel.fromJson(apiResponse.response!.data);
+      _configModel = parsedConfig;
+      _baseUrls = parsedConfig.baseUrls;
       isConfigCall = true;
 
-      _baseUrls = ConfigModel.fromJson(apiResponse.response!.data).baseUrls;
-
       _configModel?.hasLocaldb = configLocalData != null;
-
       _configModel?.localMaintenanceMode = localMaintainanceMode;
 
-      if(onApiDataReceived != null) {
-        onApiDataReceived(configModel);
-      }
-
-
       String? currencyCode = splashServiceInterface!.getCurrency();
-
-      try{
-        await FirebaseMessaging.instance.getToken();
-        await FirebaseMessaging.instance.subscribeToTopic(AppConstants.maintenanceModeTopic);
-      }catch (e) {
-        debugPrint("====FirebaseException===>>$e");
-      }
-
-      // themeController.setThemeColor(
-      //   primaryColor: ColorHelper.hexCodeToColor(_configModel?.primaryColorCode),
-      //   secondaryColor: ColorHelper.hexCodeToColor(_configModel?.secondaryColorCode),
-      // );
-
-
-      for(CurrencyList currencyList in _configModel!.currencyList!) {
-        if(currencyList.id == _configModel!.systemDefaultCurrency) {
-          if(currencyCode == null || currencyCode.isEmpty) {
+      for (CurrencyList currencyList in _configModel!.currencyList!) {
+        if (currencyList.id == _configModel!.systemDefaultCurrency) {
+          if (currencyCode == null || currencyCode.isEmpty) {
             currencyCode = currencyList.code;
           }
           _defaultCurrency = currencyList;
         }
-        if(currencyList.code == 'USD') {
+        if (currencyList.code == 'USD') {
           _usdCurrency = currencyList;
         }
       }
       getCurrencyData(currencyCode);
 
-      if(_configModel?.maintenanceModeData?.maintenanceStatus == 0){
-        if(_configModel?.maintenanceModeData?.selectedMaintenanceSystem?.customerApp == 1 ) {
-          if(_configModel?.maintenanceModeData?.maintenanceTypeAndDuration?.maintenanceDuration == 'customize') {
+      if (onApiDataReceived != null) {
+        onApiDataReceived(configModel);
+      }
 
-            DateTime now = DateTime.now();
-            DateTime specifiedDateTime = DateTime.parse(_configModel!.maintenanceModeData!.maintenanceTypeAndDuration!.startDate!);
+      unawaited(_subscribeMaintenanceTopic());
 
-            Duration difference = specifiedDateTime.difference(now);
-
-            if(difference.inMinutes > 0 && (difference.inMinutes < 60 || difference.inMinutes == 60)){
+      if (_configModel?.maintenanceModeData?.maintenanceStatus == 0) {
+        if (_configModel?.maintenanceModeData?.selectedMaintenanceSystem
+                ?.customerApp ==
+            1) {
+          if (_configModel?.maintenanceModeData?.maintenanceTypeAndDuration
+                  ?.maintenanceDuration ==
+              'customize') {
+            final DateTime now = DateTime.now();
+            final DateTime specifiedDateTime = DateTime.parse(
+              _configModel!
+                  .maintenanceModeData!.maintenanceTypeAndDuration!.startDate!,
+            );
+            final Duration difference = specifiedDateTime.difference(now);
+            if (difference.inMinutes > 0 && difference.inMinutes <= 60) {
               _startTimer(specifiedDateTime);
             }
-
           }
         }
       }
 
-      if(configLocalData != null) {
-        await database.updateCacheResponse(AppConstants.configUri, CacheResponseCompanion(
-          endPoint: const Value(AppConstants.configUri),
-          header: Value(jsonEncode(apiResponse.response!.headers.map)),
-          response: Value(jsonEncode(apiResponse.response!.data)),
-        ));
+      final Map<String, dynamic> safeHeaders =
+          DataSyncRepo.sanitizeHeadersForCache(
+        apiResponse.response!.headers.map,
+      );
+      final CacheResponseCompanion cacheEntry = CacheResponseCompanion(
+        endPoint: const Value(AppConstants.configUri),
+        header: Value(jsonEncode(safeHeaders)),
+        response: Value(jsonEncode(apiResponse.response!.data)),
+      );
+      if (configLocalData != null) {
+        await database.updateCacheResponse(AppConstants.configUri, cacheEntry);
       } else {
-        await database.insertCacheResponse(
-          CacheResponseCompanion(
-            endPoint: const Value(AppConstants.configUri),
-            header: Value(jsonEncode(apiResponse.response!.headers.map)),
-            response: Value(jsonEncode(apiResponse.response!.data)),
-          ),
-        );
+        await database.insertCacheResponse(cacheEntry);
       }
-      _configModel = ConfigModel.fromJson(apiResponse.response!.data);
 
       isSuccess = true;
     } else {
@@ -253,17 +243,32 @@ class SplashController extends ChangeNotifier {
   }
 
 
-  void _startTimer (DateTime startTime) {
-    Timer.periodic(const Duration(seconds: 30), (Timer timer) {
+  Future<void> _subscribeMaintenanceTopic() async {
+    try {
+      await FirebaseMessaging.instance
+          .subscribeToTopic(AppConstants.maintenanceModeTopic);
+    } catch (e) {
+      debugPrint("====FirebaseException===>>$e");
+    }
+  }
 
-      DateTime now = DateTime.now();
-
+  void _startTimer(DateTime startTime) {
+    _maintenanceTimer?.cancel();
+    _maintenanceTimer = Timer.periodic(const Duration(seconds: 30), (Timer timer) {
+      final DateTime now = DateTime.now();
       if (now.isAfter(startTime) || now.isAtSameMomentAs(startTime)) {
         timer.cancel();
+        _maintenanceTimer = null;
         RouterHelper.getMaintenanceRoute(action: RouteAction.pushReplacement);
       }
-
     });
+  }
+
+  @override
+  void dispose() {
+    _maintenanceTimer?.cancel();
+    _maintenanceTimer = null;
+    super.dispose();
   }
 
   void setMaintenanceContext(BuildContext context) {

@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/common/glass/glass_widgets.dart';
@@ -92,37 +91,41 @@ class HomeV2Header extends StatelessWidget {
       const SizedBox(width: 8),
 
       // Cart
-      Consumer<CartController>(builder: (context, cart, _) {
-        return _HeaderButton(
-          onTap: onCartTap,
-          tinted: true,
-          icon: Icons.shopping_cart_outlined,
-          badge: cart.cartList.isEmpty
-              ? null
-              : _CountBadge(count: cart.cartList.length),
-        );
-      }),
+      Selector<CartController, int>(
+        selector: (_, cart) => cart.cartList.length,
+        builder: (context, cartCount, _) {
+          return _HeaderButton(
+            onTap: onCartTap,
+            tinted: true,
+            icon: Icons.shopping_cart_outlined,
+            badge: cartCount == 0 ? null : _CountBadge(count: cartCount),
+          );
+        },
+      ),
       const SizedBox(width: 10),
 
       // Notifications
-      Consumer<NotificationController>(builder: (context, notification, _) {
-        final bool hasAny = notification.notificationModel?.notification?.isNotEmpty ?? false;
-        return _HeaderButton(
-          onTap: onNotificationTap,
-          icon: Icons.notifications_none_rounded,
-          badge: hasAny
-              ? Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: AppPalette.accent,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.6),
-                  ),
-                )
-              : null,
-        );
-      }),
+      Selector<NotificationController, bool>(
+        selector: (_, notification) =>
+            notification.notificationModel?.notification?.isNotEmpty ?? false,
+        builder: (context, hasAny, _) {
+          return _HeaderButton(
+            onTap: onNotificationTap,
+            icon: Icons.notifications_none_rounded,
+            badge: hasAny
+                ? Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: AppPalette.accent,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.6),
+                    ),
+                  )
+                : null,
+          );
+        },
+      ),
     ]);
   }
 }
@@ -416,36 +419,12 @@ class HomeV2HealthHero extends StatelessWidget {
       );
 }
 
-/// Glass capsule that bobs gently inside the hero card.
-class _FloatingPill extends StatefulWidget {
-  @override
-  State<_FloatingPill> createState() => _FloatingPillState();
-}
-
-class _FloatingPillState extends State<_FloatingPill>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2600),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
+/// Static tilted glass capsule inside the hero card (avoids idle 60fps wakes).
+class _FloatingPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final double v = Curves.easeInOut.transform(_controller.value);
-        return Transform.translate(
-          offset: Offset(0, -6 + 12 * v),
-          child: Transform.rotate(angle: -.5 + .12 * v, child: child),
-        );
-      },
+    return Transform.rotate(
+      angle: -0.22,
       child: Container(
         width: 92,
         height: 92,
@@ -454,8 +433,11 @@ class _FloatingPillState extends State<_FloatingPill>
           color: Colors.white.withValues(alpha: .20),
           border: Border.all(color: Colors.white.withValues(alpha: .45)),
         ),
-        child: const Icon(Icons.shopping_bag_rounded,
-            color: Colors.white, size: 48),
+        child: const Icon(
+          Icons.shopping_bag_rounded,
+          color: Colors.white,
+          size: 48,
+        ),
       ),
     );
   }
@@ -588,8 +570,8 @@ class HomeV2SectionGap extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(height: size);
 }
 
-/// Frosted full-width backdrop for floating / pinned home headers so content
-/// scrolling underneath is blurred instead of showing through.
+/// High-opacity translucent backdrop for floating / pinned home headers.
+/// Avoids expensive offscreen BackdropFilter blurs during fast scrolling.
 class HomeV2FrostedStrip extends StatelessWidget {
   const HomeV2FrostedStrip({super.key, this.child});
 
@@ -598,22 +580,23 @@ class HomeV2FrostedStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool dark = AppPalette.isDark(context);
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: dark
-                  ? [AppPalette.darkBgTop.withValues(alpha: .88), AppPalette.darkBgTop.withValues(alpha: .70)]
-                  : [AppPalette.lightBgTop.withValues(alpha: .90), AppPalette.lightBgMid.withValues(alpha: .72)],
-            ),
-          ),
-          child: child,
+    return Container(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: dark
+              ? [
+                  AppPalette.darkBgTop.withValues(alpha: .97),
+                  AppPalette.darkBgTop.withValues(alpha: .92),
+                ]
+              : [
+                  AppPalette.lightBgTop.withValues(alpha: .97),
+                  AppPalette.lightBgMid.withValues(alpha: .93),
+                ],
         ),
       ),
+      child: child,
     );
   }
 }

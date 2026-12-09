@@ -1003,7 +1003,8 @@ class RouterHelper {
       routes: [
         GoRoute(
             path: splashScreen,
-            builder: (context, state) => const SplashScreen()),
+            builder: (context, state) =>
+                SplashScreen(body: consumePendingInitialNotificationBody())),
         GoRoute(
           path: dashboardScreen,
           builder: (context, state) {

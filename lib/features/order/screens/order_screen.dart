@@ -200,17 +200,21 @@ class _EmptyOrders extends StatelessWidget {
                   AppPalette.tint(context).withValues(alpha: .35),
                 ]),
               ),
-              child: PulseGlow(
-                radius: 24,
-                child: Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    gradient: AppPalette.brandGradient,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: const Icon(Icons.receipt_long_rounded, color: Colors.white, size: 36),
+              child: Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  gradient: AppPalette.brandGradient,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppPalette.primary.withValues(alpha: .28),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
                 ),
+                child: const Icon(Icons.receipt_long_rounded, color: Colors.white, size: 36),
               ),
             ),
             const SizedBox(height: 16),

@@ -1,16 +1,13 @@
+import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/foundation.dart';
 import 'package:kk_thotix_m3aak/data/datasource/remote/dio/dio_client.dart';
 import 'package:kk_thotix_m3aak/data/datasource/remote/exception/api_error_handler.dart';
 import 'package:kk_thotix_m3aak/data/model/api_response.dart';
-import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_m3aak/features/auth/domain/repositories/auth_repository_interface.dart';
-import 'package:kk_thotix_m3aak/main.dart';
 import 'package:kk_thotix_m3aak/utill/app_constants.dart';
-import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 
@@ -90,11 +87,13 @@ class AuthRepository implements AuthRepoInterface{
     try {
       String? deviceToken = await _getDeviceToken();
       FirebaseMessaging.instance.subscribeToTopic(AppConstants.topic);
-      FirebaseMessaging.instance.subscribeToTopic(AppConstants.demoTopic);
       Response response = await dioClient!.post(
         AppConstants.tokenUri,
-        data: {"_method": "put", 'guest_id' : Provider.of<AuthController>(Get.context!, listen: false).getGuestToken(),
-          "cm_firebase_token": deviceToken},
+        data: {
+          "_method": "put",
+          'guest_id': getGuestIdToken(),
+          "cm_firebase_token": deviceToken,
+        },
       );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
@@ -192,9 +191,25 @@ class AuthRepository implements AuthRepoInterface{
 
   @override
   Future<bool> clearSharedData() async {
-    sharedPreferences?.remove(AppConstants.userLoginToken);
-    sharedPreferences?.remove(AppConstants.guestId);
+    await sharedPreferences?.remove(AppConstants.userLoginToken);
+    await sharedPreferences?.remove(AppConstants.guestId);
+    await sharedPreferences?.remove(AppConstants.userPassword);
+    await _stripStoredPasswordFromUserLogData();
+    dioClient?.updateHeader('', null);
     return true;
+  }
+
+  Future<void> _stripStoredPasswordFromUserLogData() async {
+    final String? raw = sharedPreferences?.getString(AppConstants.userLogData);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final dynamic decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic> && decoded['password'] != null) {
+        decoded['password'] = null;
+        await sharedPreferences?.setString(
+            AppConstants.userLogData, jsonEncode(decoded));
+      }
+    } catch (_) {}
   }
 
 
@@ -307,12 +322,17 @@ class AuthRepository implements AuthRepoInterface{
   }
 
   @override
-  Future<ApiResponseModel> registerWithOtp(String name, {String? email, required String phone}) async {
+  Future<ApiResponseModel> registerWithOtp(String name, {String? email, required String phone, String? tempToken}) async {
 
     try {
       Response response = await dioClient!.post(
         AppConstants.registerWithOtp,
-        data: {"name": name, "email": email, "phone": phone},
+        data: {
+          "name": name,
+          "email": email,
+          "phone": phone,
+          if (tempToken != null && tempToken.isNotEmpty) "temp_token": tempToken,
+        },
       );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
@@ -322,11 +342,16 @@ class AuthRepository implements AuthRepoInterface{
 
 
   @override
-  Future<ApiResponseModel> registerWithSocialMedia(String name, {required String email,String? phone}) async {
+  Future<ApiResponseModel> registerWithSocialMedia(String name, {required String email, String? phone, String? tempToken}) async {
     try {
       Response response = await dioClient!.post(
         AppConstants.registerWithSocialMedia,
-        data: {"name": name, "email": email, "phone": phone},
+        data: {
+          "name": name,
+          "email": email,
+          "phone": phone,
+          if (tempToken != null && tempToken.isNotEmpty) "temp_token": tempToken,
+        },
       );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
@@ -336,11 +361,16 @@ class AuthRepository implements AuthRepoInterface{
 
 
   @override
-  Future<ApiResponseModel> existingAccountCheck({required String email, required int userResponse, required String medium}) async {
+  Future<ApiResponseModel> existingAccountCheck({required String email, required int userResponse, required String medium, String? tempToken}) async {
     try {
       Response response = await dioClient!.post(
         AppConstants.existingAccountCheck,
-        data: {"email": email, "user_response": userResponse, "medium": medium},
+        data: {
+          "email": email,
+          "user_response": userResponse,
+          "medium": medium,
+          if (tempToken != null && tempToken.isNotEmpty) "temp_token": tempToken,
+        },
       );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
@@ -354,7 +384,16 @@ class AuthRepository implements AuthRepoInterface{
   @override
   Future<void> saveUserEmailAndPassword(String userData) async {
     try {
-      await sharedPreferences!.setString(AppConstants.userLogData, userData);
+      String sanitized = userData;
+      try {
+        final dynamic decoded = jsonDecode(userData);
+        if (decoded is Map<String, dynamic>) {
+          decoded['password'] = null;
+          sanitized = jsonEncode(decoded);
+        }
+      } catch (_) {}
+      await sharedPreferences!.remove(AppConstants.userPassword);
+      await sharedPreferences!.setString(AppConstants.userLogData, sanitized);
     } catch (e) {
       rethrow;
     }
@@ -367,12 +406,14 @@ class AuthRepository implements AuthRepoInterface{
 
   @override
   String getUserPassword() {
-    return sharedPreferences!.getString(AppConstants.userPassword) ?? "";
+    // Plaintext password persistence is intentionally disabled for security.
+    return "";
   }
 
   @override
   Future<bool> clearUserEmailAndPassword() async {
     await sharedPreferences!.remove(AppConstants.userPassword);
+    await sharedPreferences!.remove(AppConstants.userLogData);
     return await sharedPreferences!.remove(AppConstants.userEmail);
   }
 

@@ -206,7 +206,13 @@ class _PickedTile extends StatelessWidget {
         Positioned.fill(
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20),
-            child: kIsWeb ? Image.network(path, fit: BoxFit.cover) : Image.file(File(path), fit: BoxFit.cover),
+            child: kIsWeb
+                ? Image.network(path, fit: BoxFit.cover)
+                : Image.file(
+                    File(path),
+                    fit: BoxFit.cover,
+                    cacheWidth: 600,
+                  ),
           ),
         ),
         PositionedDirectional(

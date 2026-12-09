@@ -36,8 +36,9 @@ class PrescriptionDetailsScreen extends StatelessWidget {
         ],
       ),
     );
-    if (confirmed == true && context.mounted) {
-      final bool ok = await Provider.of<PrescriptionController>(context, listen: false).delete(prescription.id!);
+    final int? id = prescription.id;
+    if (confirmed == true && id != null && context.mounted) {
+      final bool ok = await Provider.of<PrescriptionController>(context, listen: false).delete(id);
       if (ok && context.mounted) Navigator.pop(context);
     }
   }
@@ -64,19 +65,31 @@ class PrescriptionDetailsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: CustomAppBar(title: '${getTranslated('prescription', context)} #${prescription.id}'),
-      bottomNavigationBar: prescription.isPending
+      bottomNavigationBar: prescription.isPending && prescription.id != null
           ? SafeArea(
               top: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                child: OutlinedButton.icon(
-                  onPressed: () => _confirmDelete(context),
-                  icon: const Icon(Icons.delete_outline_rounded, color: AppPalette.error),
-                  label: Text(getTranslated('delete_prescription', context) ?? '', style: textBold.copyWith(color: AppPalette.error)),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                    side: BorderSide(color: AppPalette.error.withValues(alpha: .5)),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                child: Selector<PrescriptionController, bool>(
+                  selector: (_, c) => c.isDeleting,
+                  builder: (context, isDeleting, _) => OutlinedButton.icon(
+                    onPressed: isDeleting ? null : () => _confirmDelete(context),
+                    icon: isDeleting
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppPalette.error,
+                            ),
+                          )
+                        : const Icon(Icons.delete_outline_rounded, color: AppPalette.error),
+                    label: Text(getTranslated('delete_prescription', context) ?? '', style: textBold.copyWith(color: AppPalette.error)),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      side: BorderSide(color: AppPalette.error.withValues(alpha: .5)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    ),
                   ),
                 ),
               ),

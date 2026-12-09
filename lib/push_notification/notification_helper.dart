@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:developer';
 import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:kk_thotix_m3aak/common/basewidget/demo_reset_dialog_widget.dart';
+import 'package:http/http.dart' as http;
 import 'package:kk_thotix_m3aak/features/address/controllers/address_controller.dart';
 import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_m3aak/features/restock/controllers/restock_controller.dart';
@@ -18,24 +18,90 @@ import 'package:kk_thotix_m3aak/main.dart';
 import 'package:kk_thotix_m3aak/push_notification/models/notification_body.dart';
 import 'package:kk_thotix_m3aak/utill/app_constants.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:http/http.dart' as http;
 import 'package:provider/provider.dart';
 
 class NotificationHelper {
+  static const String _channelId = 'm3aak_notifications';
+  static const String _channelName = 'M3aak';
 
   /// iOS: show the banner and play the default sound for notifications the
   /// app displays itself while it is open.
-  static const DarwinNotificationDetails _iosDetails = DarwinNotificationDetails(
-    presentAlert: true, presentBanner: true, presentList: true,
-    presentBadge: true, presentSound: true, sound: 'default',
+  static const DarwinNotificationDetails _iosDetails =
+      DarwinNotificationDetails(
+    presentAlert: true,
+    presentBanner: true,
+    presentList: true,
+    presentBadge: true,
+    presentSound: true,
+    sound: 'default',
   );
 
+  static String? resolveNotificationImageUrl(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final String trimmed = raw.trim();
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    final String normalized =
+        trimmed.startsWith('/') ? trimmed.substring(1) : trimmed;
+    return '${AppConstants.baseUrl}/storage/notification/$normalized';
+  }
 
-  // {is_read: 0, image: , body: new-messages.demo_data_is_being_reset_to_default., type: demo_reset, title: Demo reset alert, order_id: }
+  static void navigateFromNotificationBody(NotificationBody payload) {
+    if (payload.type == 'order' && payload.orderId != null) {
+      RouterHelper.getOrderDetailsScreenRoute(
+        action: RouteAction.pushReplacement,
+        orderId: payload.orderId!,
+        isNotification: true,
+      );
+    } else if (payload.type == 'prescription') {
+      RouterHelper.getPrescriptionListRoute(
+        action: RouteAction.pushReplacement,
+      );
+    } else if (payload.type == 'wallet') {
+      RouterHelper.getWalletRoute(
+        action: RouteAction.pushReplacement,
+        isBackButtonExist: true,
+      );
+    } else if (payload.type == 'chatting') {
+      RouterHelper.getInboxScreenRoute(
+        action: RouteAction.pushReplacement,
+        isBackButtonExist: true,
+        initIndex:
+            payload.messageKey == 'message_from_delivery_man' ? 0 : 1,
+        fromNotification: true,
+      );
+    } else if (payload.type == 'product_restock_update') {
+      final int? parsedProductId = int.tryParse(payload.productId ?? '');
+      if (parsedProductId != null) {
+        RouterHelper.getProductDetailsRoute(
+          action: RouteAction.pushReplacement,
+          productId: parsedProductId,
+          slug: payload.slug,
+          isNotification: true,
+        );
+      } else {
+        RouterHelper.getNotificationRoute(
+          action: RouteAction.pushReplacement,
+          fromNotification: true,
+        );
+      }
+    } else if (payload.type == 'referral_code_used') {
+      // No navigation required.
+    } else {
+      RouterHelper.getNotificationRoute(
+        action: RouteAction.pushReplacement,
+        fromNotification: true,
+      );
+    }
+  }
 
-  static Future<void> initialize(FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin) async {
+  static Future<void> initialize(
+    FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin,
+  ) async {
     try {
-      await FirebaseMessaging.instance.setForegroundNotificationPresentationOptions(
+      await FirebaseMessaging.instance
+          .setForegroundNotificationPresentationOptions(
         alert: true,
         badge: true,
         sound: true,
@@ -44,272 +110,397 @@ class NotificationHelper {
       debugPrint('Error setting foreground notification options: $e');
     }
 
-    var androidInitialize = const AndroidInitializationSettings('notification_icon');
-    var iOSInitialize = const DarwinInitializationSettings();
-    var initializationsSettings = InitializationSettings(android: androidInitialize, iOS: iOSInitialize);
-    flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
-    flutterLocalNotificationsPlugin.initialize(initializationsSettings, onDidReceiveNotificationResponse: (NotificationResponse load) async {
-      try{
-        log("tyyuuyypee88=11=>$load");
-        log("==Payload=11=>${load.payload}");
-        NotificationBody payload;
+    const AndroidInitializationSettings androidInitialize =
+        AndroidInitializationSettings('notification_icon');
+    const DarwinInitializationSettings iOSInitialize =
+        DarwinInitializationSettings();
+    const InitializationSettings initializationsSettings =
+        InitializationSettings(android: androidInitialize, iOS: iOSInitialize);
+    flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>()
+        ?.requestNotificationsPermission();
 
-        if(load.payload!.isNotEmpty) {
-          payload = NotificationBody.fromJson(jsonDecode(load.payload!));
-          log("-----------tyyuuyypee88==>${payload.type}");
-          log("=============Payload==>${load.payload}");
-          if(payload.type == 'order') {
-            RouterHelper.getOrderDetailsScreenRoute(
-              action: RouteAction.pushReplacement,
-              orderId: payload.orderId!,
-              isNotification: true
-            );
-          } else if(payload.type == 'wallet') {
-            RouterHelper.getWalletRoute(action: RouteAction.pushReplacement, isBackButtonExist: true);
-          } else if(payload.type == 'chatting') {
-            RouterHelper.getInboxScreenRoute(
-              action: RouteAction.pushReplacement,
-              isBackButtonExist: true,
-              initIndex: payload.messageKey == 'message_from_delivery_man' ? 0 : 1,
-              fromNotification: true,
-            );
-          } else if(payload.type == 'product_restock_update') {
-            RouterHelper.getProductDetailsRoute(action: RouteAction.pushReplacement, productId: int.parse(payload.productId!), slug: payload.slug, isNotification: true);
-          } else if(payload.type == 'referral_code_used'){
-
-          } else{
-            RouterHelper.getNotificationRoute(action: RouteAction.pushReplacement, fromNotification: true);
+    flutterLocalNotificationsPlugin.initialize(
+      initializationsSettings,
+      onDidReceiveNotificationResponse: (NotificationResponse load) async {
+        try {
+          if (load.payload != null && load.payload!.isNotEmpty) {
+            final NotificationBody payload =
+                NotificationBody.fromJson(jsonDecode(load.payload!));
+            if (kDebugMode) {
+              log("Notification tap payload type: ${payload.type}");
+            }
+            navigateFromNotificationBody(payload);
           }
-        }
-      }catch (_) {}
-      return;
-    });
+        } catch (_) {}
+      },
+    );
 
     FirebaseMessaging.onMessage.listen((RemoteMessage message) async {
       if (kDebugMode) {
-        print("-----------onMessage: ${message.notification?.title}/${message.notification?.body}/${message.notification?.titleLocKey}");
-        print("---------onMessage type: ${message.data['type']}/${message.data}");
-        if(message.data['type'] == "block") {
-          Provider.of<AuthController>(Get.context!,listen: false).clearSharedData();
-          Provider.of<AddressController>(Get.context!, listen: false).getAddressList();
-          RouterHelper.getLoginRoute(action: RouteAction.pushNamedAndRemoveUntil);
+        debugPrint(
+          "-----------onMessage: ${message.notification?.title}/${message.notification?.body}/${message.notification?.titleLocKey}",
+        );
+        debugPrint(
+          "---------onMessage type: ${message.data['type']}/${message.data}",
+        );
+      }
+
+      final BuildContext? ctx = Get.context;
+      final String? msgType = message.data['type']?.toString();
+
+      // Security: always enforce blocked-account logout in Release AND Debug.
+      if (msgType == 'block' && ctx != null && ctx.mounted) {
+        await Provider.of<AuthController>(ctx, listen: false).clearSharedData();
+        if (ctx.mounted) {
+          Provider.of<AddressController>(ctx, listen: false).getAddressList();
+          RouterHelper.getLoginRoute(
+            action: RouteAction.pushNamedAndRemoveUntil,
+          );
         }
+        return;
       }
 
-      if(message.data['type'] == 'referral_code_used'){
-        await Provider.of<WalletController>(Get.context!, listen: false).getTransactionList(1);
+      if (msgType == 'referral_code_used' && ctx != null && ctx.mounted) {
+        await Provider.of<WalletController>(ctx, listen: false)
+            .getTransactionList(1);
       }
 
-      if(message.data['type'] == 'maintenance_mode') {
-        final SplashController splashProvider = Provider.of<SplashController>(Get.context!,listen: false);
-        await splashProvider.initConfig(Get.context!, null, null);
+      if (msgType == 'maintenance_mode' && ctx != null && ctx.mounted) {
+        final SplashController splashProvider =
+            Provider.of<SplashController>(ctx, listen: false);
+        await splashProvider.initConfig(ctx, null, null);
 
-        ConfigModel? config = Provider.of<SplashController>(Get.context!,listen: false).configModel;
+        final ConfigModel? config = splashProvider.configModel;
+        final bool isMaintenanceRoute = splashProvider.isMaintenanceModeScreen();
 
-        bool isMaintenanceRoute = Provider.of<SplashController>(Get.context!,listen: false).isMaintenanceModeScreen();
-
-        if(config?.maintenanceModeData?.maintenanceStatus == 1 && (config?.maintenanceModeData?.selectedMaintenanceSystem?.customerApp == 1)) {
+        if (config?.maintenanceModeData?.maintenanceStatus == 1 &&
+            (config?.maintenanceModeData?.selectedMaintenanceSystem
+                    ?.customerApp ==
+                1)) {
           RouterHelper.getMaintenanceRoute(action: RouteAction.pushReplacement);
-        }else if (config?.maintenanceModeData?.maintenanceStatus == 0 && isMaintenanceRoute) {
+        } else if (config?.maintenanceModeData?.maintenanceStatus == 0 &&
+            isMaintenanceRoute) {
           RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
         }
       }
 
-      if(message.data['type'] != 'maintenance_mode' || message.data['type'] != 'product_restock_update') {
-        NotificationHelper.showNotification(message, flutterLocalNotificationsPlugin, false);
+      if (msgType != 'maintenance_mode' &&
+          msgType != 'product_restock_update') {
+        NotificationHelper.showNotification(
+          message,
+          flutterLocalNotificationsPlugin,
+          false,
+        );
       }
 
-      if(message.data['type'] == 'product_restock_update' && !Provider.of<RestockController>(Get.context!, listen: false).isBottomSheetOpen){
-        NotificationBody notificationBody = convertNotification(message.data);
-        Provider.of<RestockController>(Get.context!, listen: false).setBottomSheetOpen(true);
-        final result = await showModalBottomSheet(context: Get.context!, isScrollControlled: true,
-          backgroundColor: Theme.of(Get.context!).primaryColor.withValues(alpha:0),
-          builder: (con) => RestockSheetWidget(notificationBody: notificationBody),
-        );
+      if (msgType == 'product_restock_update' && ctx != null && ctx.mounted) {
+        final RestockController restockController =
+            Provider.of<RestockController>(ctx, listen: false);
+        if (!restockController.isBottomSheetOpen) {
+          final NotificationBody notificationBody =
+              convertNotification(message.data);
+          restockController.setBottomSheetOpen(true);
+          final result = await showModalBottomSheet(
+            context: ctx,
+            isScrollControlled: true,
+            backgroundColor:
+                Theme.of(ctx).primaryColor.withValues(alpha: 0),
+            builder: (con) =>
+                RestockSheetWidget(notificationBody: notificationBody),
+          );
 
-        if (result == null) {
-          Provider.of<RestockController>(Get.context!, listen: false).setBottomSheetOpen(false);
-        } else {
+          if (result == null) {
+            restockController.setBottomSheetOpen(false);
+          }
         }
       }
     });
 
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) async {
       if (kDebugMode) {
-        print("onOpenApp: ${message.notification!.title}/${message.data}/${message.notification!.titleLocKey}");
+        debugPrint(
+          "onOpenApp: ${message.notification?.title}/${message.data}/${message.notification?.titleLocKey}",
+        );
       }
-      if(message.data['type'] == 'demo_reset') {
-        showDialog(context: Get.context!, builder: (context) => const Dialog(
-          backgroundColor: Colors.transparent,
-          child: DemoResetDialogWidget()));
-      }
-      try{
-        if(message.data.isNotEmpty) {
-          NotificationBody notificationBody = convertNotification(message.data);
-          if(notificationBody.type == 'order') {
-            RouterHelper.getOrderDetailsScreenRoute(
-              action: RouteAction.pushReplacement,
-              orderId: notificationBody.orderId!,
-              isNotification: true
-            );
 
-          } else if(notificationBody.type == 'wallet') {
-            RouterHelper.getWalletRoute(action: RouteAction.pushReplacement, isBackButtonExist: true);
-          } else if(notificationBody.type == 'notification') {
-            RouterHelper.getNotificationRoute(action: RouteAction.pushReplacement, fromNotification: true);
-          } else if(notificationBody.type == 'chatting') {
-            RouterHelper.getInboxScreenRoute(
-              action: RouteAction.pushReplacement,
-              isBackButtonExist: true,
-              fromNotification: true,
-              initIndex: notificationBody.messageKey == 'message_from_delivery_man' ? 0 : 1,
-            );
-          } else if(notificationBody.type == 'product_restock_update') {
-            RouterHelper.getProductDetailsRoute(action: RouteAction.pushReplacement, productId: int.parse(notificationBody.productId!), slug: notificationBody.slug, isNotification: true);
-          } else {
-            RouterHelper.getNotificationRoute(action: RouteAction.pushReplacement, fromNotification: true);
-          }
+      final BuildContext? ctx = Get.context;
+      final String? msgType = message.data['type']?.toString();
+
+      if (msgType == 'block' && ctx != null && ctx.mounted) {
+        await Provider.of<AuthController>(ctx, listen: false).clearSharedData();
+        RouterHelper.getLoginRoute(action: RouteAction.pushNamedAndRemoveUntil);
+        return;
+      }
+
+      try {
+        if (message.data.isNotEmpty) {
+          final NotificationBody notificationBody =
+              convertNotification(message.data);
+          navigateFromNotificationBody(notificationBody);
         }
-      }catch (_) {}
+      } catch (_) {}
 
-      if(message.data['type'] == 'maintenance_mode') {
-        final SplashController splashProvider = Provider.of<SplashController>(Get.context!,listen: false);
-        await splashProvider.initConfig(Get.context!, null, null);
+      if (msgType == 'maintenance_mode' && ctx != null && ctx.mounted) {
+        final SplashController splashProvider =
+            Provider.of<SplashController>(ctx, listen: false);
+        await splashProvider.initConfig(ctx, null, null);
 
-        ConfigModel? config = Provider.of<SplashController>(Get.context!,listen: false).configModel;
+        final ConfigModel? config = splashProvider.configModel;
+        final bool isMaintenanceRoute = splashProvider.isMaintenanceModeScreen();
 
-        bool isMaintenanceRoute = Provider.of<SplashController>(Get.context!,listen: false).isMaintenanceModeScreen();
-
-        if(config?.maintenanceModeData?.maintenanceStatus == 1 && (config?.maintenanceModeData?.selectedMaintenanceSystem?.customerApp == 1)) {
+        if (config?.maintenanceModeData?.maintenanceStatus == 1 &&
+            (config?.maintenanceModeData?.selectedMaintenanceSystem
+                    ?.customerApp ==
+                1)) {
           RouterHelper.getMaintenanceRoute(action: RouteAction.pushReplacement);
-        }else if (config?.maintenanceModeData?.maintenanceStatus == 0 && isMaintenanceRoute) {
+        } else if (config?.maintenanceModeData?.maintenanceStatus == 0 &&
+            isMaintenanceRoute) {
           RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
         }
       }
-
     });
   }
 
-  static Future<void> showNotification(RemoteMessage message, FlutterLocalNotificationsPlugin fln, bool data) async {
+  static Future<void> showNotification(
+    RemoteMessage message,
+    FlutterLocalNotificationsPlugin fln,
+    bool data,
+  ) async {
     String? title;
     String? body;
     String? orderID;
     String? image;
-    NotificationBody notificationBody = convertNotification(message.data);
-    if(data) {
-      title = message.data['title'];
-      body = message.data['body'];
-      orderID = message.data['order_id'];
-      image = (message.data['image'] != null && message.data['image'].isNotEmpty)
-          ? message.data['image'].startsWith('http') ? message.data['image']
-          : '${AppConstants.baseUrl}/storage/app/public/notification/${message.data['image']}' : null;
-    }else {
-      title = message.notification?.title ?? message.data['title'];
-      body = message.notification?.body ?? message.data['body'];
+    final NotificationBody notificationBody = convertNotification(message.data);
+    if (data) {
+      title = message.data['title']?.toString();
+      body = message.data['body']?.toString();
+      orderID = message.data['order_id']?.toString();
+      image = resolveNotificationImageUrl(message.data['image']?.toString());
+    } else {
+      title = message.notification?.title ?? message.data['title']?.toString();
+      body = message.notification?.body ?? message.data['body']?.toString();
       orderID = message.notification?.titleLocKey;
-      if(Platform.isAndroid) {
-        image = (message.notification?.android?.imageUrl != null && message.notification!.android!.imageUrl!.isNotEmpty)
-            ? message.notification!.android!.imageUrl!.startsWith('http') ? message.notification!.android!.imageUrl
-            : '${AppConstants.baseUrl}/storage/app/public/notification/${message.notification?.android?.imageUrl}' : null;
-      }else if(Platform.isIOS) {
-        image = (message.notification?.apple?.imageUrl != null && message.notification!.apple!.imageUrl!.isNotEmpty)
-            ? message.notification!.apple!.imageUrl!.startsWith('http') ? message.notification?.apple?.imageUrl
-            : '${AppConstants.baseUrl}/storage/app/public/notification/${message.notification!.apple!.imageUrl}' : null;
+      if (Platform.isAndroid) {
+        image = resolveNotificationImageUrl(
+          message.notification?.android?.imageUrl ??
+              message.data['image']?.toString(),
+        );
+      } else if (Platform.isIOS) {
+        image = resolveNotificationImageUrl(
+          message.notification?.apple?.imageUrl ??
+              message.data['image']?.toString(),
+        );
       }
     }
 
-    if(body == null || body.isEmpty) return;
+    if (body == null || body.isEmpty) return;
 
-    if(image != null && image.isNotEmpty) {
-      try{
-        await showBigPictureNotificationHiddenLargeIcon(title, body, orderID, notificationBody, image, fln);
-      }catch(e) {
-        await showBigTextNotification(title, body, orderID, notificationBody, fln);
+    if (image != null && image.isNotEmpty) {
+      try {
+        await showBigPictureNotificationHiddenLargeIcon(
+          title,
+          body,
+          orderID,
+          notificationBody,
+          image,
+          fln,
+        );
+      } catch (_) {
+        await showBigTextNotification(
+          title,
+          body,
+          orderID,
+          notificationBody,
+          fln,
+        );
       }
-    }else {
+    } else {
       await showBigTextNotification(title, body, orderID, notificationBody, fln);
     }
   }
 
-  static Future<void> showTextNotification(String title, String body, String orderID, NotificationBody? notificationBody, FlutterLocalNotificationsPlugin fln) async {
-    const AndroidNotificationDetails androidPlatformChannelSpecifics = AndroidNotificationDetails(
-      '6valley', '6valley', playSound: true,
-      importance: Importance.max, priority: Priority.max, sound: RawResourceAndroidNotificationSound('notification'),
+  static Future<void> showTextNotification(
+    String title,
+    String body,
+    String orderID,
+    NotificationBody? notificationBody,
+    FlutterLocalNotificationsPlugin fln,
+  ) async {
+    const AndroidNotificationDetails androidPlatformChannelSpecifics =
+        AndroidNotificationDetails(
+      _channelId,
+      _channelName,
+      playSound: true,
+      importance: Importance.max,
+      priority: Priority.max,
+      sound: RawResourceAndroidNotificationSound('notification'),
     );
-    const NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics, iOS: _iosDetails);
-    await fln.show(0, title, body, platformChannelSpecifics, payload: notificationBody != null ? jsonEncode(notificationBody.toJson()) : null);
+    const NotificationDetails platformChannelSpecifics = NotificationDetails(
+      android: androidPlatformChannelSpecifics,
+      iOS: _iosDetails,
+    );
+    await fln.show(
+      0,
+      title,
+      body,
+      platformChannelSpecifics,
+      payload: notificationBody != null
+          ? jsonEncode(notificationBody.toJson())
+          : null,
+    );
   }
 
-  static Future<void> showBigTextNotification(String? title, String body, String? orderID, NotificationBody? notificationBody, FlutterLocalNotificationsPlugin fln) async {
-    BigTextStyleInformation bigTextStyleInformation = BigTextStyleInformation(
-      body, htmlFormatBigText: true,
-      contentTitle: title, htmlFormatContentTitle: true,
+  static Future<void> showBigTextNotification(
+    String? title,
+    String body,
+    String? orderID,
+    NotificationBody? notificationBody,
+    FlutterLocalNotificationsPlugin fln,
+  ) async {
+    final BigTextStyleInformation bigTextStyleInformation =
+        BigTextStyleInformation(
+      body,
+      htmlFormatBigText: true,
+      contentTitle: title,
+      htmlFormatContentTitle: true,
     );
-    AndroidNotificationDetails androidPlatformChannelSpecifics = AndroidNotificationDetails(
-      '6valley', '6valley', importance: Importance.max,
-      styleInformation: bigTextStyleInformation, priority: Priority.max, playSound: true,
+    final AndroidNotificationDetails androidPlatformChannelSpecifics =
+        AndroidNotificationDetails(
+      _channelId,
+      _channelName,
+      importance: Importance.max,
+      styleInformation: bigTextStyleInformation,
+      priority: Priority.max,
+      playSound: true,
       sound: const RawResourceAndroidNotificationSound('notification'),
     );
-    NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics, iOS: _iosDetails);
-    await fln.show(0, title, body, platformChannelSpecifics, payload: notificationBody != null ? jsonEncode(notificationBody.toJson()) : null);
+    final NotificationDetails platformChannelSpecifics = NotificationDetails(
+      android: androidPlatformChannelSpecifics,
+      iOS: _iosDetails,
+    );
+    await fln.show(
+      0,
+      title,
+      body,
+      platformChannelSpecifics,
+      payload: notificationBody != null
+          ? jsonEncode(notificationBody.toJson())
+          : null,
+    );
   }
 
-  static Future<void> showBigPictureNotificationHiddenLargeIcon(String? title, String? body, String? orderID, NotificationBody? notificationBody, String image, FlutterLocalNotificationsPlugin fln) async {
-    final String largeIconPath = await _downloadAndSaveFile(image, 'largeIcon');
-    final String bigPicturePath = await _downloadAndSaveFile(image, 'bigPicture');
-    final BigPictureStyleInformation bigPictureStyleInformation = BigPictureStyleInformation(
-      FilePathAndroidBitmap(bigPicturePath), hideExpandedLargeIcon: true,
-      contentTitle: title, htmlFormatContentTitle: true,
-      summaryText: body, htmlFormatSummaryText: true,
+  static Future<void> showBigPictureNotificationHiddenLargeIcon(
+    String? title,
+    String? body,
+    String? orderID,
+    NotificationBody? notificationBody,
+    String image,
+    FlutterLocalNotificationsPlugin fln,
+  ) async {
+    final String imagePath =
+        await _downloadAndSaveFile(image, 'notification_banner');
+    final BigPictureStyleInformation bigPictureStyleInformation =
+        BigPictureStyleInformation(
+      FilePathAndroidBitmap(imagePath),
+      hideExpandedLargeIcon: true,
+      contentTitle: title,
+      htmlFormatContentTitle: true,
+      summaryText: body,
+      htmlFormatSummaryText: true,
     );
-    final AndroidNotificationDetails androidPlatformChannelSpecifics = AndroidNotificationDetails(
-      '6valley', '6valley',
-      largeIcon: FilePathAndroidBitmap(largeIconPath), priority: Priority.max, playSound: true,
-      styleInformation: bigPictureStyleInformation, importance: Importance.max,
+    final AndroidNotificationDetails androidPlatformChannelSpecifics =
+        AndroidNotificationDetails(
+      _channelId,
+      _channelName,
+      largeIcon: FilePathAndroidBitmap(imagePath),
+      priority: Priority.max,
+      playSound: true,
+      styleInformation: bigPictureStyleInformation,
+      importance: Importance.max,
       sound: const RawResourceAndroidNotificationSound('notification'),
     );
-    final NotificationDetails platformChannelSpecifics = NotificationDetails(android: androidPlatformChannelSpecifics, iOS: _iosDetails);
-    await fln.show(0, title, body, platformChannelSpecifics, payload: notificationBody != null ? jsonEncode(notificationBody.toJson()) : null);
+    final NotificationDetails platformChannelSpecifics = NotificationDetails(
+      android: androidPlatformChannelSpecifics,
+      iOS: _iosDetails,
+    );
+    await fln.show(
+      0,
+      title,
+      body,
+      platformChannelSpecifics,
+      payload: notificationBody != null
+          ? jsonEncode(notificationBody.toJson())
+          : null,
+    );
   }
 
-  static Future<String> _downloadAndSaveFile(String url, String fileName) async {
-    final Directory directory = await getApplicationDocumentsDirectory();
+  static Future<String> _downloadAndSaveFile(
+    String url,
+    String fileName,
+  ) async {
+    final Directory directory = await getTemporaryDirectory();
     final String filePath = '${directory.path}/$fileName';
-    final http.Response response = await http.get(Uri.parse(url));
+    final http.Response response = await http
+        .get(Uri.parse(url))
+        .timeout(const Duration(seconds: 10));
     final File file = File(filePath);
     await file.writeAsBytes(response.bodyBytes);
     return filePath;
   }
 
-  static NotificationBody convertNotification(Map<String, dynamic> data){
-    if(data['type'] == 'notification') {
+  static NotificationBody convertNotification(Map<String, dynamic> data) {
+    final String? type = data['type']?.toString();
+    if (type == 'notification') {
       return NotificationBody(type: 'notification');
-    }else if(data['type'] == 'order') {
-      return NotificationBody(type: 'order', orderId: int.parse(data['order_id']));
-    }else if(data['type'] == 'wallet') {
+    } else if (type == 'order') {
+      return NotificationBody(
+        type: 'order',
+        orderId: int.tryParse(data['order_id']?.toString() ?? ''),
+      );
+    } else if (type == 'prescription') {
+      return NotificationBody(
+        type: 'prescription',
+        title: data['title']?.toString(),
+      );
+    } else if (type == 'wallet') {
       return NotificationBody(type: 'wallet');
-    }else if(data['type'] == 'block') {
+    } else if (type == 'block') {
       return NotificationBody(type: 'block');
-    }else if(data['type'] == 'product_restock_update') {
-      return NotificationBody(type: 'product_restock_update', title: data['title'], image: data['image'], productId: data['product_id'].toString(), slug: data['slug'], status: data['status']);
-    } else if(data['type'] == 'referral_code_used') {
-      return NotificationBody(type: 'referral_code_used', title: data['title'], messageKey: data['body'], image: data['image'], productId: data['product_id'].toString(), slug: data['slug'], status: data['status']);
+    } else if (type == 'product_restock_update') {
+      return NotificationBody(
+        type: 'product_restock_update',
+        title: data['title']?.toString(),
+        image: data['image']?.toString(),
+        productId: data['product_id']?.toString(),
+        slug: data['slug']?.toString(),
+        status: data['status']?.toString(),
+      );
+    } else if (type == 'referral_code_used') {
+      return NotificationBody(
+        type: 'referral_code_used',
+        title: data['title']?.toString(),
+        messageKey: data['body']?.toString(),
+        image: data['image']?.toString(),
+        productId: data['product_id']?.toString(),
+        slug: data['slug']?.toString(),
+        status: data['status']?.toString(),
+      );
     } else {
-      return NotificationBody(type: 'chatting', messageKey: data['message_key']);
+      return NotificationBody(
+        type: 'chatting',
+        messageKey: data['message_key']?.toString(),
+      );
     }
   }
-
 }
 
 @pragma('vm:entry-point')
 Future<dynamic> myBackgroundMessageHandler(RemoteMessage message) async {
   if (kDebugMode) {
-    print("onBackground: ${message.notification!.title}/${message.notification!.body}/${message.notification!.titleLocKey}");
+    debugPrint(
+      "onBackground: ${message.notification?.title}/${message.notification?.body}/${message.notification?.titleLocKey}",
+    );
   }
-  // var androidInitialize = new AndroidInitializationSettings('notification_icon');
-  // var iOSInitialize = new IOSInitializationSettings();
-  // var initializationsSettings = new InitializationSettings(android: androidInitialize, iOS: iOSInitialize);
-  // FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
-  // flutterLocalNotificationsPlugin.initialize(initializationsSettings);
-  // NotificationHelper.showNotification(message, flutterLocalNotificationsPlugin, true);
 }

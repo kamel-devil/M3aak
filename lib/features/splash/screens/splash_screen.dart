@@ -12,6 +12,7 @@ import 'package:kk_thotix_m3aak/helper/network_info.dart';
 import 'package:kk_thotix_m3aak/helper/route_healper.dart';
 import 'package:kk_thotix_m3aak/main.dart';
 import 'package:kk_thotix_m3aak/push_notification/models/notification_body.dart';
+import 'package:kk_thotix_m3aak/push_notification/notification_helper.dart';
 import 'package:kk_thotix_m3aak/theme/controllers/theme_controller.dart';
 import 'package:kk_thotix_m3aak/utill/app_constants.dart';
 import 'package:kk_thotix_m3aak/utill/custom_themes.dart';
@@ -58,8 +59,11 @@ class SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _initializeAsync() async {
-    await Future.delayed(const Duration(milliseconds: 500));
-    _route();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _route();
+      }
+    });
   }
 
   @override
@@ -107,47 +111,8 @@ class SplashScreenState extends State<SplashScreen> {
           Provider.of<AuthController>(Get.context!, listen: false)
               .updateToken(Get.context!);
           if (widget.body != null) {
-            if (widget.body!.type == 'order') {
-              RouterHelper.getOrderDetailsScreenRoute(
-                action: RouteAction.pushReplacement,
-                orderId: widget.body!.orderId!,
-              );
-            } else if (widget.body!.type == 'notification') {
-              RouterHelper.getNotificationRoute(
-                  action: RouteAction.pushReplacement);
-            } else if (widget.body!.type == 'wallet') {
-              RouterHelper.getWalletRoute(
-                  action: RouteAction.pushReplacement, isBackButtonExist: true);
-            } else if (widget.body!.type == 'chatting') {
-              RouterHelper.getInboxScreenRoute(
-                action: RouteAction.pushReplacement,
-                isBackButtonExist: true,
-                fromNotification: true,
-                initIndex:
-                    widget.body!.messageKey == 'message_from_delivery_man'
-                        ? 0
-                        : 1,
-              );
-            } else if (widget.body!.type == 'product_restock_update') {
-              RouterHelper.getProductDetailsRoute(
-                  action: RouteAction.pushReplacement,
-                  productId: int.parse(widget.body!.productId!),
-                  slug: widget.body!.slug,
-                  isNotification: true);
-            } else {
-              RouterHelper.getNotificationRoute(
-                  action: RouteAction.pushReplacement, fromNotification: true);
-            }
+            NotificationHelper.navigateFromNotificationBody(widget.body!);
           } else {
-            // Navigator.of(Get.context!).pushReplacement(
-            //   PageRouteBuilder(
-            //     pageBuilder: (context, animation, secondaryAnimation) => const DashBoardScreen(),
-            //     transitionDuration: Duration.zero, // Removes transition duration
-            //     reverseTransitionDuration: Duration.zero, // Removes reverse transition
-            //     transitionsBuilder: (context, animation, secondaryAnimation, child) => child,
-            //   ),
-            // );
-
             RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
           }
         } else if (Provider.of<SplashController>(Get.context!, listen: false)
@@ -228,36 +193,7 @@ class SplashScreenState extends State<SplashScreen> {
         Provider.of<AuthController>(Get.context!, listen: false)
             .updateToken(Get.context!);
         if (widget.body != null) {
-          if (widget.body!.type == 'order') {
-            RouterHelper.getOrderDetailsScreenRoute(
-              action: RouteAction.pushReplacement,
-              orderId: widget.body!.orderId!,
-            );
-          } else if (widget.body!.type == 'notification') {
-            RouterHelper.getNotificationRoute(
-                action: RouteAction.pushReplacement);
-          } else if (widget.body!.type == 'wallet') {
-            RouterHelper.getWalletRoute(
-                action: RouteAction.pushReplacement, isBackButtonExist: true);
-          } else if (widget.body!.type == 'chatting') {
-            RouterHelper.getInboxScreenRoute(
-              action: RouteAction.push,
-              isBackButtonExist: true,
-              fromNotification: true,
-              initIndex: widget.body!.messageKey == 'message_from_delivery_man'
-                  ? 0
-                  : 1,
-            );
-          } else if (widget.body!.type == 'product_restock_update') {
-            RouterHelper.getProductDetailsRoute(
-                action: RouteAction.push,
-                productId: int.parse(widget.body!.productId!),
-                slug: widget.body!.slug,
-                isNotification: true);
-          } else {
-            RouterHelper.getNotificationRoute(
-                action: RouteAction.pushReplacement, fromNotification: true);
-          }
+          NotificationHelper.navigateFromNotificationBody(widget.body!);
         } else {
           RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
         }

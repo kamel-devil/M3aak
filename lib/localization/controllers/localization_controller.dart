@@ -15,10 +15,12 @@ class LocalizationController extends ChangeNotifier {
     _loadCurrentLanguage();
   }
 
-  Locale _locale = Locale(AppConstants.languages[0].languageCode!,
-      AppConstants.languages[0].countryCode);
-  bool _isLtr = true;
-  int? _languageIndex;
+  Locale _locale = Locale(
+    AppConstants.languages[0].languageCode!,
+    AppConstants.languages[0].countryCode,
+  );
+  bool _isLtr = AppConstants.languages[0].languageCode != 'ar';
+  int? _languageIndex = 0;
 
   Locale get locale => _locale;
   bool get isLtr => _isLtr;
@@ -27,9 +29,17 @@ class LocalizationController extends ChangeNotifier {
   void setLanguage(Locale locale) {
     _locale = locale;
     _isLtr = _locale.languageCode != 'ar';
-    dioClient!.updateHeader(null, locale.countryCode);
-    Provider.of<AuthController>(Get.context!, listen: false).setCurrentLanguage(
-        locale.countryCode == 'US' ? 'en' : _locale.countryCode!.toLowerCase());
+    dioClient?.updateHeader(null, locale.countryCode);
+    final BuildContext? ctx = Get.context;
+    if (ctx != null) {
+      try {
+        Provider.of<AuthController>(ctx, listen: false).setCurrentLanguage(
+          locale.countryCode == 'US'
+              ? 'en'
+              : (_locale.countryCode ?? 'SA').toLowerCase(),
+        );
+      } catch (_) {}
+    }
     for (int index = 0; index < AppConstants.languages.length; index++) {
       if (AppConstants.languages[index].languageCode == locale.languageCode) {
         _languageIndex = index;
@@ -41,25 +51,33 @@ class LocalizationController extends ChangeNotifier {
   }
 
   Future<void> _loadCurrentLanguage() async {
-    _locale = Locale(
+    final String savedLang =
         sharedPreferences!.getString(AppConstants.languageCode) ??
-            AppConstants.languages[0].languageCode!,
+            AppConstants.languages[0].languageCode!;
+    final String savedCountry =
         sharedPreferences!.getString(AppConstants.countryCode) ??
-            AppConstants.languages[0].countryCode);
-    _isLtr = _locale.languageCode != 'ar';
-    for (int index = 0; index < AppConstants.languages.length; index++) {
-      if (AppConstants.languages[index].languageCode == locale.languageCode) {
-        _languageIndex = index;
-        break;
-      }
+            AppConstants.languages[0].countryCode!;
+    final int matchedIndex = AppConstants.languages
+        .indexWhere((l) => l.languageCode == savedLang);
+    if (matchedIndex >= 0) {
+      _locale = Locale(savedLang, savedCountry);
+      _languageIndex = matchedIndex;
+    } else {
+      _locale = Locale(
+        AppConstants.languages[0].languageCode!,
+        AppConstants.languages[0].countryCode,
+      );
+      _languageIndex = 0;
     }
+    _isLtr = _locale.languageCode != 'ar';
     notifyListeners();
   }
 
   Future<void> _saveLanguage(Locale locale) async {
     sharedPreferences!
         .setString(AppConstants.languageCode, locale.languageCode);
-    sharedPreferences!.setString(AppConstants.countryCode, locale.countryCode!);
+    sharedPreferences!
+        .setString(AppConstants.countryCode, locale.countryCode ?? 'SA');
     sharedPreferences!.setBool(AppConstants.langKey, true);
   }
 
@@ -68,6 +86,10 @@ class LocalizationController extends ChangeNotifier {
   }
 
   String? getCurrentLanguage() {
-    return sharedPreferences!.getString(AppConstants.countryCode) ?? "US";
+    final String code =
+        sharedPreferences!.getString(AppConstants.countryCode) ??
+            AppConstants.languages[0].countryCode ??
+            'SA';
+    return code == 'US' ? 'en' : code.toLowerCase();
   }
 }

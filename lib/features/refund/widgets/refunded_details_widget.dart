@@ -11,7 +11,6 @@ import 'package:kk_thotix_m3aak/helper/date_converter.dart';
 import 'package:kk_thotix_m3aak/helper/price_converter.dart';
 import 'package:kk_thotix_m3aak/localization/app_localization.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
-import 'package:kk_thotix_m3aak/utill/app_constants.dart';
 import 'package:kk_thotix_m3aak/utill/custom_themes.dart';
 import 'package:kk_thotix_m3aak/utill/dimensions.dart';
 import 'package:kk_thotix_m3aak/utill/images.dart';
@@ -195,17 +194,24 @@ class RefundDetailsWidgetState extends State<RefundDetailsWidget> {
                                     shrinkWrap: true,
                                     itemCount:  refund.refundResultModel!.refundRequest![0].images!.length,
                                     itemBuilder: (BuildContext context, index){
-                                      return  refund.refundResultModel!.refundRequest![0].images!.isNotEmpty?
+                                      final refundReqItem = refund.refundResultModel!.refundRequest![0];
+                                      final String fullImageUrl = (refundReqItem.imagesFullUrl != null && index < refundReqItem.imagesFullUrl!.length)
+                                          ? (refundReqItem.imagesFullUrl![index].path ?? '')
+                                          : '';
+                                      return refundReqItem.images!.isNotEmpty ?
                                       Padding(padding: const EdgeInsets.only(left: Dimensions.paddingSizeDefault,),
                                         child: Stack(children: [
-                                          InkWell(onTap: () => showDialog(context: context, builder: (ctx) =>
-                                              ImageDialog(imageUrl:'${AppConstants.baseUrl}/storage/app/public/refund/'
-                                                  '${refund.refundResultModel!.refundRequest![0].images![index]}'), ),
+                                          InkWell(onTap: () {
+                                            if (fullImageUrl.isNotEmpty) {
+                                              showDialog(context: context, builder: (ctx) =>
+                                                  ImageDialog(imageUrl: fullImageUrl));
+                                            }
+                                          },
                                             child: Container(width: 85, height: 85,
                                               decoration: const BoxDecoration(
                                                   color: Colors.white, borderRadius: BorderRadius.all(Radius.circular(20))),
                                               child: ClipRRect(borderRadius: const BorderRadius.all(Radius.circular(Dimensions.paddingSizeExtraSmall)),
-                                                child: CustomImageWidget(placeholder: Images.placeholder, image: '${refund.refundResultModel!.refundRequest![0].imagesFullUrl![index].path}',
+                                                child: CustomImageWidget(placeholder: Images.placeholder, image: fullImageUrl,
                                                     width: 85, height: 85, fit: BoxFit.cover),) ,
                                             ),
                                           ),

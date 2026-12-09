@@ -279,7 +279,6 @@ class PremiumFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String? version = Provider.of<SplashController>(context, listen: false).configModel?.softwareVersion;
     final Color hint = Theme.of(context).hintColor;
 
     return Padding(

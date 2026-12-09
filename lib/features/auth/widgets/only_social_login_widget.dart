@@ -36,6 +36,11 @@ class _OnlySocialLoginWidgetState extends State<OnlySocialLoginWidget> {
     if (isRoute) {
       if(token != null){
         RouterHelper.getDashboardRoute(action: RouteAction.pushNamedAndRemoveUntil);
+      } else if (profileModel != null) {
+        showModalBottomSheet(context: context, isScrollControlled: true,
+            backgroundColor: Theme.of(context).primaryColor.withValues(alpha:0),
+            builder: (con) => ExistingAccountBottomSheet(profileModel: profileModel, socialLoginMedium: loginMedium!, con: con, tempToken: temporaryToken)
+        );
       } else if(temporaryToken != null && temporaryToken.isNotEmpty) {
         RouterHelper.getOtpRegistrationRoute(
           tempToken: temporaryToken,
@@ -43,12 +48,7 @@ class _OnlySocialLoginWidgetState extends State<OnlySocialLoginWidget> {
           userName: Provider.of<GoogleSignInController>(Get.context!,listen: false).googleAccount?.displayName ?? '',
           action: RouteAction.pushNamedAndRemoveUntil,
         );
-      } else if (profileModel != null) {
-        showModalBottomSheet(context: context, isScrollControlled: true,
-            backgroundColor: Theme.of(context).primaryColor.withValues(alpha:0),
-            builder: (con) => ExistingAccountBottomSheet(profileModel: profileModel, socialLoginMedium: loginMedium!, con: con,)
-        );
-      }else {
+      } else {
         showCustomSnackBar(errorMessage, context);
       }
     } else {

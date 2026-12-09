@@ -21,6 +21,7 @@ class CartController extends ChangeNotifier {
   bool isSelectAll = true;
   bool _cartLoading = false;
   bool get cartLoading => _cartLoading;
+  Future<ApiResponseModel>? _inFlightCartFetch;
   CartModel? cart;
   String? _updateQuantityErrorText;
   String? get addOrderStatusErrorText => _updateQuantityErrorText;
@@ -38,18 +39,61 @@ class CartController extends ChangeNotifier {
     _getData = false;
   }
 
+  ({CartModel? item, int index, int qty}) cartStateForProduct(int? productId) {
+    if (productId == null) {
+      return (item: null, index: -1, qty: 0);
+    }
+    CartModel? matchedItem;
+    int matchedIndex = -1;
+    int qty = 0;
+    final String targetStr = productId.toString();
+    for (int i = 0; i < _cartList.length; i++) {
+      final CartModel item = _cartList[i];
+      final int? itemPId = item.productId ?? item.id;
+      if (itemPId == productId || itemPId?.toString() == targetStr) {
+        matchedItem = item;
+        matchedIndex = i;
+        qty += item.quantity ?? 1;
+      }
+    }
+    return (item: matchedItem, index: matchedIndex, qty: qty);
+  }
+
   Future<ApiResponseModel> getCartData(BuildContext context,
       {bool reload = true, String? couponCode}) async {
+    if (_inFlightCartFetch != null && couponCode == null) {
+      return _inFlightCartFetch!;
+    }
+    final Future<ApiResponseModel> future =
+        _performGetCartData(reload: reload, couponCode: couponCode);
+    if (couponCode == null) {
+      _inFlightCartFetch = future;
+    }
+    try {
+      return await future;
+    } finally {
+      if (identical(_inFlightCartFetch, future)) {
+        _inFlightCartFetch = null;
+      }
+    }
+  }
+
+  Future<ApiResponseModel> _performGetCartData(
+      {required bool reload, String? couponCode}) async {
     if (reload) {
       _cartLoading = true;
     }
-    ApiResponseModel apiResponse =
+    final ApiResponseModel apiResponse =
         await cartServiceInterface!.getCartList(couponCode: couponCode);
     if (apiResponse.response != null &&
         apiResponse.response!.statusCode == 200) {
       _cartList = [];
-      apiResponse.response!.data
-          .forEach((cart) => _cartList.add(CartModel.fromJson(cart)));
+      final dynamic data = apiResponse.response!.data;
+      if (data is List) {
+        for (final dynamic item in data) {
+          _cartList.add(CartModel.fromJson(item));
+        }
+      }
       _cartLoading = false;
     } else {
       _cartLoading = false;

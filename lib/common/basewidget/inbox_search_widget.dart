@@ -83,6 +83,13 @@ class InboxSearchWidgetState extends State<InboxSearchWidget>
     );
   }
 
+  @override
+  void dispose() {
+    _con.dispose();
+    focusNode.dispose();
+    super.dispose();
+  }
+
   void unfocusKeyboard() {
     final FocusScopeNode currentScope = FocusScope.of(context);
     if (!currentScope.hasPrimaryFocus && currentScope.hasFocus) {

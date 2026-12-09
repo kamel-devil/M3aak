@@ -61,12 +61,11 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
   final FocusNode _emailNode = FocusNode();
   final FocusNode _numberNode = FocusNode();
   final FocusNode _cityNode = FocusNode();
-  final FocusNode _zipNode = FocusNode();
   GoogleMapController? _controller;
   CameraPosition? _cameraPosition;
   bool _updateAddress = true;
   Address? _address;
-  String zip = '', country = 'IN';
+  String zip = '', country = 'EG';
   late LatLng _defaut;
 
   final GlobalKey<FormState> _addressFormKey = GlobalKey();
@@ -79,8 +78,14 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
         Provider.of<SplashController>(context, listen: false)
             .configModel
             ?.defaultLocation;
-    _defaut = LatLng(double.parse(dLocation?.lat ?? '0'),
-        double.parse(dLocation?.lng ?? '0'));
+    final double defaultLat = double.tryParse(dLocation?.lat ?? '') ?? 0;
+    final double defaultLng = double.tryParse(dLocation?.lng ?? '') ?? 0;
+    _defaut = LocationController.isValidCoordinate(defaultLat, defaultLng)
+        ? LatLng(defaultLat, defaultLng)
+        : const LatLng(
+            LocationController.defaultEgyptLatitude,
+            LocationController.defaultEgyptLongitude,
+          );
 
     if (widget.isBilling!) {
       _address = Address.billing;
@@ -88,19 +93,16 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
       _address = Address.shipping;
     }
 
+    final String cfgCountryCode =
+        Provider.of<SplashController>(context, listen: false)
+                .configModel
+                ?.countryCode ??
+            'EG';
     Provider.of<AuthController>(context, listen: false).setCountryCode(
-        CountryCode.fromCountryCode(
-                Provider.of<SplashController>(context, listen: false)
-                    .configModel!
-                    .countryCode!)
-            .dialCode!,
+        CountryCode.fromCountryCode(cfgCountryCode).dialCode ?? '+20',
         notify: false);
-    _countryCodeController.text = CountryCode.fromCountryCode(
-                Provider.of<SplashController>(context, listen: false)
-                    .configModel!
-                    .countryCode!)
-            .name ??
-        'Bangladesh';
+    _countryCodeController.text =
+        CountryCode.fromCountryCode(cfgCountryCode).name ?? 'Egypt';
     Provider.of<AddressController>(context, listen: false).getAddressType();
     Provider.of<AddressController>(context, listen: false)
         .getRestrictedDeliveryCountryList();
@@ -179,6 +181,23 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
         _contactPersonNumberController.text = phoneNumberOnly;
       }
     }
+  }
+
+  @override
+  void dispose() {
+    _contactPersonNameController.dispose();
+    _contactPersonEmailController.dispose();
+    _contactPersonNumberController.dispose();
+    _cityController.dispose();
+    _zipCodeController.dispose();
+    _countryCodeController.dispose();
+    _addressNode.dispose();
+    _nameNode.dispose();
+    _emailNode.dispose();
+    _numberNode.dispose();
+    _cityNode.dispose();
+    _controller?.dispose();
+    super.dispose();
   }
 
   @override

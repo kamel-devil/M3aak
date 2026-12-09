@@ -1,8 +1,5 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/common/glass/glass_widgets.dart';
-import 'package:kk_thotix_m3aak/main.dart';
 import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:kk_thotix_m3aak/utill/custom_themes.dart';
 import 'package:kk_thotix_m3aak/utill/dimensions.dart';
@@ -29,7 +26,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.fontSize,
     this.showResetIcon = false,
     this.reset,
-    this.showLogo = false
+    this.showLogo = false,
   });
 
   @override
@@ -46,30 +43,36 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       scrolledUnderElevation: 0,
       iconTheme: IconThemeData(color: ink),
       automaticallyImplyLeading: false,
-      flexibleSpace: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: dark
-                    ? [AppPalette.darkBgTop.withValues(alpha: .85), AppPalette.darkBgTop.withValues(alpha: .6)]
-                    : [AppPalette.lightBgTop.withValues(alpha: .92), AppPalette.lightBgMid.withValues(alpha: .78)],
-              ),
-              border: Border(
-                  bottom: BorderSide(color: AppPalette.glassBorder(context))),
-            ),
+      flexibleSpace: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: dark
+                ? [
+                    AppPalette.darkBgTop.withValues(alpha: .96),
+                    AppPalette.darkBgTop.withValues(alpha: .92),
+                  ]
+                : [
+                    AppPalette.lightBgTop.withValues(alpha: .97),
+                    AppPalette.lightBgMid.withValues(alpha: .93),
+                  ],
+          ),
+          border: Border(
+            bottom: BorderSide(color: AppPalette.glassBorder(context)),
           ),
         ),
       ),
-      title: Text(title ?? '',
-          style: textBold.copyWith(
-              fontSize: fontSize ?? Dimensions.fontSizeExtraLarge, color: ink),
-          maxLines: 1,
-          textAlign: TextAlign.start,
-          overflow: TextOverflow.ellipsis),
+      title: Text(
+        title ?? '',
+        style: textBold.copyWith(
+          fontSize: fontSize ?? Dimensions.fontSizeExtraLarge,
+          color: ink,
+        ),
+        maxLines: 1,
+        textAlign: TextAlign.start,
+        overflow: TextOverflow.ellipsis,
+      ),
       centerTitle: centerTitle,
       excludeHeaderSemantics: true,
       titleSpacing: 0,
@@ -89,9 +92,14 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
                     radius: 15,
                     blur: false,
                     showShadow: true,
-                    color: dark ? AppPalette.darkGlass : Colors.white.withValues(alpha: .92),
-                    child: Icon(Icons.arrow_back_ios_new_rounded,
-                        size: 17, color: ink),
+                    color: dark
+                        ? AppPalette.darkGlass
+                        : Colors.white.withValues(alpha: .92),
+                    child: Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 17,
+                      color: ink,
+                    ),
                   ),
                 ),
               ),
@@ -99,13 +107,16 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
           : showLogo
               ? Padding(
                   padding: const EdgeInsets.only(
-                      left: Dimensions.paddingSizeDefault),
-                  child:
-                      SizedBox(child: Image.asset(Images.logoWithNameImage)))
+                    left: Dimensions.paddingSizeDefault,
+                  ),
+                  child: SizedBox(
+                    child: Image.asset(Images.logoWithNameImage),
+                  ),
+                )
               : const SizedBox(),
     );
   }
 
   @override
-  Size get preferredSize => Size(MediaQuery.of(Get.context!).size.width, 72);
+  Size get preferredSize => const Size.fromHeight(72);
 }

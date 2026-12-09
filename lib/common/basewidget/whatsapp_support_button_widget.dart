@@ -11,6 +11,7 @@ class WhatsAppSupportButton extends StatefulWidget {
   final double? width;
   final EdgeInsets? padding;
   final VoidCallback? onTap;
+
   /// Square icon-only variant, used beside primary actions.
   final bool compact;
 
@@ -25,6 +26,32 @@ class WhatsAppSupportButton extends StatefulWidget {
     this.onTap,
   });
 
+  /// Normalizes Egyptian (and international) phone numbers into digits-only
+  /// format expected by `https://wa.me/<digits>` (no leading `+` or `00`).
+  static String formatPhoneForWhatsApp(String phoneNumber) {
+    String digits = phoneNumber.replaceAll(RegExp(r'[^\d]'), '');
+    if (digits.isEmpty) return '';
+    if (digits.startsWith('00')) {
+      digits = digits.substring(2);
+    }
+    if (digits.startsWith('20')) {
+      return digits;
+    }
+    // Egyptian mobile numbers: 010/011/012/015xxxxxxxx -> 201xxxxxxxxx
+    if (digits.startsWith('01') && digits.length == 11) {
+      return '20${digits.substring(1)}';
+    }
+    // 10-digit Egyptian mobile missing leading 0: 10/11/12/15xxxxxxxx
+    if (digits.startsWith('1') && digits.length == 10) {
+      return '20$digits';
+    }
+    // Egyptian local with leading 0 (landline/short): 0xxxxxxxx -> 20xxxxxxxx
+    if (digits.startsWith('0')) {
+      return '20${digits.substring(1)}';
+    }
+    return digits;
+  }
+
   @override
   State<WhatsAppSupportButton> createState() => _WhatsAppSupportButtonState();
 }
@@ -33,58 +60,58 @@ class _WhatsAppSupportButtonState extends State<WhatsAppSupportButton> {
   bool _isHovered = false;
 
   Future<void> _launchWhatsApp(String phoneNumber, String message) async {
-    // Remove any non-digit characters except +
-    String cleanPhone = phoneNumber.replaceAll(RegExp(r'[^\d+]'), '');
-    
-    // Ensure phone number starts with +
-    if (!cleanPhone.startsWith('+')) {
-      if (!cleanPhone.startsWith('966') && !cleanPhone.startsWith('20')) {
-        // If it doesn't have country code, assume Saudi Arabia (+966)
-        if (cleanPhone.startsWith('05')) {
-          cleanPhone = '+966${cleanPhone.substring(1)}';
-        } else {
-          cleanPhone = '+966$cleanPhone';
-        }
-      } else {
-        cleanPhone = '+$cleanPhone';
-      }
-    }
+    final String waDigits =
+        WhatsAppSupportButton.formatPhoneForWhatsApp(phoneNumber);
+    if (waDigits.isEmpty) return;
 
-    final whatsappUrl = "https://wa.me/$cleanPhone?text=${Uri.encodeComponent(message)}";
-    
+    final Uri whatsappUri = Uri.parse(
+      'https://wa.me/$waDigits?text=${Uri.encodeComponent(message)}',
+    );
+
     try {
-      if (await canLaunchUrl(Uri.parse(whatsappUrl))) {
+      if (await canLaunchUrl(whatsappUri)) {
         await launchUrl(
-          Uri.parse(whatsappUrl),
+          whatsappUri,
           mode: LaunchMode.externalApplication,
         );
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(getTranslated('failed_to_open_whatsapp', context) ?? 'Failed to open WhatsApp')),
+            SnackBar(
+              content: Text(
+                getTranslated('failed_to_open_whatsapp', context) ??
+                    'Failed to open WhatsApp',
+              ),
+            ),
           );
         }
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(getTranslated('failed_to_open_whatsapp', context) ?? 'Failed to open WhatsApp')),
+          SnackBar(
+            content: Text(
+              getTranslated('failed_to_open_whatsapp', context) ??
+                  'Failed to open WhatsApp',
+            ),
+          ),
         );
       }
     }
   }
 
   String _buildMessage() {
-    String message = getTranslated('hello_we_need_support', context) ?? 'السلام عليكم، أحتاج للدعم 👋\n';
-    
+    String message = getTranslated('hello_we_need_support', context) ??
+        'السلام عليكم، أحتاج للدعم 👋\n';
+
     if (widget.orderNumber != null && widget.orderNumber!.isNotEmpty) {
       message += 'رقم الطلب: ${widget.orderNumber}\n';
     }
-    
+
     if (widget.orderDetails != null && widget.orderDetails!.isNotEmpty) {
       message += 'تفاصيل الطلب:\n${widget.orderDetails}\n';
     }
-    
+
     message += '\nشكراً لتواصلكم معنا! 🙏';
     return message;
   }
@@ -95,25 +122,32 @@ class _WhatsAppSupportButtonState extends State<WhatsAppSupportButton> {
       return const SizedBox.shrink();
     }
 
+    final String label =
+        getTranslated('contact_us', context) ?? 'تواصل مع الدعم';
+
     if (widget.compact) {
       return Tooltip(
-        message: getTranslated('تواصل مع الدعم', context) ?? 'WhatsApp',
+        message: label,
         child: Material(
           color: const Color(0xFF25D366).withValues(alpha: .12),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
-            side: BorderSide(color: const Color(0xFF25D366).withValues(alpha: .35)),
+            side: BorderSide(
+              color: const Color(0xFF25D366).withValues(alpha: .35),
+            ),
           ),
           child: InkWell(
-            customBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+            customBorder: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
             onTap: () {
               widget.onTap?.call();
               _launchWhatsApp(widget.phoneNumber!, _buildMessage());
             },
-            child: SizedBox(
+            child: const SizedBox(
               width: 54,
               height: 54,
-              child: Center(child: const WhatsAppLogo(size: 32)),
+              child: Center(child: WhatsAppLogo(size: 32)),
             ),
           ),
         ),
@@ -127,32 +161,33 @@ class _WhatsAppSupportButtonState extends State<WhatsAppSupportButton> {
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
         width: widget.width ?? double.infinity,
-        padding: widget.padding ?? const EdgeInsets.symmetric(
-          horizontal: Dimensions.paddingSizeSmall,
-          vertical: Dimensions.paddingSizeSmall,
-        ),
+        padding: widget.padding ??
+            const EdgeInsets.symmetric(
+              horizontal: Dimensions.paddingSizeSmall,
+              vertical: Dimensions.paddingSizeSmall,
+            ),
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: _isHovered
                 ? [
-                    const Color(0xFF25D366).withOpacity(0.15),
-                    const Color(0xFF128C7E).withOpacity(0.1),
+                    const Color(0xFF25D366).withValues(alpha: 0.15),
+                    const Color(0xFF128C7E).withValues(alpha: 0.1),
                   ]
                 : [
-                    const Color(0xFF25D366).withOpacity(0.08),
-                    const Color(0xFF128C7E).withOpacity(0.05),
+                    const Color(0xFF25D366).withValues(alpha: 0.08),
+                    const Color(0xFF128C7E).withValues(alpha: 0.05),
                   ],
           ),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: const Color(0xFF25D366).withOpacity(
-              _isHovered ? 0.3 : 0.15,
+            color: const Color(0xFF25D366).withValues(
+              alpha: _isHovered ? 0.3 : 0.15,
             ),
           ),
           boxShadow: _isHovered
               ? [
                   BoxShadow(
-                    color: const Color(0xFF25D366).withOpacity(0.2),
+                    color: const Color(0xFF25D366).withValues(alpha: 0.2),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -179,7 +214,7 @@ class _WhatsAppSupportButtonState extends State<WhatsAppSupportButton> {
                   const WhatsAppLogo(size: 28),
                   const SizedBox(width: 10),
                   Text(
-                    getTranslated('تواصل مع الدعم', context) ?? 'تواصل مع الدعم',
+                    label,
                     style: textMedium.copyWith(
                       fontSize: Dimensions.fontSizeDefault,
                       color: const Color(0xFF128C7E),
@@ -196,7 +231,6 @@ class _WhatsAppSupportButtonState extends State<WhatsAppSupportButton> {
   }
 }
 
-
 /// WhatsApp-style mark (green bubble with a phone) so the support button is
 /// recognisable at a glance instead of showing a generic chat icon.
 class WhatsAppLogo extends StatelessWidget {
@@ -212,7 +246,8 @@ class WhatsAppLogo extends StatelessWidget {
       child: CustomPaint(
         painter: _WhatsAppLogoPainter(),
         child: Center(
-          child: Icon(Icons.call_rounded, color: Colors.white, size: size * .56),
+          child:
+              Icon(Icons.call_rounded, color: Colors.white, size: size * .56),
         ),
       ),
     );
@@ -225,7 +260,6 @@ class _WhatsAppLogoPainter extends CustomPainter {
     final Paint green = Paint()..color = const Color(0xFF25D366);
     final double r = size.width / 2;
     final Offset c = Offset(r, r);
-    // bubble tail (bottom-left)
     final Path tail = Path()
       ..moveTo(size.width * .06, size.height * .98)
       ..lineTo(size.width * .30, size.height * .80)
@@ -234,12 +268,13 @@ class _WhatsAppLogoPainter extends CustomPainter {
     canvas.drawPath(tail, green);
     canvas.drawCircle(c, r * .94, green);
     canvas.drawCircle(
-        c,
-        r * .74,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = r * .12
-          ..color = Colors.white);
+      c,
+      r * .74,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = r * .12
+        ..color = Colors.white,
+    );
   }
 
   @override

@@ -44,14 +44,20 @@ class _OtpRegistrationScreenState extends State<OtpRegistrationScreen> {
     _nameController = TextEditingController();
     _phoneNumberController = TextEditingController();
 
-    final configModel = Provider.of<SplashController>(context, listen: false).configModel!;
-    countryCode ??= CountryCode.fromCountryCode(configModel.countryCode!).dialCode;
+    final configModel = Provider.of<SplashController>(context, listen: false).configModel;
+    countryCode ??= CountryCode.fromCountryCode(configModel?.countryCode ?? 'EG').dialCode ?? '+20';
 
     if(widget.userName != null && widget.userName!.isNotEmpty){
       _nameController?.text = widget.userName!;
     }
+  }
 
-
+  @override
+  void dispose() {
+    _emailController?.dispose();
+    _nameController?.dispose();
+    _phoneNumberController?.dispose();
+    super.dispose();
   }
 
 
@@ -181,7 +187,7 @@ class _OtpRegistrationScreenState extends State<OtpRegistrationScreen> {
                                       }
                                       else{
                                         if(isNumber){
-                                          authProvider.registerWithOtp(name, email: email, phone: widget.userInput).then((value){
+                                          authProvider.registerWithOtp(name, email: email, phone: widget.userInput, tempToken: widget.tempToken).then((value){
                                             if(value.isSuccess) {
                                               if (authProvider.isActiveRememberMe) {
                                                 String userCountryCode = NumberCheckerHelper.getCountryCode(widget.userInput)!;
@@ -202,7 +208,7 @@ class _OtpRegistrationScreenState extends State<OtpRegistrationScreen> {
                                         }else {
                                           phone = countryCode! + phone;
 
-                                          authProvider.registerWithSocialMedia(name, email: widget.userInput, phone: phone).then((value) {
+                                          authProvider.registerWithSocialMedia(name, email: widget.userInput, phone: phone, tempToken: widget.tempToken).then((value) {
                                             final (responseModel, tempToken) = value;
                                             if(responseModel.isSuccess && tempToken == null) {
                                               authProvider.saveUserEmailAndPassword(UserLogData(

@@ -56,7 +56,8 @@ class _PrescriptionListScreenState extends State<PrescriptionListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final bool loggedIn = Provider.of<AuthController>(context, listen: false).isLoggedIn();
+    final bool loggedIn =
+        context.select<AuthController, bool>((AuthController a) => a.isLoggedIn());
 
     return Scaffold(
       appBar: CustomAppBar(title: getTranslated('prescriptions', context)),
@@ -143,6 +144,7 @@ class _PrescriptionCard extends StatelessWidget {
     return PressableScale(
       onTap: () => RouterHelper.getPrescriptionDetailsRoute(prescription: prescription, action: RouteAction.push),
       child: GlassContainer(
+        blur: false,
         padding: const EdgeInsets.all(12),
         radius: 22,
         child: Row(children: [

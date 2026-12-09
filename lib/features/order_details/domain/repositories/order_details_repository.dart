@@ -14,11 +14,29 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
   final DioClient? dioClient;
   OrderDetailsRepository({required this.dioClient});
 
+  String? _resolveGuestId({bool onlyWhenGuest = true}) {
+    final ctx = Get.context;
+    if (ctx == null) return null;
+    try {
+      final auth = Provider.of<AuthController>(ctx, listen: false);
+      if (onlyWhenGuest && auth.isLoggedIn()) return null;
+      final guestId = auth.getGuestToken();
+      return (guestId != null && guestId.isNotEmpty) ? guestId : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _guestQuerySuffix() {
+    final guestId = _resolveGuestId(onlyWhenGuest: true);
+    return guestId != null ? '&guest_id=$guestId' : '';
+  }
+
   @override
   Future<ApiResponseModel> get(String orderID) async {
     try {
-      final response =
-          await dioClient!.get(AppConstants.orderDetailsUri + orderID);
+      final response = await dioClient!
+          .get('${AppConstants.orderDetailsUri}$orderID${_guestQuerySuffix()}');
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
@@ -28,8 +46,9 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
   @override
   Future<ApiResponseModel> getOrderFromOrderId(String orderID) async {
     try {
-      final response = await dioClient!.get(
-          '${AppConstants.getOrderFromOrderId}$orderID&guest_id=${Provider.of<AuthController>(Get.context!, listen: false).getGuestToken()}');
+      final guestId = _resolveGuestId(onlyWhenGuest: false) ?? '1';
+      final response = await dioClient!
+          .get('${AppConstants.getOrderFromOrderId}$orderID&guest_id=$guestId');
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
@@ -39,8 +58,9 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
   @override
   Future<ApiResponseModel> downloadDigitalProduct(int orderDetailsId) async {
     try {
+      final guestId = _resolveGuestId(onlyWhenGuest: false) ?? '1';
       final response = await dioClient!.get(
-          '${AppConstants.downloadDigitalProduct}$orderDetailsId?guest_id=${Provider.of<AuthController>(Get.context!, listen: false).getGuestToken()}');
+          '${AppConstants.downloadDigitalProduct}$orderDetailsId?guest_id=$guestId');
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
@@ -63,8 +83,9 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
   Future<ApiResponseModel> otpVerificationForDigitalProduct(
       int orderId, String otp) async {
     try {
+      final guestId = _resolveGuestId(onlyWhenGuest: false) ?? '1';
       final response = await dioClient!.get(
-        '${AppConstants.otpVerificationForDigitalProduct}?order_details_id=$orderId&otp=$otp&guest_id=1',
+        '${AppConstants.otpVerificationForDigitalProduct}?order_details_id=$orderId&otp=$otp&guest_id=$guestId',
       );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
@@ -76,8 +97,12 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
   Future<ApiResponseModel> trackYourOrder(
       String orderId, String phoneNumber) async {
     try {
-      final response = await dioClient!.post(AppConstants.orderTrack,
-          data: {'order_id': orderId, 'phone_number': '23672346'});
+      final String? guestId = _resolveGuestId(onlyWhenGuest: false);
+      final response = await dioClient!.post(AppConstants.orderTrack, data: {
+        'order_id': orderId,
+        'phone_number': phoneNumber.trim(),
+        if (guestId != null && guestId.isNotEmpty) 'guest_id': guestId,
+      });
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
@@ -97,33 +122,29 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
 
   @override
   Future add(value) {
-    // TODO: implement add
     throw UnimplementedError();
   }
 
   @override
   Future delete(int id) {
-    // TODO: implement delete
     throw UnimplementedError();
   }
 
   @override
   Future getList({int? offset = 1}) {
-    // TODO: implement getList
     throw UnimplementedError();
   }
 
   @override
   Future update(Map<String, dynamic> body, int id) {
-    // TODO: implement update
     throw UnimplementedError();
   }
 
   @override
   Future getOrderInvoice(String orderID) async {
     try {
-      final response =
-          await dioClient!.get('${AppConstants.generateInvoice}$orderID');
+      final response = await dioClient!
+          .get('${AppConstants.generateInvoice}$orderID${_guestQuerySuffix()}');
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
@@ -132,12 +153,15 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
 
   @override
   Future<HttpClientResponse> productDownload(String? url) async {
-    HttpClient client = HttpClient();
-    final response = await client.getUrl(Uri.parse(url!)).then(
-      (HttpClientRequest request) {
-        return request.close();
-      },
-    );
-    return response;
+    final HttpClient client = HttpClient();
+    try {
+      final HttpClientRequest request = await client.getUrl(Uri.parse(url!));
+      final HttpClientResponse response = await request.close();
+      client.close();
+      return response;
+    } catch (_) {
+      client.close(force: true);
+      rethrow;
+    }
   }
 }

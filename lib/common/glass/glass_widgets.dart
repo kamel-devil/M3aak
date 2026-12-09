@@ -160,7 +160,7 @@ class GlassContainer extends StatelessWidget {
     this.padding,
     this.margin,
     this.radius = 24,
-    this.blur = true,
+    this.blur = false,
     this.sigma = 18,
     this.color,
     this.gradient,

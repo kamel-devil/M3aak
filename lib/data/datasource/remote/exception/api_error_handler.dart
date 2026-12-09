@@ -26,74 +26,96 @@ class ApiErrorHandler {
                   "Receive timeout in connection with API server";
               break;
             case DioExceptionType.badResponse:
-              switch (error.response!.statusCode) {
+              final dynamic respData = error.response?.data;
+              final Map<String, dynamic>? respMap =
+                  respData is Map<String, dynamic> ? respData : null;
+              switch (error.response?.statusCode) {
                 case 403:
-                  if (error.response!.data['errors'] != null) {
-                    ErrorResponse errorResponse =
-                        ErrorResponse.fromJson(error.response?.data);
-                    errorDescription = errorResponse.errors?[0].message;
+                  if (respMap != null && respMap['errors'] != null) {
+                    final ErrorResponse errorResponse =
+                        ErrorResponse.fromJson(respMap);
+                    errorDescription = errorResponse.errors?.isNotEmpty == true
+                        ? errorResponse.errors![0].message
+                        : 'Forbidden';
                   } else {
-                    errorDescription = error.response!.data['message'];
+                    errorDescription = respMap?['message'] ?? 'Forbidden';
                   }
-
                   if (kDebugMode) {
-                    print(
-                        "=================403=============>>$errorDescription");
+                    debugPrint("=================403=============>>$errorDescription");
                   }
-
                   break;
                 case 401:
-                  if (error.response!.data['errors'] != null) {
-                    ErrorResponse errorResponse =
-                        ErrorResponse.fromJson(error.response?.data);
-                    errorDescription = errorResponse.errors?[0].message;
+                  if (respMap != null && respMap['errors'] != null) {
+                    final ErrorResponse errorResponse =
+                        ErrorResponse.fromJson(respMap);
+                    errorDescription = errorResponse.errors?.isNotEmpty == true
+                        ? errorResponse.errors![0].message
+                        : 'Unauthorized';
                   } else {
-                    errorDescription = error.response!.data['message'];
+                    errorDescription = respMap?['message'] ?? 'Unauthorized';
                   }
-                  Provider.of<AuthController>(Get.context!, listen: false)
-                      .clearSharedData();
+                  final ctx = Get.context;
+                  if (ctx != null) {
+                    try {
+                      final auth =
+                          Provider.of<AuthController>(ctx, listen: false);
+                      if (auth.isLoggedIn()) {
+                        auth.clearSharedData();
+                      }
+                    } catch (_) {}
+                  }
                   break;
                 case 404:
+                  errorDescription = respMap?['message'] ?? 'Not found';
                   break;
                 case 400:
-                  if (error.response!.data['errors'] != null) {
-                    ErrorResponse errorResponse =
-                        ErrorResponse.fromJson(error.response?.data);
-                    errorDescription = errorResponse.errors?[0].message;
+                  if (respMap != null && respMap['errors'] != null) {
+                    final ErrorResponse errorResponse =
+                        ErrorResponse.fromJson(respMap);
+                    errorDescription = errorResponse.errors?.isNotEmpty == true
+                        ? errorResponse.errors![0].message
+                        : '';
                   } else {
-                    errorDescription = error.response?.data['message'] ?? '';
+                    errorDescription = respMap?['message'] ?? '';
                   }
                   break;
                 case 500:
                   if (kDebugMode) {
-                    print(
-                        "-----------500------------->>${error.response!.data}");
+                    debugPrint("-----------500------------->>$respData");
                   }
                   errorDescription = 'Internal server error';
+                  break;
                 case 503:
-                  if (error.response!.data['message'] != null) {
-                    errorDescription = error.response!.data['message'];
-                  }
+                  errorDescription =
+                      respMap?['message'] ?? 'Service unavailable';
+                  break;
                 case 429:
-                  errorDescription = error.response!.statusMessage;
+                  errorDescription =
+                      error.response?.statusMessage ?? 'Too Many Requests';
                   break;
                 default:
-                  ErrorResponse errorResponse =
-                      ErrorResponse.fromJson(error.response!.data);
-                  if (errorResponse.errors != null &&
-                      errorResponse.errors!.isNotEmpty) {
-                    errorDescription = errorResponse;
+                  if (respMap != null && respMap['errors'] != null) {
+                    final ErrorResponse errorResponse =
+                        ErrorResponse.fromJson(respMap);
+                    if (errorResponse.errors != null &&
+                        errorResponse.errors!.isNotEmpty) {
+                      errorDescription = errorResponse;
+                    } else {
+                      errorDescription =
+                          "Failed to load data - status code: ${error.response?.statusCode}";
+                    }
                   } else {
-                    errorDescription =
-                        "Failed to load data - status code: ${error.response!.statusCode}";
+                    errorDescription = respMap?['message'] ??
+                        "Failed to load data - status code: ${error.response?.statusCode}";
                   }
               }
               break;
             case DioExceptionType.badCertificate:
-              // TODO: Handle this case.
+              errorDescription = "SSL certificate verification failed";
               break;
             case DioExceptionType.connectionError:
-              // TODO: Handle this case.
+              errorDescription =
+                  "Connection to API server failed due to internet connection";
               break;
             case DioExceptionType.unknown:
               errorDescription = "Request to API call limit excited ";

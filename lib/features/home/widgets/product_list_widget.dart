@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart'
+    show SliverMasonryGrid;
 import 'package:kk_thotix_m3aak/common/basewidget/no_internet_screen_widget.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/product_shimmer_widget.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/product_widget.dart';
 import 'package:kk_thotix_m3aak/features/product/controllers/product_controller.dart';
+import 'package:kk_thotix_m3aak/features/product/domain/models/product_model.dart';
 import 'package:kk_thotix_m3aak/helper/debounce_helper.dart';
 import 'package:kk_thotix_m3aak/helper/responsive_helper.dart';
 import 'package:kk_thotix_m3aak/utill/dimensions.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart' show SliverMasonryGrid;
 import 'package:provider/provider.dart';
 
 class HomeProductListWidget extends StatelessWidget {
@@ -15,46 +17,46 @@ class HomeProductListWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Selector<ProductController, ProductModel?>(
+      selector: (_, productController) =>
+          productController.selectedProductModel,
+      builder: (context, selectedProductModel, child) {
+        final products = selectedProductModel?.products ?? [];
+        final totalSize = selectedProductModel?.totalSize;
+        final offset = selectedProductModel?.offset;
 
-    return  Consumer<ProductController>(
-      builder: (context, productController, child) {
-          final products = productController.selectedProductModel?.products ?? [];
-          final totalSize = productController.selectedProductModel?.totalSize;
-          final offset = productController.selectedProductModel?.offset;
-
-          if (products.isEmpty && (productController.selectedProductModel != null)) {
-            return const SliverToBoxAdapter(
-              child: NoInternetOrDataScreenWidget(isNoInternet: false),
-            );
-          }
-
-          if (products.isEmpty) {
-            return const SliverToBoxAdapter(
-              child: ProductShimmer(isHomePage: false, isEnabled: true),
-            );
-          }
-          return SliverPaginatedMasonryGrid(
-            scrollController: scrollController,
-            onPaginate: (offset) {
-              productController.getSelectedProductModel(offset ?? 1);
-            },
-            totalSize: totalSize,
-            offset: offset,
-            itemCount: products.length,
-            crossAxisCount: ResponsiveHelper.isTab(context) ? 3 : 2,
-            mainAxisSpacing: Dimensions.paddingSizeSmall,
-            crossAxisSpacing: Dimensions.paddingSizeSmall,
-            itemBuilder: (context, index) => ProductWidget(
-              margin: 0,
-              productModel: products[index],
-            ),
+        if (products.isEmpty && selectedProductModel != null) {
+          return const SliverToBoxAdapter(
+            child: NoInternetOrDataScreenWidget(isNoInternet: false),
           );
-      }
+        }
+
+        if (products.isEmpty) {
+          return const SliverToBoxAdapter(
+            child: ProductShimmer(isHomePage: false, isEnabled: true),
+          );
+        }
+        return SliverPaginatedMasonryGrid(
+          scrollController: scrollController,
+          onPaginate: (nextOffset) {
+            return Provider.of<ProductController>(context, listen: false)
+                .getSelectedProductModel(nextOffset ?? 1);
+          },
+          totalSize: totalSize,
+          offset: offset,
+          itemCount: products.length,
+          crossAxisCount: ResponsiveHelper.isTab(context) ? 3 : 2,
+          mainAxisSpacing: Dimensions.paddingSizeSmall,
+          crossAxisSpacing: Dimensions.paddingSizeSmall,
+          itemBuilder: (context, index) => ProductWidget(
+            margin: 0,
+            productModel: products[index],
+          ),
+        );
+      },
     );
   }
 }
-
-
 
 class SliverPaginatedMasonryGrid extends StatefulWidget {
   final Function(int? offset) onPaginate;
@@ -68,7 +70,6 @@ class SliverPaginatedMasonryGrid extends StatefulWidget {
   final double crossAxisSpacing;
   final bool enabledPagination;
   final ScrollController? scrollController;
-
 
   const SliverPaginatedMasonryGrid({
     super.key,
@@ -86,14 +87,16 @@ class SliverPaginatedMasonryGrid extends StatefulWidget {
   });
 
   @override
-  State<SliverPaginatedMasonryGrid> createState() => _SliverPaginatedMasonryGridState();
+  State<SliverPaginatedMasonryGrid> createState() =>
+      _SliverPaginatedMasonryGridState();
 }
 
-class _SliverPaginatedMasonryGridState extends State<SliverPaginatedMasonryGrid> {
+class _SliverPaginatedMasonryGridState
+    extends State<SliverPaginatedMasonryGrid> {
   int? _offset;
   late List<int?> _offsetList;
   bool _isLoading = false;
-  final _debounce = DebounceHelper(milliseconds: 500);
+  final _debounce = DebounceHelper(milliseconds: 350);
 
   @override
   void initState() {
@@ -103,10 +106,26 @@ class _SliverPaginatedMasonryGridState extends State<SliverPaginatedMasonryGrid>
     widget.scrollController?.addListener(_scrollListener);
   }
 
+  @override
+  void didUpdateWidget(covariant SliverPaginatedMasonryGrid oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollController != widget.scrollController) {
+      oldWidget.scrollController?.removeListener(_scrollListener);
+      widget.scrollController?.addListener(_scrollListener);
+    }
+  }
 
+  @override
+  void dispose() {
+    widget.scrollController?.removeListener(_scrollListener);
+    _debounce.dispose();
+    super.dispose();
+  }
 
   void _scrollListener() {
-    if (widget.scrollController?.position.pixels == widget.scrollController?.position.maxScrollExtent &&
+    final ScrollController? sc = widget.scrollController;
+    if (sc == null || !sc.hasClients) return;
+    if (sc.position.pixels >= sc.position.maxScrollExtent - 300 &&
         widget.totalSize != null &&
         !_isLoading &&
         widget.enabledPagination) {
@@ -115,7 +134,8 @@ class _SliverPaginatedMasonryGridState extends State<SliverPaginatedMasonryGrid>
   }
 
   Future<void> _paginate() async {
-    final pageSize = (widget.totalSize! / widget.limit!).ceil();
+    if (!mounted) return;
+    final int pageSize = (widget.totalSize! / widget.limit!).ceil();
     if (_offset! < pageSize && !_offsetList.contains(_offset! + 1)) {
       setState(() => _isLoading = true);
       await widget.onPaginate(_offset! + 1);

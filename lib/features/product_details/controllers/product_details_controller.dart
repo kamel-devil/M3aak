@@ -320,8 +320,9 @@ class ProductDetailsController extends ChangeNotifier {
 
 
   String getFileExtension(String fileName) {
-    if (fileName.contains('.')) {
-      return '.${fileName.split('.').last}';
+    final String clean = Uri.tryParse(fileName)?.path ?? fileName.split('?').first;
+    if (clean.contains('.')) {
+      return '.${clean.split('.').last}';
     }
     return '';
   }

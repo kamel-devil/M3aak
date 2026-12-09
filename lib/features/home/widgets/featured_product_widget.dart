@@ -17,7 +17,6 @@ class FeaturedProductWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.of(context).size.width;
     final isTablet = ResponsiveHelper.isTab(context);
 
     final viewportFraction = isTablet ? 0.4 : 0.6;

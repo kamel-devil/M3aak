@@ -33,6 +33,7 @@ import 'package:kk_thotix_m3aak/features/notification/controllers/notification_c
 import 'package:kk_thotix_m3aak/features/order/controllers/order_controller.dart';
 import 'package:kk_thotix_m3aak/features/product/controllers/product_controller.dart';
 import 'package:kk_thotix_m3aak/features/product/controllers/seller_product_controller.dart';
+import 'package:kk_thotix_m3aak/features/category/domain/models/find_what_you_need.dart';
 import 'package:kk_thotix_m3aak/features/product/domain/models/product_model.dart';
 import 'package:kk_thotix_m3aak/features/product/enums/product_type.dart';
 import 'package:kk_thotix_m3aak/features/product/widgets/home_category_product_widget.dart';
@@ -64,90 +65,80 @@ class AsterThemeHomeScreen extends StatefulWidget {
   State<AsterThemeHomeScreen> createState() => _AsterThemeHomeScreenState();
 
   static Future<void> loadData(bool reload) async {
-    final shopController =
-        Provider.of<ShopController>(Get.context!, listen: false);
+    final BuildContext? ctx = Get.context;
+    if (ctx == null) return;
+
+    final shopController = Provider.of<ShopController>(ctx, listen: false);
     final categoryController =
-        Provider.of<CategoryController>(Get.context!, listen: false);
-    final bannerController =
-        Provider.of<BannerController>(Get.context!, listen: false);
+        Provider.of<CategoryController>(ctx, listen: false);
+    final bannerController = Provider.of<BannerController>(ctx, listen: false);
     final productController =
-        Provider.of<ProductController>(Get.context!, listen: false);
-    final brandController =
-        Provider.of<BrandController>(Get.context!, listen: false);
+        Provider.of<ProductController>(ctx, listen: false);
+    final brandController = Provider.of<BrandController>(ctx, listen: false);
     final featuredDealController =
-        Provider.of<FeaturedDealController>(Get.context!, listen: false);
+        Provider.of<FeaturedDealController>(ctx, listen: false);
     final notificationController =
-        Provider.of<NotificationController>(Get.context!, listen: false);
-    final cartController =
-        Provider.of<CartController>(Get.context!, listen: false);
+        Provider.of<NotificationController>(ctx, listen: false);
+    final cartController = Provider.of<CartController>(ctx, listen: false);
     final profileController =
-        Provider.of<ProfileController>(Get.context!, listen: false);
+        Provider.of<ProfileController>(ctx, listen: false);
     final sellerProductController =
-        Provider.of<SellerProductController>(Get.context!, listen: false);
-    final orderController =
-        Provider.of<OrderController>(Get.context!, listen: false);
-    final splashController =
-        Provider.of<SplashController>(Get.context!, listen: false);
+        Provider.of<SellerProductController>(ctx, listen: false);
+    final orderController = Provider.of<OrderController>(ctx, listen: false);
+    final splashController = Provider.of<SplashController>(ctx, listen: false);
+    final bool isLoggedIn =
+        Provider.of<AuthController>(ctx, listen: false).isLoggedIn();
 
-    // Config is already loaded by the splash screen (the dashboard needs it to pick this screen);
-    // only re-fetch it on pull-to-refresh.
+    // Wave 1: Above-the-fold critical Home data (6 concurrent requests max).
+    final List<Future<dynamic>> wave1 = <Future<dynamic>>[
+      if (reload) splashController.initConfig(ctx, null, null),
+      bannerController.getBannerList(),
+      categoryController.getCategoryList(reload),
+      brandController.getBrandList(offset: 1, isUpdate: reload),
+      cartController.getCartData(ctx, reload: reload),
+      shopController.getAllSellerList(offset: 1, isUpdate: reload),
+      if (isLoggedIn && (profileController.userInfoModel == null || reload))
+        profileController.getUserInfo(ctx),
+    ];
+
+    Future<void> runWave2() async {
+      final List<Future<dynamic>> wave2 = <Future<dynamic>>[
+        productController.getLatestProductList(1, isUpdate: reload),
+        productController.getSelectedProductModel(1, isUpdate: reload),
+        productController.getFeaturedProductModel(1, isUpdate: reload),
+        featuredDealController.getFeaturedDealList(),
+        productController.getRecommendedProduct(),
+        productController.findWhatYouNeed(),
+        productController.getJustForYouProduct(1, isUpdate: reload),
+        productController.getClearanceAllProductList(1, isUpdate: reload),
+        productController.getHomeCategoryProductList(reload),
+        shopController.getTopSellerList(offset: 1, isUpdate: reload),
+        shopController.getMoreStore(),
+        if (notificationController.notificationModel == null ||
+            (notificationController.notificationModel?.notification?.isEmpty ??
+                true) ||
+            reload)
+          notificationController.getNotificationList(1),
+        if (isLoggedIn) sellerProductController.getShopAgainFromRecentStore(),
+        if (isLoggedIn &&
+            (orderController.orderModel == null ||
+                (orderController.orderModel?.orders?.isEmpty ?? true) ||
+                reload))
+          orderController.getOrderList(1, 'delivered', type: 'reorder'),
+      ];
+      await Future.wait(wave2);
+    }
+
     if (reload) {
-      splashController.initConfig(Get.context!, null, null);
-    }
-
-    shopController.getAllSellerList(offset: 1, isUpdate: reload);
-
-    cartController.getCartData(Get.context!);
-
-    bannerController.getBannerList();
-
-    categoryController.getCategoryList(reload);
-
-    productController.getHomeCategoryProductList(reload);
-
-    shopController.getTopSellerList(offset: 1, isUpdate: reload);
-
-    brandController.getBrandList(offset: 1, isUpdate: reload);
-
-    productController.getLatestProductList(1, isUpdate: false);
-    productController.getSelectedProductModel(1, isUpdate: false);
-
-    productController.getFeaturedProductModel(1, isUpdate: reload);
-
-    featuredDealController.getFeaturedDealList();
-
-    // productController.getLProductList('1', reload: reload);
-
-    productController.getRecommendedProduct();
-
-    productController.findWhatYouNeed();
-
-    productController.getJustForYouProduct(1, isUpdate: reload);
-
-    shopController.getMoreStore();
-
-    productController.getClearanceAllProductList(1, isUpdate: reload);
-
-    if (notificationController.notificationModel == null ||
-        (notificationController.notificationModel != null &&
-            notificationController.notificationModel!.notification!.isEmpty) ||
-        reload) {
-      notificationController.getNotificationList(1);
-    }
-
-    if (Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn()) {
-      if (profileController.userInfoModel == null) {
-        profileController.getUserInfo(Get.context!);
-      }
-
-      sellerProductController.getShopAgainFromRecentStore();
-
-      if (orderController.orderModel == null ||
-          (orderController.orderModel != null &&
-              orderController.orderModel!.orders!.isEmpty) ||
-          reload) {
-        orderController.getOrderList(1, 'delivered', type: 'reorder');
-      }
+      await Future.wait(wave1);
+      await runWave2();
+    } else {
+      await Future.wait(wave1);
+      Future.delayed(const Duration(milliseconds: 300), () {
+        if (Get.context != null) {
+          runWave2();
+        }
+      });
     }
   }
 }
@@ -189,17 +180,21 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
   }
 
   Future<void> _contactPharmacist() async {
-    final String phone = (Provider.of<SplashController>(context, listen: false)
+    final String rawPhone =
+        Provider.of<SplashController>(context, listen: false)
                 .configModel
                 ?.companyPhone ??
-            '')
-        .replaceAll(RegExp(r'[^\d]'), '');
-    if (phone.isEmpty) {
+            '';
+    final String waDigits =
+        WhatsAppSupportButton.formatPhoneForWhatsApp(rawPhone);
+    if (waDigits.isEmpty) {
       RouterHelper.getSearchRoute(action: RouteAction.push);
       return;
     }
-    await launchUrl(Uri.parse('https://wa.me/$phone'),
-        mode: LaunchMode.externalApplication);
+    await launchUrl(
+      Uri.parse('https://wa.me/$waDigits'),
+      mode: LaunchMode.externalApplication,
+    );
   }
 
   String _greetingText(BuildContext context) {
@@ -240,6 +235,12 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
             .configModel!
             .businessMode ==
         "single";
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   @override
@@ -409,69 +410,76 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
                         _homeV2Enabled ? 16 : Dimensions.paddingSizeDefault)),
 
             SliverToBoxAdapter(
-              child: Consumer<FlashDealController>(
-                  builder: (context, megaDeal, child) {
-                return megaDeal.flashDeal != null
-                    ? megaDeal.flashDealList.isNotEmpty
-                        ? _wrapSection(
-                            child: Column(children: [
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: Dimensions.paddingSizeDefault),
-                                child: TitleRowWidget(
-                                    title: getTranslated('flash_deal', context),
-                                    eventDuration: megaDeal.flashDeal != null
-                                        ? megaDeal.duration
-                                        : null,
-                                    onTap: () {
-                                      RouterHelper
-                                          .getFlashDealScreenViewRoute();
-                                    },
-                                    isFlash: true),
-                              ),
-                              const SizedBox(
-                                  height: Dimensions.paddingSizeSmall),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: Dimensions.paddingSizeDefault),
-                                child: Text(
-                                    getTranslated(
-                                            'hurry_up_the_offer_is_limited_grab_while_it_lasts',
-                                            context) ??
-                                        '',
-                                    textAlign: TextAlign.center,
-                                    style: textRegular.copyWith(
-                                        color: Provider.of<ThemeController>(
-                                                    context,
-                                                    listen: false)
-                                                .darkTheme
-                                            ? Theme.of(context).hintColor
-                                            : Theme.of(context).primaryColor,
-                                        fontSize: Dimensions.fontSizeDefault)),
-                              ),
-                              const SizedBox(
-                                  height: Dimensions.paddingSizeDefault),
-                              const Padding(
-                                padding: EdgeInsets.only(
-                                    bottom: Dimensions.paddingSizeDefault),
-                                child: FlashDealsListWidget(),
-                              ),
-                            ]),
-                          )
-                        : const SizedBox.shrink()
-                    : const FlashDealShimmer();
-              }),
+              child: Selector<FlashDealController, (bool, bool)>(
+                selector: (_, megaDeal) => (
+                  megaDeal.flashDeal != null,
+                  megaDeal.flashDealList.isNotEmpty,
+                ),
+                builder: (context, flashState, child) {
+                  final (bool hasDeal, bool hasProducts) = flashState;
+                  if (!hasDeal) {
+                    return const FlashDealShimmer();
+                  }
+                  if (!hasProducts) {
+                    return const SizedBox.shrink();
+                  }
+                  return _wrapSection(
+                    child: Column(children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: Dimensions.paddingSizeDefault),
+                        child: Selector<FlashDealController, Duration?>(
+                          selector: (_, megaDeal) => megaDeal.duration,
+                          builder: (context, duration, _) => TitleRowWidget(
+                            title: getTranslated('flash_deal', context),
+                            eventDuration: duration,
+                            onTap: () {
+                              RouterHelper.getFlashDealScreenViewRoute();
+                            },
+                            isFlash: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: Dimensions.paddingSizeSmall),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: Dimensions.paddingSizeDefault),
+                        child: Text(
+                          getTranslated(
+                                  'hurry_up_the_offer_is_limited_grab_while_it_lasts',
+                                  context) ??
+                              '',
+                          textAlign: TextAlign.center,
+                          style: textRegular.copyWith(
+                            color: Provider.of<ThemeController>(context,
+                                        listen: false)
+                                    .darkTheme
+                                ? Theme.of(context).hintColor
+                                : Theme.of(context).primaryColor,
+                            fontSize: Dimensions.fontSizeDefault,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: Dimensions.paddingSizeDefault),
+                      const Padding(
+                        padding: EdgeInsets.only(
+                            bottom: Dimensions.paddingSizeDefault),
+                        child: FlashDealsListWidget(),
+                      ),
+                    ]),
+                  );
+                },
+              ),
             ),
 
             SliverToBoxAdapter(
-              child: Consumer<ProductController>(
-                  builder: (context, productController, _) {
-                return productController.findWhatYouNeedModel != null
-                    ? (productController
-                                    .findWhatYouNeedModel!.findWhatYouNeed !=
-                                null &&
-                            productController.findWhatYouNeedModel!
-                                .findWhatYouNeed!.isNotEmpty)
+              child: Selector<ProductController, FindWhatYouNeedModel?>(
+                  selector: (_, productController) =>
+                      productController.findWhatYouNeedModel,
+                  builder: (context, findWhatYouNeedModel, _) {
+                return findWhatYouNeedModel != null
+                    ? (findWhatYouNeedModel.findWhatYouNeed != null &&
+                            findWhatYouNeedModel.findWhatYouNeed!.isNotEmpty)
                         ? FadeSlideIn(
                             child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,

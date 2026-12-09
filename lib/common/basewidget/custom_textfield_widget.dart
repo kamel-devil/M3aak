@@ -114,14 +114,35 @@ class _CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
   bool _obscureText = true;
   bool isFocusActive = false;
 
+  void _onFocusChanged() {
+    if (!mounted) return;
+    setState(() {
+      isFocusActive = widget.focusNode?.hasFocus ?? false;
+    });
+  }
+
   @override
   void initState() {
-    widget.focusNode?.addListener(() {
-      isFocusActive = widget.focusNode!.hasFocus;
-      setState(() {});
-    });
-    widget.toolTipKey != null ? showAndCloseTooltip(widget.toolTipKey) : null;
     super.initState();
+    widget.focusNode?.addListener(_onFocusChanged);
+    if (widget.toolTipKey != null) {
+      showAndCloseTooltip(widget.toolTipKey);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant CustomTextFieldWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      oldWidget.focusNode?.removeListener(_onFocusChanged);
+      widget.focusNode?.addListener(_onFocusChanged);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.focusNode?.removeListener(_onFocusChanged);
+    super.dispose();
   }
 
   Future showAndCloseTooltip(dynamic key) async {
@@ -229,7 +250,7 @@ class _CustomTextFieldWidgetState extends State<CustomTextFieldWidget> {
                       flagWidth: Dimensions.paddingSizeExtraLarge,
                       onChanged: widget.onCountryChanged,
                       initialSelection: widget.countryDialCode,
-                      favorite: [widget.countryDialCode != null ? widget.countryDialCode! : 'BD'],
+                      favorite: [widget.countryDialCode != null ? widget.countryDialCode! : 'EG'],
                       showDropDownButton: true,
                       showCountryOnly: false,
                       showOnlyCountryWhenClosed: false,

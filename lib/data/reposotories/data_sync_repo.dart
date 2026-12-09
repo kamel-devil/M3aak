@@ -13,52 +13,104 @@ import 'package:kk_thotix_m3aak/main.dart';
 import 'package:kk_thotix_m3aak/utill/app_constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-
-class DataSyncRepo implements DataSyncRepoInterface{
+class DataSyncRepo implements DataSyncRepoInterface {
   final DioClient dioClient;
   final SharedPreferences? sharedPreferences;
 
   DataSyncRepo({required this.dioClient, required this.sharedPreferences});
 
+  /// Strips sensitive auth headers (`Authorization`, `Cookie`) before persisting
+  /// response metadata to local SQLite/SharedPreferences cache.
+  static Map<String, dynamic> sanitizeHeadersForCache(
+    Map<String, dynamic>? headers,
+  ) {
+    if (headers == null || headers.isEmpty) {
+      return <String, dynamic>{};
+    }
+    final Map<String, dynamic> sanitized = <String, dynamic>{};
+    headers.forEach((String key, dynamic value) {
+      final String lower = key.toLowerCase();
+      if (lower == 'authorization' || lower == 'cookie' || lower == 'set-cookie') {
+        return;
+      }
+      sanitized[key] = value;
+    });
+    return sanitized;
+  }
+
+  /// Multi-Zone & Language isolated cache key helper.
+  static String zoneCacheKey(
+    String uri, {
+    String? zoneId,
+    String? langCode,
+  }) {
+    final String cleanZone = (zoneId ?? '').trim();
+    final String cleanLang = (langCode ?? '').trim().toLowerCase();
+    final StringBuffer prefix = StringBuffer();
+    if (cleanZone.isNotEmpty) {
+      prefix.write('z:$cleanZone:');
+    }
+    if (cleanLang.isNotEmpty) {
+      prefix.write('l:$cleanLang:');
+    }
+    return prefix.isEmpty ? uri : '${prefix.toString()}:$uri';
+  }
+
+  String _cacheKey(String uri) => zoneCacheKey(
+        uri,
+        zoneId: dioClient.currentZoneId,
+        langCode: dioClient.langCode,
+      );
+
   @override
-  Future<ApiResponseModel<T>> fetchData<T>(String uri, DataSourceEnum source) async {
+  Future<ApiResponseModel<T>> fetchData<T>(
+    String uri,
+    DataSourceEnum source,
+  ) async {
     try {
-      return source == DataSourceEnum.client || _isACachesDisable() ? await _fetchFromClient<T>(uri) : await _fetchFromLocalCache<T>(uri);
+      return source == DataSourceEnum.client || _isACachesDisable()
+          ? await _fetchFromClient<T>(uri)
+          : await _fetchFromLocalCache<T>(uri);
     } catch (e) {
       debugPrint('DataSyncRepo: ===> $source $e ($uri)');
-
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
     }
   }
 
   Future<ApiResponseModel<T>> _fetchFromClient<T>(String uri) async {
     final response = await dioClient.get(uri);
+    final String cacheKey = _cacheKey(uri);
+    final Map<String, dynamic> safeHeaders =
+        sanitizeHeadersForCache(dioClient.dio?.options.headers);
 
-    // Prepare the cache data
     final cacheData = CacheResponseCompanion(
-      endPoint: Value(uri),
-      header: Value(jsonEncode(dioClient.dio?.options.headers)),
+      endPoint: Value(cacheKey),
+      header: Value(jsonEncode(safeHeaders)),
       response: Value(jsonEncode(response.data)),
       isSuccess: Value(response.statusCode == 200),
     );
 
-    // Cache the data based on the platform
     if (kIsWeb && _isWebCachesActive()) {
-      _cacheResponseWeb(uri, cacheData);
+      _cacheResponseWeb(cacheKey, cacheData);
     }
 
-    if(!kIsWeb && _isAppCachesActive()) {
-      await DbHelper.insertOrUpdate(id: uri, data: cacheData);
+    if (!kIsWeb && _isAppCachesActive()) {
+      await DbHelper.insertOrUpdate(id: cacheKey, data: cacheData);
     }
 
     return ApiResponseModel.withSuccess(response as T);
   }
 
-  bool _isWebCachesActive()=> (AppConstants.cachesType == LocalCachesTypeEnum.all || AppConstants.cachesType == LocalCachesTypeEnum.web);
-  bool _isAppCachesActive()=> (AppConstants.cachesType == LocalCachesTypeEnum.all || AppConstants.cachesType == LocalCachesTypeEnum.app);
-  bool _isACachesDisable() => AppConstants.cachesType == LocalCachesTypeEnum.none;
+  bool _isWebCachesActive() =>
+      (AppConstants.cachesType == LocalCachesTypeEnum.all ||
+          AppConstants.cachesType == LocalCachesTypeEnum.web);
+  bool _isAppCachesActive() =>
+      (AppConstants.cachesType == LocalCachesTypeEnum.all ||
+          AppConstants.cachesType == LocalCachesTypeEnum.app);
+  bool _isACachesDisable() =>
+      AppConstants.cachesType == LocalCachesTypeEnum.none;
 
-  void _cacheResponseWeb(String uri, CacheResponseCompanion cacheData) {
+  void _cacheResponseWeb(String cacheKey, CacheResponseCompanion cacheData) {
     final cacheJson = CacheResponseData(
       id: 0,
       endPoint: cacheData.endPoint.value,
@@ -66,19 +118,20 @@ class DataSyncRepo implements DataSyncRepoInterface{
       response: cacheData.response.value,
       isSuccess: true,
     ).toJson();
-    sharedPreferences?.setString(uri, jsonEncode(cacheJson));
+    sharedPreferences?.setString(cacheKey, jsonEncode(cacheJson));
   }
 
   Future<ApiResponseModel<T>> _fetchFromLocalCache<T>(String uri) async {
+    final String cacheKey = _cacheKey(uri);
     CacheResponseData? cacheData;
 
     if (kIsWeb) {
-      final cachedJson = sharedPreferences?.getString(uri);
+      final cachedJson = sharedPreferences?.getString(cacheKey);
       if (cachedJson != null) {
         cacheData = CacheResponseData.fromJson(jsonDecode(cachedJson));
       }
     } else {
-      cacheData = await database.getCacheResponseById(uri);
+      cacheData = await database.getCacheResponseById(cacheKey);
     }
 
     if (cacheData != null && cacheData.isSuccess) {
@@ -90,34 +143,26 @@ class DataSyncRepo implements DataSyncRepoInterface{
 
   @override
   Future add(value) {
-    // TODO: implement add
     throw UnimplementedError();
   }
 
   @override
   Future delete(int id) {
-    // TODO: implement delete
     throw UnimplementedError();
   }
 
   @override
   Future get(String id) {
-    // TODO: implement get
     throw UnimplementedError();
   }
 
   @override
   Future getList({int? offset = 1}) {
-    // TODO: implement getList
     throw UnimplementedError();
   }
 
   @override
   Future update(Map<String, dynamic> body, int id) {
-    // TODO: implement update
     throw UnimplementedError();
   }
-
-
-
 }

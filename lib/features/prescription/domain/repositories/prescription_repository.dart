@@ -13,10 +13,18 @@ class PrescriptionRepository {
   final DioClient? dioClient;
   PrescriptionRepository({required this.dioClient});
 
+  Map<String, dynamic>? _zoneHeaders() {
+    final String? activeZone = dioClient?.currentZoneId;
+    if (activeZone == null) return null;
+    return <String, dynamic>{AppConstants.zoneHeaderKey: activeZone};
+  }
+
   Future<ApiResponseModel> getList(int offset) async {
     try {
-      final response = await dioClient!
-          .get('${AppConstants.prescriptionUri}?limit=10&offset=$offset');
+      final response = await dioClient!.get(
+        '${AppConstants.prescriptionUri}?limit=10&offset=$offset',
+        options: Options(headers: _zoneHeaders()),
+      );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
@@ -79,6 +87,7 @@ class PrescriptionRepository {
         data: formData,
         options: Options(
           contentType: 'multipart/form-data',
+          headers: _zoneHeaders(),
           sendTimeout: const Duration(seconds: 60),
           receiveTimeout: const Duration(seconds: 60),
         ),
@@ -91,8 +100,10 @@ class PrescriptionRepository {
 
   Future<ApiResponseModel> delete(int id) async {
     try {
-      final response =
-          await dioClient!.delete('${AppConstants.prescriptionUri}/$id');
+      final response = await dioClient!.delete(
+        '${AppConstants.prescriptionUri}/$id',
+        options: Options(headers: _zoneHeaders()),
+      );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));

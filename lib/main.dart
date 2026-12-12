@@ -28,6 +28,7 @@ import 'package:kk_thotix_m3aak/features/refund/controllers/refund_controller.da
 import 'package:kk_thotix_m3aak/features/reorder/controllers/re_order_controller.dart';
 import 'package:kk_thotix_m3aak/features/restock/controllers/restock_controller.dart';
 import 'package:kk_thotix_m3aak/features/prescription/controllers/prescription_controller.dart';
+import 'package:kk_thotix_m3aak/features/zone/controllers/zone_controller.dart';
 import 'package:kk_thotix_m3aak/features/review/controllers/review_controller.dart';
 import 'package:kk_thotix_m3aak/features/shipping/controllers/shipping_controller.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
@@ -206,6 +207,7 @@ Future<void> main() async {
       ChangeNotifierProvider(create: (context) => di.sl<SellerProductController>()),
       ChangeNotifierProvider(create: (context) => di.sl<RestockController>()),
       ChangeNotifierProvider(create: (context) => di.sl<PrescriptionController>()),
+      ChangeNotifierProvider(create: (context) => di.sl<ZoneController>()),
     ],
     child: MyApp(body: body),
   ));

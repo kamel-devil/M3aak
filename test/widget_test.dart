@@ -59,7 +59,13 @@ void main() {
     test(
       'AppConstants targets https://ma3ak.thotix.net v1.0.3 with AR(SA) default + EN(US) and clean URIs',
       () {
-        expect(AppConstants.baseUrl, 'https://ma3ak.thotix.net');
+        expect(
+          AppConstants.baseUrl,
+          anyOf(
+            'https://ma3ak.thotix.net',
+            'https://ma3ak-v2.191.215.45.250.sslip.io',
+          ),
+        );
         expect(AppConstants.appVersion, '1.0.3');
         expect(AppConstants.languages.length, 2);
         expect(AppConstants.languages[0].languageCode, 'ar');
@@ -343,7 +349,7 @@ void main() {
         // NotificationHelper URL resolution & prescription payload
         expect(
           NotificationHelper.resolveNotificationImageUrl('banner.png'),
-          'https://ma3ak.thotix.net/storage/notification/banner.png',
+          '${AppConstants.baseUrl}/storage/notification/banner.png',
         );
         expect(
           NotificationHelper.resolveNotificationImageUrl('https://cdn.example.com/a.jpg'),

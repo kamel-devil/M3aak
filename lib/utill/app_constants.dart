@@ -10,7 +10,10 @@ class AppConstants {
   ///Flutter SDK 3.35.7
   static const LocalCachesTypeEnum cachesType = LocalCachesTypeEnum.all;
 
-  static const String baseUrl = 'https://ma3ak.thotix.net';
+  static const String baseUrl = String.fromEnvironment(
+    'BASE_URL',
+    defaultValue: 'https://ma3ak-v2.191.215.45.250.sslip.io',
+  );
 
   static const String googleServerClientId =
       '789170580509-dsa96r0sehnk7cs8esask5nrp6nfr8j5.apps.googleusercontent.com';
@@ -103,6 +106,10 @@ class AppConstants {
   static const String addToCartUri = '/api/v1/cart/add';
   static const String updateCartQuantityUri = '/api/v1/cart/update';
   static const String removeFromCartUri = '/api/v1/cart/remove';
+  static const String clearCartUri = '/api/v1/cart/remove-all';
+  static const String zonesUri = '/api/v1/zones';
+  static const String zoneDetectUri = '/api/v1/zones/detect';
+  static const String zoneSelectUri = '/api/v1/zones/select';
   static const String getShippingMethod = '/api/v1/shipping-method/by-seller';
   static const String chooseShippingMethod =
       '/api/v1/shipping-method/choose-for-order';
@@ -248,6 +255,7 @@ class AppConstants {
   static const String appleLoginEmail = 'apple_login_email';
   static const String guestCartId = 'guest_cart_id';
   static const String selectedZoneId = 'selected_zone_id';
+  static const String selectedZoneJson = 'selected_zone_json';
   static const String zoneHeaderKey = 'X-Zone-Id';
 
   // order status

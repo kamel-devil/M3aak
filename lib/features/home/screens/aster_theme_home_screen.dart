@@ -44,8 +44,11 @@ import 'package:kk_thotix_m3aak/features/search_product/controllers/search_produ
 import 'package:kk_thotix_m3aak/features/shop/controllers/shop_controller.dart';
 import 'package:kk_thotix_m3aak/features/shop/widgets/more_store_list_view.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
+import 'package:kk_thotix_m3aak/features/zone/controllers/zone_controller.dart';
+import 'package:kk_thotix_m3aak/features/zone/widgets/zone_picker_bottom_sheet.dart';
 import 'package:kk_thotix_m3aak/helper/route_healper.dart';
 import 'package:kk_thotix_m3aak/features/prescription/widgets/home_prescription_banner.dart';
+import 'package:kk_thotix_m3aak/localization/controllers/localization_controller.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
 import 'package:kk_thotix_m3aak/main.dart';
 import 'package:kk_thotix_m3aak/theme/controllers/theme_controller.dart';
@@ -180,11 +183,18 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
   }
 
   Future<void> _contactPharmacist() async {
-    final String rawPhone =
-        Provider.of<SplashController>(context, listen: false)
-                .configModel
-                ?.companyPhone ??
-            '';
+    String rawPhone = '';
+    try {
+      rawPhone = Provider.of<ZoneController>(context, listen: false)
+              .activeContactWhatsApp ??
+          '';
+    } catch (_) {}
+    if (rawPhone.isEmpty) {
+      rawPhone = Provider.of<SplashController>(context, listen: false)
+              .configModel
+              ?.companyPhone ??
+          '';
+    }
     final String waDigits =
         WhatsAppSupportButton.formatPhoneForWhatsApp(rawPhone);
     if (waDigits.isEmpty) {
@@ -235,6 +245,17 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
             .configModel!
             .businessMode ==
         "single";
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      try {
+        final ZoneController zoneController =
+            Provider.of<ZoneController>(context, listen: false);
+        if (zoneController.zones.isEmpty) {
+          zoneController.fetchZones();
+        }
+      } catch (_) {}
+    });
   }
 
   @override
@@ -263,20 +284,33 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
               backgroundColor: Colors.transparent,
               surfaceTintColor: Colors.transparent,
               titleSpacing: Dimensions.paddingSizeDefault,
-              toolbarHeight: 86,
+              toolbarHeight: 94,
               flexibleSpace: const HomeV2FrostedStrip(),
-              title: Consumer<ProfileController>(
-                builder: (context, _, __) => FadeSlideIn(
-                  offset: const Offset(0, -12),
-                  child: HomeV2Header(
-                    greeting: _greetingText(context),
-                    name: _displayName(context),
-                    onNotificationTap: () => RouterHelper.getNotificationRoute(
-                        action: RouteAction.push),
-                    onCartTap: () =>
-                        RouterHelper.getCartScreenRoute(action: RouteAction.push),
-                  ),
-                ),
+              title: Consumer2<ProfileController, ZoneController>(
+                builder: (context, _, zoneController, __) {
+                  final bool isArabic = Provider.of<LocalizationController>(
+                        context,
+                        listen: false,
+                      ).locale.languageCode ==
+                      'ar';
+                  final String zoneLabel =
+                      zoneController.selectedZone?.localizedName(isArabic) ??
+                          getTranslated('select_delivery_zone', context) ??
+                          (isArabic ? 'اختر المنطقة' : 'Select zone');
+                  return FadeSlideIn(
+                    offset: const Offset(0, -12),
+                    child: HomeV2Header(
+                      greeting: _greetingText(context),
+                      name: _displayName(context),
+                      zoneName: zoneLabel,
+                      onZoneTap: () => showZonePickerBottomSheet(context),
+                      onNotificationTap: () => RouterHelper.getNotificationRoute(
+                          action: RouteAction.push),
+                      onCartTap: () =>
+                          RouterHelper.getCartScreenRoute(action: RouteAction.push),
+                    ),
+                  );
+                },
               ),
             ),
 

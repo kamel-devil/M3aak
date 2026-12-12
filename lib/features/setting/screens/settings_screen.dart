@@ -3,7 +3,9 @@ import 'package:kk_thotix_m3aak/common/basewidget/custom_app_bar_widget.dart';
 import 'package:kk_thotix_m3aak/common/glass/glass_widgets.dart';
 import 'package:kk_thotix_m3aak/features/setting/widgets/select_language_bottom_sheet_widget.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
+import 'package:kk_thotix_m3aak/features/zone/controllers/zone_controller.dart';
 import 'package:kk_thotix_m3aak/helper/price_converter.dart';
+import 'package:kk_thotix_m3aak/helper/route_healper.dart';
 import 'package:kk_thotix_m3aak/localization/controllers/localization_controller.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
 import 'package:kk_thotix_m3aak/theme/app_palette.dart';
@@ -45,6 +47,23 @@ class SettingsScreen extends StatelessWidget {
             _GroupLabel(getTranslated('preferences', context) ?? ''),
             FadeSlideIn(
               child: _SettingsGroup(children: [
+                Consumer<ZoneController>(builder: (context, zoneController, _) {
+                  final bool isArabic = languageCode == 'ar';
+                  final String zoneValue =
+                      zoneController.selectedZone?.localizedName(isArabic) ??
+                          getTranslated('select_delivery_zone', context) ??
+                          (isArabic ? 'اختر المنطقة' : 'Select zone');
+                  return _SettingsRow(
+                    icon: Icons.location_on_rounded,
+                    color: AppPalette.primary,
+                    title: getTranslated('delivery_zone', context) ??
+                        (isArabic ? 'منطقة التوصيل' : 'Delivery Zone'),
+                    value: zoneValue,
+                    onTap: () => RouterHelper.getSelectZoneRoute(
+                      action: RouteAction.push,
+                    ),
+                  );
+                }),
                 _SettingsRow(
                   icon: Icons.language_rounded,
                   color: AppPalette.secondary,

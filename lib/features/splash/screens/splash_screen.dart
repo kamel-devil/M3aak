@@ -8,6 +8,7 @@ import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
 import 'package:kk_thotix_m3aak/features/splash/domain/models/config_model.dart';
+import 'package:kk_thotix_m3aak/features/zone/controllers/zone_controller.dart';
 import 'package:kk_thotix_m3aak/helper/network_info.dart';
 import 'package:kk_thotix_m3aak/helper/route_healper.dart';
 import 'package:kk_thotix_m3aak/main.dart';
@@ -72,10 +73,40 @@ class SplashScreenState extends State<SplashScreen> {
     // _onConnectivityChanged.cancel();
   }
 
+  void _goToDashboardOrZone({
+    RouteAction action = RouteAction.pushReplacement,
+  }) {
+    final BuildContext? ctx = Get.context;
+    if (ctx != null) {
+      try {
+        final ZoneController zoneController =
+            Provider.of<ZoneController>(ctx, listen: false);
+        if (zoneController.needsInitialZoneSelection) {
+          RouterHelper.getSelectZoneRoute(
+            action: action,
+            isInitialSelection: true,
+          );
+          return;
+        }
+      } catch (_) {}
+    }
+    RouterHelper.getDashboardRoute(action: action);
+  }
+
+  void _hydrateZoneFromConfig(ConfigModel? configModel) {
+    final BuildContext? ctx = Get.context;
+    if (ctx == null || configModel == null) return;
+    try {
+      Provider.of<ZoneController>(ctx, listen: false)
+          .hydrateFromConfig(configModel);
+    } catch (_) {}
+  }
+
   void _route() {
     NetworkInfo.checkConnectivity(context);
     Provider.of<SplashController>(context, listen: false).initConfig(context,
         (ConfigModel? configModel) {
+      _hydrateZoneFromConfig(configModel);
       String? minimumVersion = "0";
       UserAppVersionControl? appVersion =
           Provider.of<SplashController>(Get.context!, listen: false)
@@ -113,7 +144,7 @@ class SplashScreenState extends State<SplashScreen> {
           if (widget.body != null) {
             NotificationHelper.navigateFromNotificationBody(widget.body!);
           } else {
-            RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
+            _goToDashboardOrZone(action: RouteAction.pushReplacement);
           }
         } else if (Provider.of<SplashController>(Get.context!, listen: false)
             .showIntro()!) {
@@ -142,11 +173,11 @@ class SplashScreenState extends State<SplashScreen> {
             //   ),
             // );
 
-            RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
+            _goToDashboardOrZone(action: RouteAction.pushReplacement);
           } else {
             Provider.of<AuthController>(Get.context!, listen: false)
                 .getGuestIdUrl();
-            RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
+            _goToDashboardOrZone(action: RouteAction.pushReplacement);
 
             // Navigator.of(Get.context!).pushReplacement(
             //   PageRouteBuilder(
@@ -161,6 +192,7 @@ class SplashScreenState extends State<SplashScreen> {
       });
       //  });
     }, (ConfigModel? configModel) {
+      _hydrateZoneFromConfig(configModel);
       String? minimumVersion = "0";
       UserAppVersionControl? appVersion =
           Provider.of<SplashController>(Get.context!, listen: false)
@@ -195,7 +227,7 @@ class SplashScreenState extends State<SplashScreen> {
         if (widget.body != null) {
           NotificationHelper.navigateFromNotificationBody(widget.body!);
         } else {
-          RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
+          _goToDashboardOrZone(action: RouteAction.pushReplacement);
         }
       } else if (Provider.of<SplashController>(Get.context!, listen: false)
               .showIntro()! &&
@@ -222,11 +254,11 @@ class SplashScreenState extends State<SplashScreen> {
             Provider.of<AuthController>(Get.context!, listen: false)
                     .getGuestToken() !=
                 '1') {
-          RouterHelper.getDashboardRoute(action: RouteAction.pushReplacement);
+          _goToDashboardOrZone(action: RouteAction.pushReplacement);
         } else {
           Provider.of<AuthController>(Get.context!, listen: false)
               .getGuestIdUrl();
-          RouterHelper.getDashboardRoute(
+          _goToDashboardOrZone(
               action: RouteAction.pushNamedAndRemoveUntil);
         }
       }

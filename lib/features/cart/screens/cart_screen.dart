@@ -19,6 +19,7 @@ import 'package:kk_thotix_m3aak/features/cart/widgets/cart_widget.dart';
 import 'package:kk_thotix_m3aak/features/shipping/controllers/shipping_controller.dart';
 import 'package:kk_thotix_m3aak/features/shipping/widgets/shipping_method_bottom_sheet_widget.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
+import 'package:kk_thotix_m3aak/features/zone/controllers/zone_controller.dart';
 import 'package:kk_thotix_m3aak/helper/cart_healper.dart';
 import 'package:kk_thotix_m3aak/helper/price_converter.dart';
 import 'package:kk_thotix_m3aak/helper/route_healper.dart';
@@ -346,7 +347,12 @@ class CartScreenState extends State<CartScreen> {
                                       ),
                                     
                                     Row(children: [
-                                    if ((configProvider.configModel?.companyPhone ?? '').isNotEmpty) ...[
+                                    if ((WhatsAppSupportButton.resolveEffectivePhone(
+                                          zoneController: Provider.of<ZoneController>(context),
+                                          fallbackCompanyPhone: configProvider.configModel?.companyPhone,
+                                        ) ??
+                                        '')
+                                        .isNotEmpty) ...[
                                       WhatsAppSupportButton(
                                         compact: true,
                                         phoneNumber: configProvider.configModel?.companyPhone,

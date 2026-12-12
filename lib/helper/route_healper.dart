@@ -85,6 +85,7 @@ import 'package:kk_thotix_m3aak/features/support/widgets/support_ticket_type_wid
 import 'package:kk_thotix_m3aak/features/tracking/screens/tracking_result_screen.dart';
 import 'package:kk_thotix_m3aak/features/update/screen/update_screen.dart';
 import 'package:kk_thotix_m3aak/features/wallet/screens/add_fund_to_wallet_screen.dart';
+import 'package:kk_thotix_m3aak/features/zone/screens/select_zone_screen.dart';
 import 'package:kk_thotix_m3aak/main.dart';
 import 'package:provider/provider.dart';
 
@@ -165,6 +166,7 @@ class RouterHelper {
   static const String offlinePaymentScreen = '/offline-payment-screen';
   static const String shopOverviewScreen = '/shop-overview-screen';
   static const String languageScreen = '/language-screen';
+  static const String selectZoneScreen = '/select-zone';
 
   static const String signUp = '/sign-up';
   static const String digitalProduct = '/sign-up';
@@ -957,6 +959,15 @@ class RouterHelper {
     return _navigateRoute('$languageScreen?$query', route: action);
   }
 
+  static String getSelectZoneRoute(
+      {RouteAction? action, bool isInitialSelection = false}) {
+    final params = <String, String>{
+      'isInitialSelection': isInitialSelection.toString(),
+    };
+    final query = params.entries.map((e) => '${e.key}=${e.value}').join('&');
+    return _navigateRoute('$selectZoneScreen?$query', route: action);
+  }
+
   static String _navigateRoute(String path,
       {RouteAction? route = RouteAction.push, Map<String, dynamic>? extra}) {
     if (route == RouteAction.pushNamedAndRemoveUntil) {
@@ -1694,6 +1705,14 @@ class RouterHelper {
             final fromSetting =
                 state.uri.queryParameters['fromSetting'] == 'true';
             return LanguageScreen(fromSetting: fromSetting);
+          },
+        ),
+        GoRoute(
+          path: selectZoneScreen,
+          builder: (context, state) {
+            final isInitialSelection =
+                state.uri.queryParameters['isInitialSelection'] == 'true';
+            return SelectZoneScreen(isInitialSelection: isInitialSelection);
           },
         ),
       ]);

@@ -11,7 +11,13 @@ void main() {
     test('AppConstants preserves M3aak HTTPS domain and brand identity', () {
       expect(AppConstants.appName, 'M3aak');
       expect(AppConstants.slogan, 'M3aak Marketplace');
-      expect(AppConstants.baseUrl, 'https://ma3ak.thotix.net');
+      expect(
+        AppConstants.baseUrl,
+        anyOf(
+          'https://ma3ak.thotix.net',
+          'https://ma3ak-v2.191.215.45.250.sslip.io',
+        ),
+      );
       expect(AppConstants.baseUrl.startsWith('https://'), isTrue);
       expect(
         AppConstants.baseUrl.contains('adel-pharmacy'),

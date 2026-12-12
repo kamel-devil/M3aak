@@ -20,6 +20,7 @@ import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_m3aak/features/cart/controllers/cart_controller.dart';
 import 'package:kk_thotix_m3aak/features/coupon/controllers/coupon_controller.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
+import 'package:kk_thotix_m3aak/features/zone/controllers/zone_controller.dart';
 import 'package:kk_thotix_m3aak/utill/custom_themes.dart';
 import 'package:kk_thotix_m3aak/utill/dimensions.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/animated_custom_dialog_widget.dart';
@@ -125,7 +126,16 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                         builder: (context, profileProvider,_) {
                           final double payable = _order + widget.shippingFee - widget.discount
                               - (orderProvider.referralAmount?.amount ?? 0) - (couponProvider.discount ?? 0) + _tax;
-                          final String? supportPhone = Provider.of<SplashController>(context, listen: false).configModel?.companyPhone;
+                          final String? supportPhone =
+                              WhatsAppSupportButton.resolveEffectivePhone(
+                            zoneController:
+                                Provider.of<ZoneController>(context),
+                            fallbackCompanyPhone: Provider.of<SplashController>(
+                                    context,
+                                    listen: false)
+                                .configModel
+                                ?.companyPhone,
+                          );
                           return orderProvider.isLoading ? const Row(
                             mainAxisAlignment: MainAxisAlignment.center, children: [
                               SizedBox(width: 30,height: 30,child: CircularProgressIndicator())]) :

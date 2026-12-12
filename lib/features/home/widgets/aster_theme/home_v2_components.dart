@@ -21,12 +21,16 @@ class HomeV2Header extends StatelessWidget {
     required this.name,
     required this.onNotificationTap,
     required this.onCartTap,
+    this.zoneName,
+    this.onZoneTap,
   });
 
   final String greeting;
   final String name;
   final VoidCallback onNotificationTap;
   final VoidCallback onCartTap;
+  final String? zoneName;
+  final VoidCallback? onZoneTap;
 
   @override
   Widget build(BuildContext context) {
@@ -79,12 +83,62 @@ class HomeV2Header extends StatelessWidget {
               const SizedBox(width: 6),
               const _WavingHand(),
             ]),
-            Text(
-              getTranslated('always_here_for_your_health', context) ?? '',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: textRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall + 1, color: hint),
-            ),
+            if (onZoneTap != null && zoneName != null && zoneName!.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: PressableScale(
+                  scale: .95,
+                  onTap: onZoneTap,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppPalette.tint(context),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: AppPalette.primary.withValues(alpha: .22),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Icon(
+                          Icons.location_on_rounded,
+                          size: 13,
+                          color: AppPalette.brandInk(context),
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            zoneName!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textBold.copyWith(
+                              fontSize: Dimensions.fontSizeExtraSmall + 1,
+                              color: AppPalette.brandInk(context),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 15,
+                          color: AppPalette.brandInk(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              )
+            else
+              Text(
+                getTranslated('always_here_for_your_health', context) ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textRegular.copyWith(fontSize: Dimensions.fontSizeExtraSmall + 1, color: hint),
+              ),
           ],
         ),
       ),

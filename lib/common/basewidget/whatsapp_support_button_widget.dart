@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
+import 'package:kk_thotix_m3aak/features/zone/controllers/zone_controller.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
 import 'package:kk_thotix_m3aak/utill/custom_themes.dart';
 import 'package:kk_thotix_m3aak/utill/dimensions.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class WhatsAppSupportButton extends StatefulWidget {
@@ -12,11 +15,16 @@ class WhatsAppSupportButton extends StatefulWidget {
   final EdgeInsets? padding;
   final VoidCallback? onTap;
 
+  /// When true (default), prefers the active delivery zone's WhatsApp/phone
+  /// from [ZoneController] before falling back to [phoneNumber] and global config.
+  final bool preferZoneContact;
+
   /// Square icon-only variant, used beside primary actions.
   final bool compact;
 
   const WhatsAppSupportButton({
     this.compact = false,
+    this.preferZoneContact = true,
     super.key,
     this.phoneNumber,
     this.orderNumber,
@@ -25,6 +33,32 @@ class WhatsAppSupportButton extends StatefulWidget {
     this.padding,
     this.onTap,
   });
+
+  static String? _cleanNonEmpty(String? raw) {
+    final String trimmed = (raw ?? '').trim();
+    if (trimmed.isEmpty || trimmed.toLowerCase() == 'null') return null;
+    return trimmed;
+  }
+
+  /// Resolves the best WhatsApp support phone number:
+  /// 1. Active zone's `contact.whatsapp` / `contact.phone` (when [preferZoneContact])
+  /// 2. Explicitly passed [explicitPhone]
+  /// 3. Global `SplashController.configModel?.companyPhone`
+  static String? resolveEffectivePhone({
+    ZoneController? zoneController,
+    String? explicitPhone,
+    String? fallbackCompanyPhone,
+    bool preferZoneContact = true,
+  }) {
+    if (preferZoneContact) {
+      final String? zoneNumber =
+          _cleanNonEmpty(zoneController?.selectedZone?.contact?.effectiveWhatsApp);
+      if (zoneNumber != null) return zoneNumber;
+    }
+    return _cleanNonEmpty(explicitPhone) ??
+        _cleanNonEmpty(zoneController?.activeContactWhatsApp) ??
+        _cleanNonEmpty(fallbackCompanyPhone);
+  }
 
   /// Normalizes Egyptian (and international) phone numbers into digits-only
   /// format expected by `https://wa.me/<digits>` (no leading `+` or `00`).
@@ -116,9 +150,27 @@ class _WhatsAppSupportButtonState extends State<WhatsAppSupportButton> {
     return message;
   }
 
+  T? _tryWatch<T>(BuildContext context) {
+    try {
+      return Provider.of<T>(context);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (widget.phoneNumber == null || widget.phoneNumber!.isEmpty) {
+    final ZoneController? zoneController = _tryWatch<ZoneController>(context);
+    final SplashController? splashController =
+        _tryWatch<SplashController>(context);
+    final String? effectivePhone = WhatsAppSupportButton.resolveEffectivePhone(
+      zoneController: zoneController,
+      explicitPhone: widget.phoneNumber,
+      fallbackCompanyPhone: splashController?.configModel?.companyPhone,
+      preferZoneContact: widget.preferZoneContact,
+    );
+
+    if (effectivePhone == null || effectivePhone.isEmpty) {
       return const SizedBox.shrink();
     }
 
@@ -142,7 +194,7 @@ class _WhatsAppSupportButtonState extends State<WhatsAppSupportButton> {
             ),
             onTap: () {
               widget.onTap?.call();
-              _launchWhatsApp(widget.phoneNumber!, _buildMessage());
+              _launchWhatsApp(effectivePhone, _buildMessage());
             },
             child: const SizedBox(
               width: 54,
@@ -199,7 +251,7 @@ class _WhatsAppSupportButtonState extends State<WhatsAppSupportButton> {
           child: InkWell(
             onTap: () {
               widget.onTap?.call();
-              _launchWhatsApp(widget.phoneNumber!, _buildMessage());
+              _launchWhatsApp(effectivePhone, _buildMessage());
             },
             borderRadius: BorderRadius.circular(12),
             child: Padding(

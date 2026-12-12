@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:kk_thotix_m3aak/data/model/image_full_url.dart';
 import 'package:kk_thotix_m3aak/features/shop/domain/enums/vacation_duration_type.dart';
+import 'package:kk_thotix_m3aak/features/zone/domain/models/zone_model.dart';
 
 class ConfigModel {
   String? brandSetting;
@@ -88,6 +89,9 @@ class ConfigModel {
   int? systemImageFileUploadMaxSize;
   int? systemGeneralFileUploadMaxSize;
   String? orderInstructions;
+  bool? multiZoneEnabled;
+  int? zonesCount;
+  ZoneModel? currentZone;
 
 
   ConfigModel(
@@ -174,7 +178,10 @@ class ConfigModel {
         this.systemTaxIncludeStatus,
         this.systemImageFileUploadMaxSize,
         this.systemGeneralFileUploadMaxSize,
-        this.orderInstructions
+        this.orderInstructions,
+        this.multiZoneEnabled,
+        this.zonesCount,
+        this.currentZone
       });
 
   ConfigModel.fromJson(Map<String, dynamic> json) {
@@ -376,6 +383,19 @@ class ConfigModel {
     systemImageFileUploadMaxSize = int.tryParse(json['system_image_file_upload_max_size'].toString());
     systemGeneralFileUploadMaxSize = int.tryParse(json['system_general_file_upload_max_size'].toString());
     orderInstructions = json['order_instructions']?.toString();
+    if (json['multi_zone_enabled'] != null) {
+      final dynamic rawMulti = json['multi_zone_enabled'];
+      multiZoneEnabled = rawMulti == true ||
+          rawMulti == 1 ||
+          rawMulti.toString().toLowerCase() == 'true';
+    }
+    if (json['zones_count'] != null) {
+      zonesCount = int.tryParse(json['zones_count'].toString());
+    }
+    if (json['current_zone'] is Map<String, dynamic>) {
+      currentZone =
+          ZoneModel.fromJson(json['current_zone'] as Map<String, dynamic>);
+    }
   }
 
 }

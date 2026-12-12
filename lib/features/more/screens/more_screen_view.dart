@@ -8,7 +8,9 @@ import 'package:kk_thotix_m3aak/features/more/widgets/title_button_widget.dart';
 import 'package:kk_thotix_m3aak/features/profile/controllers/profile_contrroller.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
 import 'package:kk_thotix_m3aak/features/splash/domain/models/business_pages_model.dart';
+import 'package:kk_thotix_m3aak/features/zone/controllers/zone_controller.dart';
 import 'package:kk_thotix_m3aak/helper/route_healper.dart';
+import 'package:kk_thotix_m3aak/localization/controllers/localization_controller.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
 import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:kk_thotix_m3aak/theme/controllers/theme_controller.dart';
@@ -84,6 +86,62 @@ class _MoreScreenState extends State<MoreScreen> {
                 // General
                 const _SectionTitle(titleKey: 'general'),
                 _MenuGroup(index: 1, children: [
+                  Consumer<ZoneController>(
+                    builder: (context, zoneController, _) {
+                      final bool isArabic = Provider.of<LocalizationController>(
+                            context,
+                            listen: false,
+                          ).locale.languageCode ==
+                          'ar';
+                      final String zoneName =
+                          zoneController.selectedZone?.localizedName(isArabic) ??
+                              getTranslated('select_delivery_zone', context) ??
+                              (isArabic ? 'اختر المنطقة' : 'Select zone');
+                      return MenuButtonWidget(
+                        image: Images.address,
+                        icon: Icons.location_on_rounded,
+                        color: AppPalette.primary,
+                        title: getTranslated('delivery_zone', context) ??
+                            (isArabic ? 'منطقة التوصيل' : 'Delivery Zone'),
+                        onTap: () => RouterHelper.getSelectZoneRoute(
+                          action: RouteAction.push,
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Container(
+                              constraints: const BoxConstraints(maxWidth: 120),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppPalette.tint(context),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                zoneName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textBold.copyWith(
+                                  fontSize: Dimensions.fontSizeExtraSmall + 1,
+                                  color: AppPalette.brandInk(context),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Icon(
+                              isArabic
+                                  ? Icons.chevron_left_rounded
+                                  : Icons.chevron_right_rounded,
+                              size: 20,
+                              color: Theme.of(context).hintColor,
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
                   MenuButtonWidget(
                     image: Images.trackOrderIcon,
                     color: AppPalette.secondary,

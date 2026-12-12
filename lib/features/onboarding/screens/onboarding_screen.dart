@@ -4,6 +4,7 @@ import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_m3aak/features/onboarding/controllers/onboarding_controller.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
+import 'package:kk_thotix_m3aak/features/zone/controllers/zone_controller.dart';
 import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:kk_thotix_m3aak/utill/custom_themes.dart';
 import 'package:kk_thotix_m3aak/utill/dimensions.dart';
@@ -19,6 +20,17 @@ class OnBoardingScreen extends StatelessWidget {
   void _finish(BuildContext context) {
     Provider.of<SplashController>(context, listen: false).disableIntro();
     Provider.of<AuthController>(context, listen: false).getGuestIdUrl();
+    try {
+      final ZoneController zoneController =
+          Provider.of<ZoneController>(context, listen: false);
+      if (zoneController.needsInitialZoneSelection) {
+        RouterHelper.getSelectZoneRoute(
+          action: RouteAction.pushNamedAndRemoveUntil,
+          isInitialSelection: true,
+        );
+        return;
+      }
+    } catch (_) {}
     RouterHelper.getDashboardRoute(action: RouteAction.pushNamedAndRemoveUntil);
   }
 

@@ -58,7 +58,7 @@ class DataSyncRepo implements DataSyncRepoInterface {
 
   String _cacheKey(String uri) => zoneCacheKey(
         uri,
-        zoneId: dioClient.currentZoneId,
+        zoneId: dioClient.currentZoneId ?? 'all',
         langCode: dioClient.langCode,
       );
 

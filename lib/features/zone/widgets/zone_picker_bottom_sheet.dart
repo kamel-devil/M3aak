@@ -32,6 +32,7 @@ class ZonePickerBottomSheet extends StatefulWidget {
 class _ZonePickerBottomSheetState extends State<ZonePickerBottomSheet> {
   final TextEditingController _searchController = TextEditingController();
   String _query = '';
+  String _selectedGov = '';
 
   @override
   void initState() {
@@ -131,9 +132,27 @@ class _ZonePickerBottomSheetState extends State<ZonePickerBottomSheet> {
 
     return Consumer<ZoneController>(
       builder: (BuildContext context, ZoneController zoneController, _) {
-        final List<ZoneModel> filtered = zoneController.activeZones
-            .where((ZoneModel z) => z.matchesQuery(_query))
-            .toList();
+        final String otherLabel = getTranslated('other_areas', context) ??
+            (isArabic ? 'مناطق أخرى' : 'Other Areas');
+        final List<ZoneModel> allActive = zoneController.activeZones;
+        final Map<String, int> govCounts = <String, int>{};
+        for (final ZoneModel z in allActive) {
+          final String g = z.localizedGovernorate(isArabic).trim();
+          final String key = g.isEmpty ? otherLabel : g;
+          govCounts[key] = (govCounts[key] ?? 0) + 1;
+        }
+        if (_selectedGov.isNotEmpty && !govCounts.containsKey(_selectedGov)) {
+          _selectedGov = '';
+        }
+
+        final List<ZoneModel> filtered = allActive.where((ZoneModel z) {
+          if (_selectedGov.isNotEmpty) {
+            final String g = z.localizedGovernorate(isArabic).trim();
+            final String key = g.isEmpty ? otherLabel : g;
+            if (key != _selectedGov) return false;
+          }
+          return z.matchesQuery(_query);
+        }).toList();
         final ZoneDetectResponse? detectResp =
             zoneController.lastDetectResponse;
 
@@ -225,7 +244,7 @@ class _ZonePickerBottomSheetState extends State<ZonePickerBottomSheet> {
                     ),
                   ),
 
-                  // Quick GPS auto-detect button
+                  // Quick GPS auto-detect hero card
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 18),
                     child: PressableScale(
@@ -241,46 +260,100 @@ class _ZonePickerBottomSheetState extends State<ZonePickerBottomSheet> {
                         ),
                         decoration: BoxDecoration(
                           gradient: AppPalette.brandGradient,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: AppPalette.primaryDeep
+                                  .withValues(alpha: .26),
+                              blurRadius: 16,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
                         ),
                         child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
                           children: <Widget>[
-                            if (zoneController.isDetecting)
-                              const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2.2,
-                                  color: AppPalette.secondary,
-                                ),
-                              )
-                            else
-                              const Icon(
-                                Icons.my_location_rounded,
-                                color: AppPalette.secondary,
-                                size: 20,
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: .16),
+                                borderRadius: BorderRadius.circular(12),
                               ),
-                            const SizedBox(width: 10),
-                            Flexible(
-                              child: Text(
-                                zoneController.isDetecting
-                                    ? (getTranslated(
-                                            'detecting_your_location', context) ??
+                              child: Center(
+                                child: zoneController.isDetecting
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.2,
+                                          color: AppPalette.secondary,
+                                        ),
+                                      )
+                                    : const Icon(
+                                        Icons.my_location_rounded,
+                                        color: AppPalette.secondary,
+                                        size: 21,
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  Text(
+                                    zoneController.isDetecting
+                                        ? (getTranslated(
+                                                'detecting_your_location',
+                                                context) ??
+                                            (isArabic
+                                                ? 'جارٍ تحديد موقعك...'
+                                                : 'Detecting your location...'))
+                                        : (getTranslated(
+                                                'detect_my_location_gps',
+                                                context) ??
+                                            (isArabic
+                                                ? 'تحديد موقعي تلقائياً (GPS)'
+                                                : 'Detect My Location (GPS)')),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textBold.copyWith(
+                                      color: Colors.white,
+                                      fontSize: Dimensions.fontSizeDefault,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    getTranslated(
+                                            'gps_detect_subtitle', context) ??
                                         (isArabic
-                                            ? 'جارٍ تحديد موقعك...'
-                                            : 'Detecting your location...'))
-                                    : (getTranslated(
-                                            'detect_my_location_gps', context) ??
-                                        (isArabic
-                                            ? 'تحديد موقعي تلقائياً (GPS)'
-                                            : 'Detect My Location (GPS)')),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textBold.copyWith(
-                                  color: Colors.white,
-                                  fontSize: Dimensions.fontSizeDefault,
-                                ),
+                                            ? 'نحدد أقرب فرع وصيدليات منطقتك تلقائياً'
+                                            : 'Find your nearest branch & pharmacies automatically'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textRegular.copyWith(
+                                      color:
+                                          Colors.white.withValues(alpha: .82),
+                                      fontSize: Dimensions.fontSizeExtraSmall,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              width: 30,
+                              height: 30,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: .16),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                isArabic
+                                    ? Icons.arrow_back_rounded
+                                    : Icons.arrow_forward_rounded,
+                                color: Colors.white,
+                                size: 16,
                               ),
                             ),
                           ],
@@ -329,26 +402,85 @@ class _ZonePickerBottomSheetState extends State<ZonePickerBottomSheet> {
                       ),
                     ),
 
-                  if (zoneController.activeZones.length > 4)
+                  if (allActive.length > 2)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
+                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 2),
                       child: TextField(
                         controller: _searchController,
                         onChanged: (String v) => setState(() => _query = v),
                         decoration: InputDecoration(
                           isDense: true,
-                          prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 11,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search_rounded,
+                            size: 20,
+                            color: AppPalette.brandInk(context),
+                          ),
+                          suffixIcon: _query.isNotEmpty
+                              ? IconButton(
+                                  icon:
+                                      const Icon(Icons.close_rounded, size: 18),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() => _query = '');
+                                  },
+                                )
+                              : null,
                           hintText: getTranslated('search_zone_hint', context) ??
                               (isArabic
                                   ? 'ابحث عن المنطقة أو المحافظة...'
                                   : 'Search zone or governorate...'),
+                          hintStyle: textRegular.copyWith(
+                            color: hint,
+                            fontSize: Dimensions.fontSizeSmall,
+                          ),
                           filled: true,
                           fillColor: AppPalette.tint(context),
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(15),
                             borderSide: BorderSide.none,
                           ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(15),
+                            borderSide: const BorderSide(
+                              color: AppPalette.primary,
+                              width: 1.4,
+                            ),
+                          ),
                         ),
+                      ),
+                    ),
+
+                  // Quick Governorate Filter Chips
+                  if (govCounts.length > 1)
+                    SizedBox(
+                      height: 44,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.fromLTRB(18, 8, 18, 2),
+                        children: <Widget>[
+                          _SheetGovChip(
+                            label: getTranslated('all_governorates', context) ??
+                                (isArabic ? 'كل المناطق' : 'All Areas'),
+                            count: allActive.length,
+                            selected: _selectedGov.isEmpty,
+                            onTap: () => setState(() => _selectedGov = ''),
+                          ),
+                          for (final MapEntry<String, int> entry
+                              in govCounts.entries) ...<Widget>[
+                            const SizedBox(width: 8),
+                            _SheetGovChip(
+                              label: entry.key,
+                              count: entry.value,
+                              selected: _selectedGov == entry.key,
+                              onTap: () =>
+                                  setState(() => _selectedGov = entry.key),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
 
@@ -411,6 +543,7 @@ class _ZonePickerBottomSheetState extends State<ZonePickerBottomSheet> {
                               zone.localizedGovernorate(isArabic);
                           final String? hours =
                               zone.localizedWorkingHours(isArabic);
+                          final String? phone = zone.contact?.effectivePhone;
 
                           return PressableScale(
                             onTap: zoneController.isSelecting
@@ -420,74 +553,262 @@ class _ZonePickerBottomSheetState extends State<ZonePickerBottomSheet> {
                               duration: const Duration(milliseconds: 180),
                               padding: const EdgeInsets.all(14),
                               decoration: BoxDecoration(
+                                gradient: isSelected
+                                    ? LinearGradient(
+                                        colors: <Color>[
+                                          AppPalette.primary.withValues(
+                                            alpha: AppPalette.isDark(context)
+                                                ? .26
+                                                : .09,
+                                          ),
+                                          Theme.of(context).cardColor,
+                                        ],
+                                        begin: AlignmentDirectional.topStart,
+                                        end: AlignmentDirectional.bottomEnd,
+                                      )
+                                    : null,
                                 color: isSelected
-                                    ? AppPalette.primary.withValues(alpha: .08)
+                                    ? null
                                     : AppPalette.tint(context)
-                                        .withValues(alpha: .55),
-                                borderRadius: BorderRadius.circular(18),
+                                        .withValues(alpha: .48),
+                                borderRadius: BorderRadius.circular(19),
                                 border: Border.all(
                                   color: isSelected
                                       ? AppPalette.primary
                                       : AppPalette.glassBorder(context),
-                                  width: isSelected ? 1.6 : 1,
+                                  width: isSelected ? 1.7 : 1,
                                 ),
+                                boxShadow: isSelected
+                                    ? <BoxShadow>[
+                                        BoxShadow(
+                                          color: AppPalette.primary
+                                              .withValues(alpha: .14),
+                                          blurRadius: 14,
+                                          offset: const Offset(0, 5),
+                                        ),
+                                      ]
+                                    : null,
                               ),
-                              child: Row(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: <Widget>[
-                                  Container(
-                                    width: 42,
-                                    height: 42,
-                                    decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? AppPalette.primary
-                                          : AppPalette.primary
-                                              .withValues(alpha: .12),
-                                      borderRadius: BorderRadius.circular(13),
-                                    ),
-                                    child: Icon(
-                                      Icons.location_city_rounded,
-                                      size: 21,
-                                      color: isSelected
-                                          ? AppPalette.secondary
-                                          : AppPalette.brandInk(context),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: <Widget>[
-                                        Row(
+                                  Row(
+                                    children: <Widget>[
+                                      Container(
+                                        width: 44,
+                                        height: 44,
+                                        decoration: BoxDecoration(
+                                          gradient: isSelected
+                                              ? AppPalette.brandGradient
+                                              : null,
+                                          color: isSelected
+                                              ? null
+                                              : AppPalette.primary
+                                                  .withValues(alpha: .11),
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                        ),
+                                        child: Icon(
+                                          isSelected
+                                              ? Icons.location_on_rounded
+                                              : Icons.location_city_rounded,
+                                          size: 22,
+                                          color: isSelected
+                                              ? AppPalette.secondary
+                                              : AppPalette.brandInk(context),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: <Widget>[
-                                            Flexible(
-                                              child: Text(
-                                                zone.localizedName(isArabic),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: textBold.copyWith(
-                                                  fontSize:
-                                                      Dimensions.fontSizeDefault,
-                                                  color: ink,
-                                                ),
+                                            Text(
+                                              zone.localizedName(isArabic),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: textBold.copyWith(
+                                                fontSize: Dimensions
+                                                    .fontSizeDefault + 0.5,
+                                                color: ink,
                                               ),
                                             ),
                                             if (gov.isNotEmpty) ...<Widget>[
-                                              const SizedBox(width: 6),
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                  horizontal: 7,
-                                                  vertical: 2,
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                gov,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: textMedium.copyWith(
+                                                  fontSize: Dimensions
+                                                      .fontSizeExtraSmall + 0.5,
+                                                  color: hint,
                                                 ),
-                                                decoration: BoxDecoration(
-                                                  color: AppPalette.primary
-                                                      .withValues(alpha: .10),
-                                                  borderRadius:
-                                                      BorderRadius.circular(8),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      if (isSelected)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 9,
+                                            vertical: 4,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            gradient: AppPalette.brandGradient,
+                                            borderRadius:
+                                                BorderRadius.circular(20),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: <Widget>[
+                                              const Icon(
+                                                Icons.check_circle_rounded,
+                                                color: AppPalette.secondary,
+                                                size: 13,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Text(
+                                                getTranslated('current_zone',
+                                                        context) ??
+                                                    (isArabic
+                                                        ? 'منطقتك'
+                                                        : 'Current'),
+                                                style: textBold.copyWith(
+                                                  fontSize: 10.5,
+                                                  color: Colors.white,
                                                 ),
+                                              ),
+                                            ],
+                                          ),
+                                        )
+                                      else
+                                        Container(
+                                          width: 30,
+                                          height: 30,
+                                          decoration: BoxDecoration(
+                                            color: AppPalette.tint(context),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            isArabic
+                                                ? Icons.chevron_left_rounded
+                                                : Icons.chevron_right_rounded,
+                                            color: hint,
+                                            size: 20,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Divider(
+                                    height: 1,
+                                    color: AppPalette.glassBorder(context)
+                                        .withValues(alpha: .7),
+                                  ),
+                                  const SizedBox(height: 9),
+                                  Wrap(
+                                    spacing: 8,
+                                    runSpacing: 6,
+                                    children: <Widget>[
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3.5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppPalette.success
+                                              .withValues(alpha: .12),
+                                          borderRadius:
+                                              BorderRadius.circular(20),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: <Widget>[
+                                            const Icon(
+                                              Icons.local_pharmacy_rounded,
+                                              size: 13,
+                                              color: AppPalette.success,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              zone.localizedPharmaciesLabel(
+                                                isArabic,
+                                              ),
+                                              style: textBold.copyWith(
+                                                fontSize: Dimensions
+                                                    .fontSizeExtraSmall,
+                                                color: AppPalette.success,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      if (hours != null && hours.isNotEmpty)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3.5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppPalette.tint(context),
+                                            borderRadius:
+                                                BorderRadius.circular(20),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: <Widget>[
+                                              Icon(
+                                                Icons.schedule_rounded,
+                                                size: 12.5,
+                                                color: hint,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Flexible(
                                                 child: Text(
-                                                  gov,
+                                                  hours,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: textMedium.copyWith(
+                                                    fontSize: Dimensions
+                                                        .fontSizeExtraSmall,
+                                                    color: hint,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      if (phone != null && phone.isNotEmpty)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 8,
+                                            vertical: 3.5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppPalette.tint(context),
+                                            borderRadius:
+                                                BorderRadius.circular(20),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: <Widget>[
+                                              Icon(
+                                                Icons.call_rounded,
+                                                size: 12,
+                                                color: AppPalette.brandInk(
+                                                    context),
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Directionality(
+                                                textDirection:
+                                                    TextDirection.ltr,
+                                                child: Text(
+                                                  phone,
                                                   style: textMedium.copyWith(
                                                     fontSize: Dimensions
                                                         .fontSizeExtraSmall,
@@ -497,76 +818,10 @@ class _ZonePickerBottomSheetState extends State<ZonePickerBottomSheet> {
                                                 ),
                                               ),
                                             ],
-                                          ],
+                                          ),
                                         ),
-                                        const SizedBox(height: 4),
-                                        Wrap(
-                                          spacing: 10,
-                                          runSpacing: 4,
-                                          children: <Widget>[
-                                            Row(
-                                              mainAxisSize: MainAxisSize.min,
-                                              children: <Widget>[
-                                                const Icon(
-                                                  Icons.local_pharmacy_rounded,
-                                                  size: 13,
-                                                  color: AppPalette.success,
-                                                ),
-                                                const SizedBox(width: 4),
-                                                Text(
-                                                  '${zone.pharmaciesCount} ${getTranslated('available_pharmacies', context) ?? (isArabic ? 'صيدلية' : 'pharmacies')}',
-                                                  style: textRegular.copyWith(
-                                                    fontSize: Dimensions
-                                                        .fontSizeExtraSmall,
-                                                    color: hint,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            if (hours != null &&
-                                                hours.isNotEmpty)
-                                              Row(
-                                                mainAxisSize: MainAxisSize.min,
-                                                children: <Widget>[
-                                                  Icon(
-                                                    Icons.schedule_rounded,
-                                                    size: 13,
-                                                    color: hint,
-                                                  ),
-                                                  const SizedBox(width: 4),
-                                                  Text(
-                                                    hours,
-                                                    maxLines: 1,
-                                                    overflow:
-                                                        TextOverflow.ellipsis,
-                                                    style: textRegular.copyWith(
-                                                      fontSize: Dimensions
-                                                          .fontSizeExtraSmall,
-                                                      color: hint,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 8),
-                                  if (isSelected)
-                                    const Icon(
-                                      Icons.check_circle_rounded,
-                                      color: AppPalette.primary,
-                                      size: 24,
-                                    )
-                                  else
-                                    Icon(
-                                      isArabic
-                                          ? Icons.chevron_left_rounded
-                                          : Icons.chevron_right_rounded,
-                                      color: hint,
-                                      size: 22,
-                                    ),
                                 ],
                               ),
                             ),
@@ -580,6 +835,71 @@ class _ZonePickerBottomSheetState extends State<ZonePickerBottomSheet> {
           ),
         );
       },
+    );
+  }
+}
+
+class _SheetGovChip extends StatelessWidget {
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _SheetGovChip({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          gradient: selected ? AppPalette.brandGradient : null,
+          color: selected ? null : AppPalette.tint(context),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected
+                ? AppPalette.primary
+                : AppPalette.glassBorder(context),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              label,
+              style: textBold.copyWith(
+                fontSize: Dimensions.fontSizeSmall,
+                color: selected ? Colors.white : AppPalette.brandInk(context),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(
+                color: selected
+                    ? Colors.white.withValues(alpha: .22)
+                    : AppPalette.primary.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '$count',
+                style: textBold.copyWith(
+                  fontSize: 10.5,
+                  color:
+                      selected ? Colors.white : AppPalette.brandInk(context),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

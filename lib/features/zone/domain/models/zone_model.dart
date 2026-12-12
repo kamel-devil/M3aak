@@ -255,6 +255,22 @@ class ZoneModel {
   String? localizedWorkingHours(bool isArabic) =>
       contact?.localizedWorkingHours(isArabic);
 
+  /// Grammatically accurate localized pharmacy count label (Arabic singular/dual/plural & English).
+  String localizedPharmaciesLabel(bool isArabic) {
+    if (pharmaciesCount <= 0) {
+      return isArabic ? 'الصيدلية المركزية' : 'Central catalog';
+    }
+    if (isArabic) {
+      if (pharmaciesCount == 1) return 'صيدلية واحدة';
+      if (pharmaciesCount == 2) return 'صيدليتان';
+      if (pharmaciesCount >= 3 && pharmaciesCount <= 10) {
+        return '$pharmaciesCount صيدليات';
+      }
+      return '$pharmaciesCount صيدلية';
+    }
+    return pharmaciesCount == 1 ? '1 pharmacy' : '$pharmaciesCount pharmacies';
+  }
+
   /// Matches free-text search against Arabic/English zone names, governorates, and code.
   bool matchesQuery(String rawQuery) {
     final String q = rawQuery.trim().toLowerCase();

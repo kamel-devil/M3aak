@@ -30,6 +30,7 @@ class SelectZoneScreen extends StatefulWidget {
 class _SelectZoneScreenState extends State<SelectZoneScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  String _selectedGov = '';
 
   @override
   void initState() {
@@ -135,13 +136,30 @@ class _SelectZoneScreenState extends State<SelectZoneScreen> {
         child: SafeArea(
           child: Consumer<ZoneController>(
             builder: (BuildContext context, ZoneController zoneController, _) {
-              final Map<String, List<ZoneModel>> grouped =
+              final String otherLabel = getTranslated('other_areas', context) ??
+                  (isArabic ? 'مناطق أخرى' : 'Other Areas');
+              final Map<String, List<ZoneModel>> allGrouped =
+                  zoneController.groupedZones(
+                isArabic: isArabic,
+                query: '',
+                otherLabel: otherLabel,
+              );
+              if (_selectedGov.isNotEmpty &&
+                  !allGrouped.containsKey(_selectedGov)) {
+                _selectedGov = '';
+              }
+              final Map<String, List<ZoneModel>> rawGrouped =
                   zoneController.groupedZones(
                 isArabic: isArabic,
                 query: _searchQuery,
-                otherLabel: getTranslated('other_areas', context) ??
-                    (isArabic ? 'مناطق أخرى' : 'Other Areas'),
+                otherLabel: otherLabel,
               );
+              final Map<String, List<ZoneModel>> grouped = _selectedGov.isEmpty
+                  ? rawGrouped
+                  : <String, List<ZoneModel>>{
+                      if (rawGrouped.containsKey(_selectedGov))
+                        _selectedGov: rawGrouped[_selectedGov]!,
+                    };
 
               return RefreshIndicator(
                 onRefresh: () => zoneController.fetchZones(force: true),
@@ -263,6 +281,40 @@ class _SelectZoneScreenState extends State<SelectZoneScreen> {
                         ),
                       ),
                     ),
+
+                    // Governorate Quick-Filter Chips
+                    if (allGrouped.length > 1)
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: 44,
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                            children: <Widget>[
+                              _GovFilterChip(
+                                label: getTranslated(
+                                        'all_governorates', context) ??
+                                    (isArabic ? 'كل المناطق' : 'All Areas'),
+                                count: zoneController.activeZones.length,
+                                selected: _selectedGov.isEmpty,
+                                onTap: () =>
+                                    setState(() => _selectedGov = ''),
+                              ),
+                              for (final MapEntry<String, List<ZoneModel>> entry
+                                  in allGrouped.entries) ...<Widget>[
+                                const SizedBox(width: 8),
+                                _GovFilterChip(
+                                  label: entry.key,
+                                  count: entry.value.length,
+                                  selected: _selectedGov == entry.key,
+                                  onTap: () =>
+                                      setState(() => _selectedGov = entry.key),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
 
                     // Loading / Error / Empty / Grouped Zone Cards
                     if (zoneController.isLoadingZones &&
@@ -478,15 +530,31 @@ class _GpsDetectCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: Text(
-                      getTranslated('detect_my_location_gps', context) ??
-                          (isArabic
-                              ? 'تحديد موقعي تلقائياً (GPS)'
-                              : 'Detect My Location (GPS)'),
-                      style: textBold.copyWith(
-                        color: Colors.white,
-                        fontSize: Dimensions.fontSizeLarge,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          getTranslated('detect_my_location_gps', context) ??
+                              (isArabic
+                                  ? 'تحديد موقعي تلقائياً (GPS)'
+                                  : 'Detect My Location (GPS)'),
+                          style: textBold.copyWith(
+                            color: Colors.white,
+                            fontSize: Dimensions.fontSizeLarge,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          getTranslated('gps_detect_subtitle', context) ??
+                              (isArabic
+                                  ? 'نحدد أقرب فرع وصيدليات منطقتك تلقائياً'
+                                  : 'Find your nearest branch & pharmacies automatically'),
+                          style: textRegular.copyWith(
+                            color: Colors.white.withValues(alpha: .82),
+                            fontSize: Dimensions.fontSizeSmall,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -845,8 +913,8 @@ class _DetectedZoneResultCard extends StatelessWidget {
               _MetaChip(
                 icon: Icons.local_pharmacy_rounded,
                 color: AppPalette.success,
-                text:
-                    '${zone.pharmaciesCount} ${getTranslated('available_pharmacies', context) ?? (isArabic ? 'صيدلية' : 'pharmacies')}',
+                text: zone.localizedPharmaciesLabel(isArabic),
+                tinted: true,
               ),
               if (phone != null && phone.isNotEmpty)
                 _MetaChip(
@@ -925,117 +993,201 @@ class _ZoneListCard extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         borderColor: isSelected ? AppPalette.primary : null,
         color: isSelected
-            ? AppPalette.primary.withValues(alpha: AppPalette.isDark(context) ? .25 : .07)
+            ? AppPalette.primary
+                .withValues(alpha: AppPalette.isDark(context) ? .25 : .08)
             : null,
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Container(
-              width: 46,
-              height: 46,
-              decoration: BoxDecoration(
-                gradient: isSelected ? AppPalette.brandGradient : null,
-                color: isSelected ? null : AppPalette.tint(context),
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Icon(
-                Icons.location_on_rounded,
-                size: 24,
-                color: isSelected
-                    ? AppPalette.secondary
-                    : AppPalette.brandInk(context),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
+            Row(
+              children: <Widget>[
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    gradient: isSelected ? AppPalette.brandGradient : null,
+                    color: isSelected ? null : AppPalette.tint(context),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Icon(
+                    isSelected
+                        ? Icons.location_on_rounded
+                        : Icons.location_city_rounded,
+                    size: 23,
+                    color: isSelected
+                        ? AppPalette.secondary
+                        : AppPalette.brandInk(context),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Flexible(
-                        child: Text(
-                          zone.localizedName(isArabic),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textBold.copyWith(
-                            fontSize: Dimensions.fontSizeLarge - 1,
-                            color: ink,
-                          ),
+                      Text(
+                        zone.localizedName(isArabic),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textBold.copyWith(
+                          fontSize: Dimensions.fontSizeLarge - 1,
+                          color: ink,
                         ),
                       ),
                       if (gov.isNotEmpty) ...<Widget>[
-                        const SizedBox(width: 6),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppPalette.primary.withValues(alpha: .10),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            gov,
-                            style: textMedium.copyWith(
-                              fontSize: Dimensions.fontSizeExtraSmall,
-                              color: AppPalette.brandInk(context),
-                            ),
+                        const SizedBox(height: 2),
+                        Text(
+                          gov,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textMedium.copyWith(
+                            fontSize: Dimensions.fontSizeExtraSmall + 1,
+                            color: hint,
                           ),
                         ),
                       ],
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 4,
-                    children: <Widget>[
-                      _MetaChip(
-                        icon: Icons.local_pharmacy_rounded,
-                        color: AppPalette.success,
-                        text:
-                            '${zone.pharmaciesCount} ${getTranslated('available_pharmacies', context) ?? (isArabic ? 'صيدلية' : 'pharmacies')}',
+                ),
+                const SizedBox(width: 8),
+                if (isSelected)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: AppPalette.brandGradient,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          size: 13,
+                          color: AppPalette.secondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          getTranslated('current_zone', context) ??
+                              (isArabic ? 'منطقتك' : 'Current'),
+                          style: textBold.copyWith(
+                            fontSize: 10.5,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: hint.withValues(alpha: .40),
+                        width: 1.8,
                       ),
-                      if (hours != null && hours.isNotEmpty)
-                        _MetaChip(
-                          icon: Icons.schedule_rounded,
-                          color: hint,
-                          text: hours,
-                        ),
-                      if (phone != null && phone.isNotEmpty)
-                        _MetaChip(
-                          icon: Icons.call_rounded,
-                          color: AppPalette.brandInk(context),
-                          text: phone,
-                          forceLtr: true,
-                        ),
-                    ],
+                    ),
                   ),
-                ],
+              ],
+            ),
+            const SizedBox(height: 10),
+            Divider(
+              height: 1,
+              color: AppPalette.glassBorder(context).withValues(alpha: .75),
+            ),
+            const SizedBox(height: 9),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: <Widget>[
+                _MetaChip(
+                  icon: Icons.local_pharmacy_rounded,
+                  color: AppPalette.success,
+                  text: zone.localizedPharmaciesLabel(isArabic),
+                  tinted: true,
+                ),
+                if (hours != null && hours.isNotEmpty)
+                  _MetaChip(
+                    icon: Icons.schedule_rounded,
+                    color: hint,
+                    text: hours,
+                  ),
+                if (phone != null && phone.isNotEmpty)
+                  _MetaChip(
+                    icon: Icons.call_rounded,
+                    color: AppPalette.brandInk(context),
+                    text: phone,
+                    forceLtr: true,
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GovFilterChip extends StatelessWidget {
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _GovFilterChip({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
+        decoration: BoxDecoration(
+          gradient: selected ? AppPalette.brandGradient : null,
+          color: selected ? null : Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected
+                ? AppPalette.primary
+                : AppPalette.glassBorder(context),
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              label,
+              style: textBold.copyWith(
+                fontSize: Dimensions.fontSizeSmall,
+                color: selected ? Colors.white : AppPalette.brandInk(context),
               ),
             ),
-            const SizedBox(width: 8),
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 26,
-              height: 26,
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
               decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: isSelected ? AppPalette.primary : Colors.transparent,
-                border: Border.all(
-                  color: isSelected
-                      ? AppPalette.primary
-                      : hint.withValues(alpha: .45),
-                  width: 2,
+                color: selected
+                    ? Colors.white.withValues(alpha: .22)
+                    : AppPalette.primary.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                '$count',
+                style: textBold.copyWith(
+                  fontSize: 10.5,
+                  color:
+                      selected ? Colors.white : AppPalette.brandInk(context),
                 ),
               ),
-              child: isSelected
-                  ? const Icon(
-                      Icons.check_rounded,
-                      size: 16,
-                      color: AppPalette.secondary,
-                    )
-                  : null,
             ),
           ],
         ),
@@ -1049,12 +1201,14 @@ class _MetaChip extends StatelessWidget {
   final Color color;
   final String text;
   final bool forceLtr;
+  final bool tinted;
 
   const _MetaChip({
     required this.icon,
     required this.color,
     required this.text,
     this.forceLtr = false,
+    this.tinted = false,
   });
 
   @override
@@ -1063,22 +1217,31 @@ class _MetaChip extends StatelessWidget {
       text,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: textRegular.copyWith(
-        fontSize: Dimensions.fontSizeExtraSmall + 1,
-        color: Theme.of(context).hintColor,
+      style: (tinted ? textBold : textMedium).copyWith(
+        fontSize: Dimensions.fontSizeExtraSmall + 0.5,
+        color: tinted ? color : Theme.of(context).hintColor,
       ),
     );
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        Icon(icon, size: 13, color: color),
-        const SizedBox(width: 4),
-        Flexible(
-          child: forceLtr
-              ? Directionality(textDirection: TextDirection.ltr, child: label)
-              : label,
-        ),
-      ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+      decoration: BoxDecoration(
+        color: tinted
+            ? color.withValues(alpha: .12)
+            : AppPalette.tint(context),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 4),
+          Flexible(
+            child: forceLtr
+                ? Directionality(textDirection: TextDirection.ltr, child: label)
+                : label,
+          ),
+        ],
+      ),
     );
   }
 }

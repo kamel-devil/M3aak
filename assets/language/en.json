@@ -1077,5 +1077,9 @@
   "zone_address": "Address",
   "call_zone": "Call",
   "km_away": "km",
-  "other_areas": "Other Areas"
+  "other_areas": "Other Areas",
+  "all_governorates": "All Areas",
+  "gps_detect_subtitle": "Find your nearest branch & pharmacies automatically",
+  "deliver_to": "Deliver to",
+  "central_catalog": "Central catalog"
 }

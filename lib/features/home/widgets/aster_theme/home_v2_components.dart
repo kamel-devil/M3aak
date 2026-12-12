@@ -85,46 +85,69 @@ class HomeV2Header extends StatelessWidget {
             ]),
             if (onZoneTap != null && zoneName != null && zoneName!.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 3),
+                padding: const EdgeInsets.only(top: 5),
                 child: PressableScale(
-                  scale: .95,
+                  scale: .96,
                   onTap: onZoneTap,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 3.5,
-                    ),
+                    padding: const EdgeInsetsDirectional.fromSTEB(6, 4, 10, 4),
                     decoration: BoxDecoration(
-                      color: AppPalette.tint(context),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: AppPalette.primary.withValues(alpha: .22),
+                      gradient: LinearGradient(
+                        colors: [
+                          AppPalette.primary.withValues(
+                            alpha: AppPalette.isDark(context) ? .26 : .10,
+                          ),
+                          AppPalette.tint(context),
+                        ],
+                        begin: AlignmentDirectional.centerStart,
+                        end: AlignmentDirectional.centerEnd,
                       ),
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: AppPalette.primary.withValues(alpha: .28),
+                        width: 1.1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppPalette.primary.withValues(alpha: .08),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        Icon(
-                          Icons.location_on_rounded,
-                          size: 13,
-                          color: AppPalette.brandInk(context),
+                        Container(
+                          width: 20,
+                          height: 20,
+                          decoration: const BoxDecoration(
+                            gradient: AppPalette.brandGradient,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.location_on_rounded,
+                            size: 12,
+                            color: AppPalette.secondary,
+                          ),
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 6),
                         Flexible(
                           child: Text(
                             zoneName!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: textBold.copyWith(
-                              fontSize: Dimensions.fontSizeExtraSmall + 1,
+                              fontSize: Dimensions.fontSizeSmall,
                               color: AppPalette.brandInk(context),
+                              height: 1.2,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 2),
+                        const SizedBox(width: 3),
                         Icon(
                           Icons.keyboard_arrow_down_rounded,
-                          size: 15,
+                          size: 16,
                           color: AppPalette.brandInk(context),
                         ),
                       ],

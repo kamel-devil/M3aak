@@ -1077,5 +1077,9 @@
   "zone_address": "العنوان",
   "call_zone": "اتصال",
   "km_away": "كم",
-  "other_areas": "مناطق أخرى"
+  "other_areas": "مناطق أخرى",
+  "all_governorates": "كل المناطق",
+  "gps_detect_subtitle": "نحدد أقرب فرع وصيدليات منطقتك تلقائياً",
+  "deliver_to": "التوصيل إلى",
+  "central_catalog": "الصيدلية المركزية"
 }

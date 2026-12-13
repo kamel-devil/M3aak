@@ -131,13 +131,13 @@ Map<String, dynamic> _shibinZoneJson() => <String, dynamic>{
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('Multi-Zone AppConstants & Staging v2 Contract', () {
+  group('Multi-Zone AppConstants & Production Contract', () {
     test(
-      'AppConstants.baseUrl points to Staging v2 on feat/multi-zone and defines valid zone URIs',
+      'AppConstants.baseUrl points to Production ma3ak.thotix.net and defines valid zone URIs',
       () {
         expect(
           AppConstants.baseUrl,
-          'https://ma3ak-v2.191.215.45.250.sslip.io',
+          'https://ma3ak.thotix.net',
         );
         expect(AppConstants.baseUrl.startsWith('https://'), isTrue);
         expect(AppConstants.zonesUri, '/api/v1/zones');

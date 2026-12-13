@@ -15,7 +15,7 @@ void main() {
         AppConstants.baseUrl,
         anyOf(
           'https://ma3ak.thotix.net',
-          'https://ma3ak-v2.191.215.45.250.sslip.io',
+          'https://ma3ak.thotix.net',
         ),
       );
       expect(AppConstants.baseUrl.startsWith('https://'), isTrue);

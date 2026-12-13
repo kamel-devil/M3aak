@@ -12,7 +12,7 @@ class AppConstants {
 
   static const String baseUrl = String.fromEnvironment(
     'BASE_URL',
-    defaultValue: 'https://ma3ak-v2.191.215.45.250.sslip.io',
+    defaultValue: 'https://ma3ak.thotix.net',
   );
 
   static const String googleServerClientId =

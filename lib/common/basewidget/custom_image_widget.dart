@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:kk_thotix_m3aak/common/basewidget/m3aak_smart_placeholder.dart';
 import 'package:kk_thotix_m3aak/utill/images.dart';
 
 class CustomImageWidget extends StatelessWidget {
@@ -10,6 +11,7 @@ class CustomImageWidget extends StatelessWidget {
   final double? width;
   final BoxFit? fit;
   final String? placeholder;
+  final String? productName;
   const CustomImageWidget({
     super.key,
     required this.image,
@@ -17,32 +19,51 @@ class CustomImageWidget extends StatelessWidget {
     this.width,
     this.fit = BoxFit.cover,
     this.placeholder = Images.placeholder,
+    this.productName,
   });
+
+  bool _shouldUseSmartPlaceholder(String assetPlaceholder) {
+    final String lower = assetPlaceholder.toLowerCase();
+    return productName != null ||
+        assetPlaceholder == Images.placeholder ||
+        (lower.contains('placeholder') &&
+            !lower.contains('user') &&
+            !lower.contains('avatar') &&
+            !lower.contains('shop') &&
+            !lower.contains('seller'));
+  }
+
+  Widget _buildFallback(String assetPlaceholder) {
+    if (_shouldUseSmartPlaceholder(assetPlaceholder)) {
+      return M3aakSmartPlaceholder(
+        productName: productName,
+        width: width,
+        height: height,
+      );
+    }
+    return Image.asset(
+      assetPlaceholder,
+      height: height,
+      width: width,
+      fit: fit ?? BoxFit.cover,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final String cleanUrl = image.trim();
     final String assetPlaceholder = placeholder ?? Images.placeholder;
 
-    // Short-circuit empty or stringified 'null' URLs before hitting network/cache.
+    // Short-circuit empty, stringified 'null', or default broken placeholder URLs.
     if (cleanUrl.isEmpty ||
         cleanUrl.toLowerCase() == 'null' ||
+        cleanUrl.endsWith('/def.png') ||
         (!cleanUrl.startsWith('http://') && !cleanUrl.startsWith('https://'))) {
-      return Image.asset(
-        assetPlaceholder,
-        height: height,
-        width: width,
-        fit: fit ?? BoxFit.cover,
-      );
+      return _buildFallback(assetPlaceholder);
     }
 
     return CachedNetworkImage(
-      placeholder: (context, url) => Image.asset(
-        assetPlaceholder,
-        height: height,
-        width: width,
-        fit: BoxFit.cover,
-      ),
+      placeholder: (context, url) => _buildFallback(assetPlaceholder),
       imageUrl: cleanUrl,
       fit: fit ?? BoxFit.cover,
       height: height,
@@ -50,12 +71,7 @@ class CustomImageWidget extends StatelessWidget {
       memCacheWidth: _memCacheWidth(context),
       fadeInDuration: const Duration(milliseconds: 200),
       fadeOutDuration: const Duration(milliseconds: 120),
-      errorWidget: (c, o, s) => Image.asset(
-        assetPlaceholder,
-        height: height,
-        width: width,
-        fit: BoxFit.cover,
-      ),
+      errorWidget: (c, o, s) => _buildFallback(assetPlaceholder),
     );
   }
 

@@ -532,6 +532,7 @@ class ProductImageTile extends StatelessWidget {
               borderRadius: BorderRadius.circular(radius * .6),
               child: CustomImageWidget(
                 image: product.thumbnailFullUrl?.path ?? '',
+                productName: product.name,
                 width: size,
                 height: size,
                 fit: BoxFit.cover,

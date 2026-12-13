@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart';
 import 'package:kk_thotix_m3aak/data/local/cache_response.dart';
 import 'package:kk_thotix_m3aak/data/model/api_response.dart';
+import 'package:kk_thotix_m3aak/data/reposotories/data_sync_repo.dart';
 import 'package:kk_thotix_m3aak/features/order/domain/models/order_model.dart';
 import 'package:kk_thotix_m3aak/features/order/domain/services/order_service_interface.dart';
 import 'package:kk_thotix_m3aak/helper/api_checker.dart';
@@ -48,17 +49,21 @@ class OrderController with ChangeNotifier {
           // A separate instance: orderModel is mutated by pagination below.
           deliveredOrderModel = OrderModel.fromJson(apiResponse.response?.data);
 
+          final Map<String, dynamic> safeOrderHeaders =
+              DataSyncRepo.sanitizeHeadersForCache(
+            apiResponse.response!.headers.map,
+          );
           if(localData != null) {
             await database.updateCacheResponse(AppConstants.orderUri, CacheResponseCompanion(
               endPoint: const Value(AppConstants.orderUri),
-              header: Value(jsonEncode(apiResponse.response!.headers.map)),
+              header: Value(jsonEncode(safeOrderHeaders)),
               response: Value(jsonEncode(apiResponse.response!.data)),
             ));
           } else {
             await database.insertCacheResponse(
               CacheResponseCompanion(
                 endPoint: const Value(AppConstants.orderUri),
-                header: Value(jsonEncode(apiResponse.response!.headers.map)),
+                header: Value(jsonEncode(safeOrderHeaders)),
                 response: Value(jsonEncode(apiResponse.response!.data)),
               ),
             );

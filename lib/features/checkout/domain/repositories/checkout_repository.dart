@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:kk_thotix_m3aak/data/datasource/remote/dio/dio_client.dart';
 import 'package:kk_thotix_m3aak/data/datasource/remote/exception/api_error_handler.dart';
 import 'package:kk_thotix_m3aak/data/model/api_response.dart';
@@ -45,7 +46,13 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
         'current_currency_code': currentCurrencyCode,
       };
 
-      debugPrint('----------(order_place)-----$queryParams');
+      if (kDebugMode) {
+        final Map<String, dynamic> safeLog = Map<String, dynamic>.from(queryParams);
+        if (safeLog['password'] != null) {
+          safeLog['password'] = '[REDACTED]';
+        }
+        debugPrint('----------(order_place)-----$safeLog');
+      }
 
       final response = await dioClient!
           .get(AppConstants.orderPlaceUri, queryParameters: queryParams);
@@ -207,9 +214,10 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
       });
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
-      final error = e as DioException;
-      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e),
-          responseValue: (error.response));
+      return ApiResponseModel.withError(
+        ApiErrorHandler.getMessage(e),
+        responseValue: e is DioException ? e.response : null,
+      );
     }
   }
 

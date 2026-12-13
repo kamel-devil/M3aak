@@ -60,13 +60,32 @@ class WhatsAppSupportButton extends StatefulWidget {
         _cleanNonEmpty(fallbackCompanyPhone);
   }
 
+  /// Converts Arabic-Indic (`٠-٩`) and Extended Arabic-Indic (`۰-۹`) numerals to ASCII.
+  static String _toAsciiDigits(String input) {
+    final StringBuffer out = StringBuffer();
+    for (final int unit in input.codeUnits) {
+      if (unit >= 0x0660 && unit <= 0x0669) {
+        out.writeCharCode(0x30 + (unit - 0x0660));
+      } else if (unit >= 0x06F0 && unit <= 0x06F9) {
+        out.writeCharCode(0x30 + (unit - 0x06F0));
+      } else {
+        out.writeCharCode(unit);
+      }
+    }
+    return out.toString();
+  }
+
   /// Normalizes Egyptian (and international) phone numbers into digits-only
   /// format expected by `https://wa.me/<digits>` (no leading `+` or `00`).
   static String formatPhoneForWhatsApp(String phoneNumber) {
-    String digits = phoneNumber.replaceAll(RegExp(r'[^\d]'), '');
+    String digits = _toAsciiDigits(phoneNumber).replaceAll(RegExp(r'[^\d]'), '');
     if (digits.isEmpty) return '';
     if (digits.startsWith('00')) {
       digits = digits.substring(2);
+    }
+    // Fix common "+20 010xxxxxxxx" input -> "2010xxxxxxxx"
+    if (digits.startsWith('200') && digits.length == 13) {
+      return '20${digits.substring(3)}';
     }
     if (digits.startsWith('20')) {
       return digits;

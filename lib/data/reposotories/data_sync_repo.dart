@@ -78,8 +78,21 @@ class DataSyncRepo implements DataSyncRepoInterface {
   }
 
   Future<ApiResponseModel<T>> _fetchFromClient<T>(String uri) async {
-    final response = await dioClient.get(uri);
+    // Snapshot zone + cache key BEFORE the async network call so an in-flight
+    // response from Zone A can never be written under Zone B's cache key.
+    final String? requestZoneId = dioClient.currentZoneId;
     final String cacheKey = _cacheKey(uri);
+    final response = await dioClient.get(uri);
+
+    if (dioClient.currentZoneId != requestZoneId) {
+      if (kDebugMode) {
+        debugPrint(
+          'DataSyncRepo: skipped stale cache write for $uri (zone changed $requestZoneId -> ${dioClient.currentZoneId})',
+        );
+      }
+      return ApiResponseModel.withSuccess(response as T);
+    }
+
     final Map<String, dynamic> safeHeaders =
         sanitizeHeadersForCache(dioClient.dio?.options.headers);
 

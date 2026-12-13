@@ -145,7 +145,7 @@ class ProductRepository extends DataSyncService implements ProductRepositoryInte
 
   @override
   Future<ApiResponseModel<T>> getFindWhatYouNeed<T>({required DataSourceEnum source}) async {
-    return await fetchData<T>(AppConstants.findWhatYouNeed, source);
+    return await fetchData<T>('${AppConstants.findWhatYouNeed}?guest_id=1', source);
   }
 
 

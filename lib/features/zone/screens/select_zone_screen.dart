@@ -374,6 +374,25 @@ class _SelectZoneScreenState extends State<SelectZoneScreen> {
                                         (isArabic ? 'إعادة المحاولة' : 'Retry'),
                                   ),
                                 ),
+                                if (widget.isInitialSelection &&
+                                    zoneController.zones.isEmpty) ...<Widget>[
+                                  const SizedBox(height: 10),
+                                  TextButton(
+                                    onPressed: () =>
+                                        RouterHelper.getDashboardRoute(
+                                      action: RouteAction.pushReplacement,
+                                    ),
+                                    child: Text(
+                                      isArabic
+                                          ? 'المتابعة مؤقتاً بالمنطقة الافتراضية'
+                                          : 'Continue with default zone for now',
+                                      style: textMedium.copyWith(
+                                        color: AppPalette.primary,
+                                        fontSize: Dimensions.fontSizeSmall,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ],
                             ),
                           ),

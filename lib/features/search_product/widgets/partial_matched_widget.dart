@@ -273,6 +273,7 @@ class _SearchSuggestionState extends State<SearchSuggestion>
             clipBehavior: Clip.antiAlias,
             child: CustomImageWidget(
                 image: '${product.thumbnailFullUrl?.path}',
+                productName: product.name,
                 fit: BoxFit.contain),
           ),
           const SizedBox(width: 12),

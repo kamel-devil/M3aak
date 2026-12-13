@@ -3,7 +3,9 @@ import 'dart:developer';
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:kk_thotix_m3aak/data/datasource/remote/dio/dio_client.dart';
+import 'package:kk_thotix_m3aak/main.dart';
 import 'package:kk_thotix_m3aak/data/datasource/remote/exception/api_error_handler.dart';
 import 'package:kk_thotix_m3aak/data/model/api_response.dart';
 import 'package:kk_thotix_m3aak/features/auth/domain/repositories/auth_repository_interface.dart';
@@ -121,11 +123,8 @@ class AuthRepository implements AuthRepoInterface{
     }else {
       deviceToken = await FirebaseMessaging.instance.getToken();
     }
-    if (deviceToken != null) {
-      log('--------Device Token---------- $deviceToken--');
-      // debugPrint('\n=================== FIREBASE FCM TOKEN ===================');
-      // debugPrint(deviceToken);
-      // debugPrint('==========================================================\n');
+    if (deviceToken != null && kDebugMode) {
+      log('--------Device Token---------- [REDACTED length=${deviceToken.length}]--');
     }
     return deviceToken;
   }
@@ -196,6 +195,11 @@ class AuthRepository implements AuthRepoInterface{
     await sharedPreferences?.remove(AppConstants.userPassword);
     await _stripStoredPasswordFromUserLogData();
     dioClient?.updateHeader('', null);
+    try {
+      if (!kIsWeb && !Platform.environment.containsKey('FLUTTER_TEST')) {
+        await database.clearCacheResponses();
+      }
+    } catch (_) {}
     return true;
   }
 

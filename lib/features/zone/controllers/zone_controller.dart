@@ -88,6 +88,7 @@ class ZoneController extends ChangeNotifier {
   int? _zonesCount;
 
   bool _isLoadingZones = false;
+  Future<List<ZoneModel>>? _inFlightZonesFuture;
   bool _isSelecting = false;
   bool _isDetecting = false;
   String? _zonesError;
@@ -204,10 +205,23 @@ class ZoneController extends ChangeNotifier {
   }
 
   /// Fetches all active zones from `GET /api/v1/zones`.
-  Future<List<ZoneModel>> fetchZones({bool force = false}) async {
-    if (_isLoadingZones) return _zones;
-    if (!force && _zones.isNotEmpty) return _zones;
+  Future<List<ZoneModel>> fetchZones({bool force = false}) {
+    if (_inFlightZonesFuture != null) {
+      return _inFlightZonesFuture!;
+    }
+    if (!force && _zones.isNotEmpty) {
+      return Future<List<ZoneModel>>.value(_zones);
+    }
+    final Future<List<ZoneModel>> future = _doFetchZones();
+    _inFlightZonesFuture = future;
+    return future.whenComplete(() {
+      if (identical(_inFlightZonesFuture, future)) {
+        _inFlightZonesFuture = null;
+      }
+    });
+  }
 
+  Future<List<ZoneModel>> _doFetchZones() async {
     _isLoadingZones = true;
     _zonesError = null;
     notifyListeners();
@@ -225,6 +239,8 @@ class ZoneController extends ChangeNotifier {
         _zonesCount = parsed.zones.length;
 
         // Refresh persisted selectedZone with fresh contact info & pharmacies count.
+        // If a previously persisted zone was deactivated by Admin, clear it so we
+        // never continue sending a stale deactivated X-Zone-Id header.
         final String? currentId =
             _selectedZone?.id.toString() ?? persistedZoneId;
         if (currentId != null) {
@@ -235,6 +251,11 @@ class ZoneController extends ChangeNotifier {
             if (matchIndex >= 0) {
               _selectedZone = _zones[matchIndex];
               await _persistZoneJson(_selectedZone!);
+            } else if (_zones.isNotEmpty) {
+              _selectedZone = null;
+              await sharedPreferences.remove(AppConstants.selectedZoneId);
+              await sharedPreferences.remove(AppConstants.selectedZoneJson);
+              await dioClient.updateZone(null);
             }
           }
         }
@@ -515,6 +536,14 @@ class ZoneController extends ChangeNotifier {
           );
         }
         didClearCart = true;
+        // Re-sync zone selection on backend now that incompatible cart items are cleared,
+        // ensuring server-side users.zone_id matches the newly selected zone.
+        try {
+          await zoneServiceInterface.selectZone(
+            zoneId: zone.id,
+            guestId: resolvedGuestId,
+          );
+        } catch (_) {}
       }
 
       final ZoneModel finalZone = parsed.zone ?? zone;

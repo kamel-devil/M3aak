@@ -164,9 +164,11 @@ class SplashController extends ChangeNotifier {
     } else {
       isSuccess = false;
       ApiChecker.checkApi(apiResponse);
-      if(apiResponse.error.toString() == 'Connection to API server failed due to internet connection') {
+      if (apiResponse.error.toString() ==
+              'Connection to API server failed due to internet connection' ||
+          configLocalData == null) {
         _hasConnection = false;
-      }else{
+      } else {
         showCustomSnackBar(apiResponse.error.toString(), Get.context!);
       }
     }

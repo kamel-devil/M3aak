@@ -154,6 +154,9 @@ class FlashDealController extends ChangeNotifier {
             ApiChecker.checkApi(megaDealResponse);
           }
         } else {
+          _flashDealList.clear();
+          _duration = Duration.zero;
+          _timer?.cancel();
           notifyListeners();
         }
       } else {

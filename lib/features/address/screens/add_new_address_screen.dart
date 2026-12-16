@@ -807,34 +807,47 @@ class _AddNewAddressScreenState extends State<AddNewAddressScreen> {
     );
   }
 
-  void _checkPermission(Function callback, BuildContext context) async {
-    LocationPermission permission = await Geolocator.requestPermission();
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.whileInUse) {
-      InkWell(
-          onTap: () async {
-            Navigator.pop(context);
-            await Geolocator.requestPermission();
-            _checkPermission(callback, Get.context!);
-          },
-          child: AlertDialog(
-              content: SuccessDialog(
-                  icon: Icons.location_on_outlined,
-                  title: '',
-                  description: getTranslated('you_denied', Get.context!))));
+  Future<void> _checkPermission(Function callback, BuildContext context) async {
+    LocationPermission permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+    if (permission == LocationPermission.denied) {
+      if (!context.mounted) return;
+      await showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          content: InkWell(
+            onTap: () async {
+              Navigator.pop(ctx);
+              await _checkPermission(callback, context);
+            },
+            child: SuccessDialog(
+              icon: Icons.location_on_outlined,
+              title: '',
+              description: getTranslated('you_denied', ctx),
+            ),
+          ),
+        ),
+      );
     } else if (permission == LocationPermission.deniedForever) {
-      InkWell(
-          onTap: () async {
-            if (context.mounted) {}
-            Navigator.pop(context);
-            await Geolocator.openAppSettings();
-            _checkPermission(callback, Get.context!);
-          },
-          child: AlertDialog(
-              content: SuccessDialog(
-                  icon: Icons.location_on_outlined,
-                  title: '',
-                  description: getTranslated('you_denied', Get.context!))));
+      if (!context.mounted) return;
+      await showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          content: InkWell(
+            onTap: () async {
+              Navigator.pop(ctx);
+              await Geolocator.openAppSettings();
+            },
+            child: SuccessDialog(
+              icon: Icons.location_on_outlined,
+              title: '',
+              description: getTranslated('you_denied', ctx),
+            ),
+          ),
+        ),
+      );
     } else {
       callback();
     }

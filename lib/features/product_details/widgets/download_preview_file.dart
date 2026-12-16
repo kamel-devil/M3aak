@@ -28,15 +28,25 @@ class _DownloadPreviewState extends State<DownloadPreview> {
   void initState() {
     super.initState();
 
+    IsolateNameServer.removePortNameMapping('downloader_send_port');
     IsolateNameServer.registerPortWithName(_port.sendPort, 'downloader_send_port');
     _port.listen((dynamic data) {
-      setState((){ });
+      if (mounted) {
+        setState(() {});
+      }
     });
 
     FlutterDownloader.registerCallback(downloadCallback);
   }
 
+  @override
+  void dispose() {
+    IsolateNameServer.removePortNameMapping('downloader_send_port');
+    _port.close();
+    super.dispose();
+  }
 
+  @pragma('vm:entry-point')
   static void downloadCallback(String id, int status, int progress) {
     final SendPort? send = IsolateNameServer.lookupPortByName('downloader_send_port');
     send?.send([id, status, progress]);

@@ -94,24 +94,35 @@ class SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
                               valueIndicatorColor: Theme.of(context).primaryColor,
                               valueIndicatorTextStyle: titleRegular.copyWith(color: Theme.of(context).cardColor),
                             ),
-                            child: RangeSlider(
-                              values: currentRangeValues,
-                              max: Provider.of<SplashController>(context, listen: false).configModel?.productMaxUnitPriceRange ?? 0,
-                              min: Provider.of<SplashController>(context, listen: false).configModel?.productMinUnitPriceRange ?? 0,
-                              divisions: 1000,
-                              labels: RangeLabels(
-                                  currentRangeValues.start.round().toString(),
-                                  currentRangeValues.end.round().toString()
-                              ),
-                              onChanged: (RangeValues values) {
-                                indicatorRangeSliderThumbShape.start = values.start;
-                                indicatorRangeSliderThumbShape.end = values.end;
-                                searchProvider.setFilterValue(values.start, values.end);
-                                setState(() {
-                                  currentRangeValues = values;
-                                  _minController?.text = values.start.toString() ;
-                                  _maxController?.text = values.end.toString();
-                                });
+                            child: Builder(
+                              builder: (context) {
+                                final double rawMin = Provider.of<SplashController>(context, listen: false).configModel?.productMinUnitPriceRange ?? 0;
+                                final double rawMax = Provider.of<SplashController>(context, listen: false).configModel?.productMaxUnitPriceRange ?? 1000;
+                                final double sliderMin = rawMin >= 0 ? rawMin : 0;
+                                final double sliderMax = rawMax > sliderMin ? rawMax : sliderMin + 1;
+                                final double clampedStart = currentRangeValues.start.clamp(sliderMin, sliderMax);
+                                final double clampedEnd = currentRangeValues.end.clamp(clampedStart, sliderMax);
+                                final RangeValues safeValues = RangeValues(clampedStart, clampedEnd);
+                                return RangeSlider(
+                                  values: safeValues,
+                                  max: sliderMax,
+                                  min: sliderMin,
+                                  divisions: 1000,
+                                  labels: RangeLabels(
+                                    safeValues.start.round().toString(),
+                                    safeValues.end.round().toString(),
+                                  ),
+                                  onChanged: (RangeValues values) {
+                                    indicatorRangeSliderThumbShape.start = values.start;
+                                    indicatorRangeSliderThumbShape.end = values.end;
+                                    searchProvider.setFilterValue(values.start, values.end);
+                                    setState(() {
+                                      currentRangeValues = values;
+                                      _minController?.text = values.start.toString();
+                                      _maxController?.text = values.end.toString();
+                                    });
+                                  },
+                                );
                               },
                             ),
                           ),
@@ -125,18 +136,21 @@ class SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
                               textEditingController: _minController!,
                               hintText:  Provider.of<SearchProductController>(context, listen: false).minFilterValue.toString(),
                               onInputChanged: (String val) {
-                                double? minPrice = Provider.of<SearchProductController>(context, listen: false).minFilterValue;
-                                double? maxPrice = Provider.of<SearchProductController>(context, listen: false).maxFilterValue;
-                                double? inputMinPrice =  double.tryParse(val);
+                                final double minPrice = Provider.of<SearchProductController>(context, listen: false).minFilterValue;
+                                final double maxPrice = Provider.of<SearchProductController>(context, listen: false).maxFilterValue;
+                                final double? inputMinPrice = double.tryParse(val);
+                                if (inputMinPrice == null) return;
+                                final double? parsedMaxText = double.tryParse(_maxController?.text ?? '');
 
-                                if(_maxController?.text != '' && inputMinPrice != null && inputMinPrice > double.tryParse(_maxController!.text)!) {
+                                if (parsedMaxText != null && inputMinPrice > parsedMaxText) {
                                   _minController?.text = minPrice.toString();
-                                } else if (inputMinPrice! > maxPrice) {
+                                } else if (inputMinPrice > maxPrice) {
                                   _minController?.text = '';
                                   showCustomSnackBar(getTranslated('min_price_should_not_grater', context), context, isError: true);
-                                } else {
+                                } else if (mounted) {
                                   setState(() {
-                                    currentRangeValues = RangeValues(inputMinPrice, currentRangeValues.end);
+                                    final double end = currentRangeValues.end < inputMinPrice ? inputMinPrice : currentRangeValues.end;
+                                    currentRangeValues = RangeValues(inputMinPrice, end);
                                   });
                                 }
                               },
@@ -153,16 +167,15 @@ class SearchFilterBottomSheetState extends State<SearchFilterBottomSheet> {
                                  double? maxPrice = Provider.of<SplashController>(context, listen: false).configModel?.productMaxUnitPriceRange;
                                  double? inputMaxPrice =  double.tryParse(val);
 
-                                 if(inputMaxPrice != null && inputMaxPrice > (maxPrice ?? 0)) {
+                                 if(inputMaxPrice != null && maxPrice != null && inputMaxPrice > maxPrice) {
                                    _maxController?.text = maxPrice.toString();
                                  } else {
                                    _debounce.run(
                                       () {
+                                        if (!mounted) return;
                                         if(inputMaxPrice == null) {
-                                          _maxController!.text = '';
-                                        } else if((inputMaxPrice) < currentRangeValues.start) {
-
-                                        } else {
+                                          _maxController?.text = '';
+                                        } else if (inputMaxPrice >= currentRangeValues.start) {
                                           setState(() => currentRangeValues = RangeValues(currentRangeValues.start, inputMaxPrice));
                                         }
                                       }

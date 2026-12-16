@@ -84,35 +84,54 @@ class OrderDetailsController with ChangeNotifier {
 
 
 
-  Future <ApiResponseModel> getOrderInvoice(String orderID, context) async {
+  Future<ApiResponseModel> getOrderInvoice(String orderID, context) async {
     _isInvoiceLoading = true;
     notifyListeners();
-    ApiResponseModel apiResponse = await orderDetailsServiceInterface.getOrderInvoice(orderID);
-    if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
-      await requestPermissions();
-      final downloadsDirectory = Directory('/storage/emulated/0/Download');
-      List<int> intList = List<int>.from(apiResponse.response!.data);
+    ApiResponseModel apiResponse;
+    try {
+      apiResponse = await orderDetailsServiceInterface.getOrderInvoice(orderID);
+      if (apiResponse.response != null &&
+          apiResponse.response!.statusCode == 200) {
+        final dynamic rawData = apiResponse.response!.data;
+        final List<int> intList = rawData is List<int>
+            ? rawData
+            : (rawData is List ? List<int>.from(rawData) : <int>[]);
+        if (intList.isEmpty) {
+          showCustomSnackBar(
+              getTranslated('invoice_download_failed', context), context);
+        } else {
+          final Directory downloadsDirectory =
+              await getApplicationDocumentsDirectory();
+          String fileName = '$orderID.pdf';
+          String filePath = path.join(downloadsDirectory.path, fileName);
 
-      String fileName = '$orderID.pdf';
-      var filePath = path.join(downloadsDirectory.path, '$orderID.pdf');
+          int fileCounter = 1;
+          while (await File(filePath).exists()) {
+            fileName = '$orderID($fileCounter).pdf';
+            filePath = path.join(downloadsDirectory.path, fileName);
+            fileCounter++;
+          }
 
-      int fileCounter = 1;
-
-      while (await File(filePath).exists()) {
-        fileName = '$orderID($fileCounter).pdf';
-        filePath = path.join(downloadsDirectory.path, fileName);
-        fileCounter++;
+          final file = File(filePath);
+          await file.writeAsBytes(intList);
+          await OpenFile.open(filePath);
+          showCustomSnackBar(
+              getTranslated('invoice_downloaded_successfully', context),
+              context,
+              isError: false);
+        }
+      } else {
+        showCustomSnackBar(
+            getTranslated('invoice_download_failed', context), context);
       }
-
-      final file = File(filePath);
-      await file.writeAsBytes(intList);
-      await OpenFile.open(filePath);
-      showCustomSnackBar(getTranslated('invoice_downloaded_successfully', context), context, isError: false);
-    } else {
-      showCustomSnackBar(getTranslated('invoice_download_failed', context), context);
+    } catch (_) {
+      apiResponse = ApiResponseModel.withError('invoice_download_failed');
+      showCustomSnackBar(
+          getTranslated('invoice_download_failed', context), context);
+    } finally {
+      _isInvoiceLoading = false;
+      notifyListeners();
     }
-    _isInvoiceLoading = false;
-    notifyListeners();
     return apiResponse;
   }
 

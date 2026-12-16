@@ -81,9 +81,9 @@ class CustomMenuWidget extends StatelessWidget {
                   child: iconWidget,
                 ),
                 if (showCartCount)
-                  Positioned(
+                  PositionedDirectional(
                     top: -6,
-                    right: -6,
+                    end: -6,
                     child: Consumer<CartController>(
                       builder: (_, cart, __) {
                         if (cart.cartList.isEmpty) {

@@ -316,14 +316,14 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
 
             SliverToBoxAdapter(
               child: Provider.of<SplashController>(context, listen: false)
-                          .configModel!
-                          .announcement!
-                          .status ==
+                          .configModel
+                          ?.announcement
+                          ?.status ==
                       '1'
                   ? Consumer<SplashController>(
                       builder: (context, announcement, _) {
-                        return (announcement.configModel!.announcement!
-                                        .announcement !=
+                        return (announcement.configModel?.announcement
+                                        ?.announcement !=
                                     null &&
                                 announcement.onOff)
                             ? AnnouncementWidget(

@@ -25,9 +25,10 @@ class _ShopMoreProductViewListState extends State<ShopMoreProductViewList> {
           return productController.sellerMoreProduct != null ? (productController.sellerMoreProduct!.products != null &&
               productController.sellerMoreProduct!.products!.isNotEmpty) ?
           PaginatedListView(scrollController: widget.scrollController,
-              onPaginate: (offset) async=> await productController.getSellerProductList(widget.sellerId.toString(), offset!, "", reload: false),
+              onPaginate: (offset) async=> await productController.getSellerMoreProductList(widget.sellerId.toString(), offset ?? 1, ""),
               totalSize: productController.sellerMoreProduct?.totalSize,
               offset: productController.sellerMoreProduct?.offset,
+              limit: productController.sellerMoreProduct?.limit,
               itemView: MasonryGridView.count(
                 itemCount: productController.sellerMoreProduct?.products?.length,
                 crossAxisCount: ResponsiveHelper.isTab(context)? 3 : 2,

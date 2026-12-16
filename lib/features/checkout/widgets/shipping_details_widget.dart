@@ -33,7 +33,11 @@ class _ShippingDetailsWidgetState extends State<ShippingDetailsWidget> {
     bool isGuestMode = !Provider.of<AuthController>(context, listen: false).isLoggedIn();
     return Consumer<CheckoutController>(builder: (context, shippingProvider, _) {
       if (shippingProvider.sameAsBilling && !widget.hasPhysical) {
-        shippingProvider.setSameAsBilling();
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && shippingProvider.sameAsBilling && !widget.hasPhysical) {
+            shippingProvider.setSameAsBilling();
+          }
+        });
       }
       return Consumer<AddressController>(builder: (context, locationProvider, _) {
         final int? selectedAddressIndex = shippingProvider.addressIndex;

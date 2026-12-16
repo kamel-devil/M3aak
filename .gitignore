@@ -47,3 +47,9 @@ pubspec.lock
 macos
 linux
 .artifacts/
+
+# Release signing secrets
+android/key.properties
+*.jks
+*.keystore
+releases/

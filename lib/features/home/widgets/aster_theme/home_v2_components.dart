@@ -399,7 +399,7 @@ class HomeV2HealthHero extends StatelessWidget {
         scale: .98,
         onTap: onTap,
         child: Container(
-          height: 132,
+          constraints: const BoxConstraints(minHeight: 132),
           decoration: BoxDecoration(
             gradient: AppPalette.brandGradient,
             borderRadius: BorderRadius.circular(26),

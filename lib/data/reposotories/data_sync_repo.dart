@@ -14,6 +14,10 @@ import 'package:kk_thotix_m3aak/utill/app_constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class DataSyncRepo implements DataSyncRepoInterface {
+  static const String staleZoneError = '__m3aak_stale_zone__';
+  static const String _cachedAtHeaderKey = '__m3aak_cached_at_ms';
+  static const Duration defaultCacheTtl = Duration(minutes: 5);
+
   final DioClient dioClient;
   final SharedPreferences? sharedPreferences;
 
@@ -87,14 +91,15 @@ class DataSyncRepo implements DataSyncRepoInterface {
     if (dioClient.currentZoneId != requestZoneId) {
       if (kDebugMode) {
         debugPrint(
-          'DataSyncRepo: skipped stale cache write for $uri (zone changed $requestZoneId -> ${dioClient.currentZoneId})',
+          'DataSyncRepo: discarded stale response for $uri (zone changed $requestZoneId -> ${dioClient.currentZoneId})',
         );
       }
-      return ApiResponseModel.withSuccess(response as T);
+      return ApiResponseModel.withError(staleZoneError);
     }
 
     final Map<String, dynamic> safeHeaders =
         sanitizeHeadersForCache(dioClient.dio?.options.headers);
+    safeHeaders[_cachedAtHeaderKey] = DateTime.now().millisecondsSinceEpoch;
 
     final cacheData = CacheResponseCompanion(
       endPoint: Value(cacheKey),
@@ -147,11 +152,25 @@ class DataSyncRepo implements DataSyncRepoInterface {
       cacheData = await database.getCacheResponseById(cacheKey);
     }
 
-    if (cacheData != null && cacheData.isSuccess) {
+    if (cacheData != null && cacheData.isSuccess && !_isCacheExpired(cacheData)) {
       return ApiResponseModel.withSuccess(cacheData as T);
     } else {
       return ApiResponseModel.withError("No local data found for $uri");
     }
+  }
+
+  bool _isCacheExpired(CacheResponseData cacheData) {
+    try {
+      final dynamic decoded = jsonDecode(cacheData.header);
+      if (decoded is Map && decoded[_cachedAtHeaderKey] is int) {
+        final int cachedAtMs = decoded[_cachedAtHeaderKey] as int;
+        final int ageMs = DateTime.now().millisecondsSinceEpoch - cachedAtMs;
+        return ageMs > defaultCacheTtl.inMilliseconds;
+      }
+    } catch (_) {
+      // Fall through: legacy rows without timestamp are refreshed by client.
+    }
+    return false;
   }
 
   @override

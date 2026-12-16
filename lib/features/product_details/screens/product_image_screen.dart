@@ -35,7 +35,9 @@ class ProductImageScreenState extends State<ProductImageScreen> {
         CustomAppBar(title: widget.title),
 
         Expanded(
-          child: Stack(children: [
+          child: (widget.imageList == null || widget.imageList!.isEmpty)
+              ? const Center(child: Icon(Icons.image_not_supported_outlined, size: 48))
+              : Stack(children: [
               PhotoViewGallery.builder(
                 scrollPhysics: const BouncingScrollPhysics(),
                 builder: (BuildContext context, int index) {
@@ -50,7 +52,11 @@ class ProductImageScreenState extends State<ProductImageScreen> {
                 loadingBuilder: (context, event) => Center(
                   child: SizedBox(width: 20.0, height: 20.0,
                     child: CircularProgressIndicator(
-                      value: event == null ? 0 : event.cumulativeBytesLoaded / event.expectedTotalBytes!,
+                      value: (event != null &&
+                              event.expectedTotalBytes != null &&
+                              event.expectedTotalBytes! > 0)
+                          ? event.cumulativeBytesLoaded / event.expectedTotalBytes!
+                          : null,
                         valueColor: AlwaysStoppedAnimation<Color>(Theme.of(context).primaryColor),
                     ))),
                 pageController: _pageController,
@@ -61,13 +67,13 @@ class ProductImageScreenState extends State<ProductImageScreen> {
                 },
               ),
 
-              pageIndex != 0 ? Positioned(left: 5, top: 0, bottom: 0,
+              (pageIndex ?? 0) > 0 ? Positioned(left: 5, top: 0, bottom: 0,
                 child: Container(alignment: Alignment.center,
                   decoration: BoxDecoration(color: Theme.of(context).primaryColor, shape: BoxShape.circle),
                   child: InkWell(
                     onTap: () {
-                      if(pageIndex! > 0) {
-                        _pageController!.animateToPage(pageIndex!-1, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
+                      if((pageIndex ?? 0) > 0) {
+                        _pageController?.animateToPage((pageIndex ?? 0)-1, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
                       }
                     },
                     child: Icon(Icons.chevron_left_outlined, size: 40, color: Theme.of(context).cardColor),
@@ -75,14 +81,14 @@ class ProductImageScreenState extends State<ProductImageScreen> {
                 ),
               ) : const SizedBox.shrink(),
 
-              pageIndex != widget.imageList!.length-1 ? Positioned(
+              (pageIndex ?? 0) < widget.imageList!.length - 1 ? Positioned(
                 right: 5, top: 0, bottom: 0,
                 child: Container(alignment: Alignment.center,
                   decoration: BoxDecoration(color: Theme.of(context).primaryColor, shape: BoxShape.circle),
                   child: InkWell(
                     onTap: () {
-                      if(pageIndex! < widget.imageList!.length) {
-                        _pageController!.animateToPage(pageIndex!+1, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
+                      if((pageIndex ?? 0) < widget.imageList!.length - 1) {
+                        _pageController?.animateToPage((pageIndex ?? 0)+1, duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
                       }
                     },
                     child: Icon(Icons.chevron_right_outlined, size: 40, color: Theme.of(context).cardColor))),

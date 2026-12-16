@@ -24,9 +24,10 @@ class _ShopRecommandedProductViewListState extends State<ShopRecommandedProductV
           (productController.sellerWiseRecommendedProduct != null && productController.sellerWiseRecommendedProduct!.products != null &&
               productController.sellerWiseRecommendedProduct!.products!.isNotEmpty)?
           PaginatedListView(scrollController: widget.scrollController,
-              onPaginate: (offset) async => await productController.getSellerProductList(widget.sellerId.toString(), offset!, ""),
+              onPaginate: (offset) async => await productController.getSellerWiseRecommendedProductList(widget.sellerId.toString(), offset ?? 1),
               totalSize: productController.sellerWiseRecommendedProduct?.totalSize,
               offset: productController.sellerWiseRecommendedProduct?.offset,
+              limit: productController.sellerWiseRecommendedProduct?.limit,
               itemView: RepaintBoundary(
                 child: MasonryGridView.count(
                   itemCount: productController.sellerWiseRecommendedProduct?.products?.length,

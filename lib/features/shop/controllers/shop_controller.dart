@@ -60,12 +60,20 @@ class ShopController extends ChangeNotifier {
     moreStoreList = [];
     isLoading = true;
 
-    DataSyncHelper.fetchAndSyncData(
+    await DataSyncHelper.fetchAndSyncData(
       fetchFromLocal: () => shopServiceInterface!.getMoreStore(source: DataSourceEnum.local),
       fetchFromClient: () => shopServiceInterface!.getMoreStore(source: DataSourceEnum.client),
       onResponse: (data, source) {
         moreStoreList.clear();
-        data.forEach((store) => moreStoreList.add(MostPopularStoreModel.fromJson(store)));
+        if (data is List) {
+          for (final store in data) {
+            moreStoreList.add(MostPopularStoreModel.fromJson(store));
+          }
+        }
+        isLoading = false;
+        notifyListeners();
+      },
+      onError: () {
         isLoading = false;
         notifyListeners();
       },
@@ -106,7 +114,8 @@ class ShopController extends ChangeNotifier {
     }
 
     if(offset == 1) {
-      DataSyncHelper.fetchAndSyncData(
+      await DataSyncHelper.fetchAndSyncData(
+        skipLocal: isUpdate,
         fetchFromLocal: ()=> shopServiceInterface!.getSellerList(type: 'top', offset: offset, limit: 10, source: DataSourceEnum.local),
         fetchFromClient: ()=> shopServiceInterface!.getSellerList(type: 'top', offset: offset, limit: 10,  source: DataSourceEnum.client),
         onResponse: (data, source) {
@@ -121,16 +130,27 @@ class ShopController extends ChangeNotifier {
 
           topSellerModel = SellerModel.fromJson(normalized);
           notifyListeners();
-        },      );
+        },
+        onError: () {
+          topSellerModel ??= SellerModel(totalSize: 0, limit: 10, offset: 1, sellers: []);
+          notifyListeners();
+        },
+      );
     }else {
       final ApiResponseModel apiResponse = await shopServiceInterface!.getSellerList(type: 'top', limit: 10, offset: offset, source: DataSourceEnum.client);
 
       if(apiResponse.response?.statusCode == 200) {
         final SellerModel parseSellerModel = SellerModel.fromJson(apiResponse.response.data);
-
-        topSellerModel?.offset  = parseSellerModel.offset;
-        topSellerModel?.limit  = parseSellerModel.limit;
-        topSellerModel?.sellers?.addAll(parseSellerModel.sellers ?? []);
+        final merged = [
+          ...?topSellerModel?.sellers,
+          ...?parseSellerModel.sellers,
+        ];
+        topSellerModel = SellerModel(
+          totalSize: parseSellerModel.totalSize ?? topSellerModel?.totalSize,
+          limit: parseSellerModel.limit ?? topSellerModel?.limit,
+          offset: parseSellerModel.offset ?? offset,
+          sellers: merged,
+        );
 
       }else {
         ApiChecker.checkApi(apiResponse);

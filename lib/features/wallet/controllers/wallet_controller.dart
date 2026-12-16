@@ -75,7 +75,9 @@ class WalletController extends ChangeNotifier {
       }
 
     } else {
-      _walletTransactionModel?.walletTransactionList = [];
+      if (offset == 1) {
+        _walletTransactionModel?.walletTransactionList = [];
+      }
       ApiChecker.checkApi(apiResponse);
     }
     notifyListeners();
@@ -104,6 +106,7 @@ class WalletController extends ChangeNotifier {
       );
 
     }else if (apiResponse.response?.statusCode == 202){
+      _isConvert = false;
       showCustomSnackBar("Minimum= ${PriceConverter.convertPrice(Get.context!, double.tryParse('${apiResponse.response?.data['minimum_amount']}') )} and Maximum=${PriceConverter.convertPrice(Get.context!, double.tryParse('${apiResponse.response?.data['maximum_amount']}'))}" , Get.context!);
     }else{
       _isConvert = false;

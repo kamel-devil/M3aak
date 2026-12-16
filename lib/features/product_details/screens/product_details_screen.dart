@@ -347,7 +347,7 @@ class _ProductDetailsProductListWidget extends StatelessWidget {
                             vacationStatus: productDetailsController.productDetailsModel?.seller?.shop?.vacationStatus ?? false,
                             vacationEndDate: productDetailsController.productDetailsModel?.seller?.shop?.vacationEndDate,
                             vacationStartDate: productDetailsController.productDetailsModel?.seller?.shop?.vacationStartDate,
-                            vacationDurationType: productDetailsController.productDetailsModel?.seller?.shop!.vacationDurationType,
+                            vacationDurationType: productDetailsController.productDetailsModel?.seller?.shop?.vacationDurationType,
                             name: productDetailsController.productDetailsModel?.seller?.shop?.name,
                             banner: productDetailsController.productDetailsModel?.seller?.shop?.bannerFullUrl?.path,
                             image: productDetailsController.productDetailsModel?.seller?.shop?.imageFullUrl?.path,
@@ -374,10 +374,16 @@ class _ProductDetailsProductListWidget extends StatelessWidget {
                 }
             ),
 
-            Padding(padding: const EdgeInsets.symmetric(horizontal : Dimensions.paddingSizeSmall),
-              child: ShopMoreProductViewList(
-              scrollController: scrollController, sellerId: productDetailsController.productDetailsModel!.userId!)
-            ),
+            if (productDetailsController.productDetailsModel?.userId != null)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: Dimensions.paddingSizeSmall),
+                child: ShopMoreProductViewList(
+                  scrollController: scrollController,
+                  sellerId:
+                      productDetailsController.productDetailsModel!.userId!,
+                ),
+              ),
 
 
 

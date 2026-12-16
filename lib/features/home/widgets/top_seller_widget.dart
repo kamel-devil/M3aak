@@ -9,9 +9,13 @@ class TopSellerWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Selector<ShopController, SellerModel?>(
-      selector: (ctx, shopController)=> shopController.topSellerModel,
-      builder: (context, sellerModel, child) {
+    return Selector<ShopController, (SellerModel?, int)>(
+      selector: (ctx, shopController) => (
+        shopController.topSellerModel,
+        shopController.topSellerModel?.sellers?.length ?? 0,
+      ),
+      builder: (context, state, child) {
+        final sellerModel = state.$1;
         return  (sellerModel?.sellers?.isNotEmpty ?? false) ? ListView.builder(
           itemCount: sellerModel?.sellers?.length,
           padding: EdgeInsets.zero,

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:kk_thotix_m3aak/data/datasource/remote/dio/dio_client.dart';
 import 'package:kk_thotix_m3aak/data/datasource/remote/exception/api_error_handler.dart';
 import 'package:kk_thotix_m3aak/data/model/api_response.dart';
@@ -143,8 +144,10 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
   @override
   Future getOrderInvoice(String orderID) async {
     try {
-      final response = await dioClient!
-          .get('${AppConstants.generateInvoice}$orderID${_guestQuerySuffix()}');
+      final response = await dioClient!.get(
+        '${AppConstants.generateInvoice}$orderID${_guestQuerySuffix()}',
+        options: Options(responseType: ResponseType.bytes),
+      );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));

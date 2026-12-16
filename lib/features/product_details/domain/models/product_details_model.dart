@@ -814,14 +814,7 @@ class ColorImage {
   String? color;
   String? imageName;
 
-  ColorImage({String? color, String? imageName}) {
-    if (color != null) {
-      color = color;
-    }
-    if (imageName != null) {
-      imageName = imageName;
-    }
-  }
+  ColorImage({this.color, this.imageName});
 
   ColorImage.fromJson(Map<String, dynamic> json) {
     color = json['color'];

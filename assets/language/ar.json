@@ -1081,5 +1081,20 @@
   "all_governorates": "كل المناطق",
   "gps_detect_subtitle": "نحدد أقرب فرع وصيدليات منطقتك تلقائياً",
   "deliver_to": "التوصيل إلى",
-  "central_catalog": "الصيدلية المركزية"
+  "central_catalog": "الصيدلية المركزية",
+  "whatsapp": "واتساب",
+  "explore_now": "استكشف الآن",
+  "password_should_be": "كلمة المرور يجب أن تكون 8 أحرف على الأقل",
+  "country_is_required": "يرجى اختيار الدولة",
+  "you_denied": "تم رفض إذن الموقع الجغرافي. يرجى تفعيله من الإعدادات.",
+  "name": "الاسم",
+  "demo_gmail": "example@ma3ak.net",
+  "or": "أو",
+  "no": "لا",
+  "sending": "جاري الإرسال...",
+  "via": "عبر",
+  "failed_to_open_whatsapp": "تعذّر فتح واتساب على جهازك",
+  "hello_we_need_support": "مرحباً، أحتاج مساعدة بخصوص تطبيق معاك",
+  "scan_barcode": "مسح الباركود",
+  "m3aak_marketplace": "معاك - صيدليتك أونلاين"
 }

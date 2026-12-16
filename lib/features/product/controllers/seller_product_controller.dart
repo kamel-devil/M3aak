@@ -37,12 +37,14 @@ class SellerProductController extends ChangeNotifier {
 
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
       final ProductModel parsedProductModelResponse = ProductModel.fromJson(apiResponse.response!.data);
-      if(offset == 1){
+      if (offset == 1) {
         sellerProduct = parsedProductModelResponse;
-      }else{
-        sellerProduct?.products?.addAll(parsedProductModelResponse.products!);
-        sellerProduct?.offset = (parsedProductModelResponse.offset!);
-        sellerProduct?.totalSize = parsedProductModelResponse.totalSize;
+      } else {
+        sellerProduct = sellerProduct?.mergeNextPage(
+              parsedProductModelResponse,
+              fallbackOffset: offset,
+            ) ??
+            parsedProductModelResponse;
       }
     } else {
       ApiChecker.checkApi(apiResponse);
@@ -53,13 +55,23 @@ class SellerProductController extends ChangeNotifier {
 
 
 
-  Future <ApiResponseModel> getSellerMoreProductList(String sellerId, int offset, String productId) async {
-    sellerMoreProduct = null;
+  Future<ApiResponseModel> getSellerMoreProductList(
+      String sellerId, int offset, String productId) async {
+    if (offset == 1) {
+      sellerMoreProduct = null;
+    }
 
-    ApiResponseModel apiResponse = await sellerProductServiceInterface!.getSellerProductList( sellerId, offset.toString(), productId );
-    if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
-      if(offset == 1){
-        sellerMoreProduct = ProductModel.fromJson(apiResponse.response!.data);
+    ApiResponseModel apiResponse = await sellerProductServiceInterface!
+        .getSellerProductList(sellerId, offset.toString(), productId);
+    if (apiResponse.response != null &&
+        apiResponse.response!.statusCode == 200) {
+      final parsed = ProductModel.fromJson(apiResponse.response!.data);
+      if (offset == 1) {
+        sellerMoreProduct = parsed;
+      } else {
+        sellerMoreProduct =
+            sellerMoreProduct?.mergeNextPage(parsed, fallbackOffset: offset) ??
+                parsed;
       }
     } else {
       ApiChecker.checkApi(apiResponse);
@@ -74,13 +86,14 @@ class SellerProductController extends ChangeNotifier {
     ApiResponseModel apiResponse = await sellerProductServiceInterface!.getSellerWiseBestSellingProductList(sellerId, offset.toString());
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
       final ProductModel parsedProductModelResponse = ProductModel.fromJson(apiResponse.response!.data);
-      if(offset == 1){
-        productModel = null;
+      if (offset == 1) {
         productModel = parsedProductModelResponse;
-      }else {
-        productModel!.products!.addAll(parsedProductModelResponse.products!);
-        productModel!.offset = parsedProductModelResponse.offset;
-        productModel!.totalSize = parsedProductModelResponse.totalSize;
+      } else {
+        productModel = productModel?.mergeNextPage(
+              parsedProductModelResponse,
+              fallbackOffset: offset,
+            ) ??
+            parsedProductModelResponse;
       }
     } else {
       ApiChecker.checkApi( apiResponse);
@@ -95,14 +108,14 @@ class SellerProductController extends ChangeNotifier {
     ApiResponseModel apiResponse = await sellerProductServiceInterface!.getSellerWiseFeaturedProductList(sellerId, offset.toString());
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
       final ProductModel parsedProductModelResponse = ProductModel.fromJson(apiResponse.response!.data);
-      if(offset == 1){
-        sellerWiseFeaturedProduct = null;
+      if (offset == 1) {
         sellerWiseFeaturedProduct = parsedProductModelResponse;
-
-      }else {
-        sellerWiseFeaturedProduct!.products!.addAll(parsedProductModelResponse.products!);
-        sellerWiseFeaturedProduct!.offset = parsedProductModelResponse.offset;
-        sellerWiseFeaturedProduct!.totalSize = parsedProductModelResponse.totalSize;
+      } else {
+        sellerWiseFeaturedProduct = sellerWiseFeaturedProduct?.mergeNextPage(
+              parsedProductModelResponse,
+              fallbackOffset: offset,
+            ) ??
+            parsedProductModelResponse;
       }
     } else {
       ApiChecker.checkApi(apiResponse);
@@ -116,13 +129,15 @@ class SellerProductController extends ChangeNotifier {
     ApiResponseModel apiResponse = await sellerProductServiceInterface!.getSellerWiseRecomendedProductList(sellerId, offset.toString());
     if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
       final ProductModel parsedProductModelResponse = ProductModel.fromJson(apiResponse.response!.data);
-      if(offset == 1){
-        sellerWiseRecommendedProduct = null;
+      if (offset == 1) {
         sellerWiseRecommendedProduct = parsedProductModelResponse;
-      }else {
-        sellerWiseRecommendedProduct!.products!.addAll(parsedProductModelResponse.products!);
-        sellerWiseRecommendedProduct!.offset = parsedProductModelResponse.offset;
-        sellerWiseRecommendedProduct!.totalSize = parsedProductModelResponse.totalSize;
+      } else {
+        sellerWiseRecommendedProduct =
+            sellerWiseRecommendedProduct?.mergeNextPage(
+                  parsedProductModelResponse,
+                  fallbackOffset: offset,
+                ) ??
+                parsedProductModelResponse;
       }
     } else {
       ApiChecker.checkApi( apiResponse);

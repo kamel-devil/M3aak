@@ -306,7 +306,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                                                                 backgroundColor: Colors.transparent,
                                                                                 child: DeliveryManReviewDialogWidget(
                                                                                   deliverymanAssignedAt: orderProvider.orders?.deliverymanAssignedAt,
-                                                                                  existingDeliveryManReview: orderProvider.orderDetails?[0].order?.deliveryManReview,
+                                                                                  existingDeliveryManReview: (orderProvider.orderDetails?.isNotEmpty ?? false) ? orderProvider.orderDetails!.first.order?.deliveryManReview : null,
                                                                                   deliveryMan: orderProvider.orders!.deliveryMan,
                                                                                   orderId: orderProvider.orders?.id.toString(),
                                                                                   callback: () => showCustomSnackBar('${getTranslated('review_submitted_successfully', context)}', context, isError: false),
@@ -333,7 +333,7 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                                                                 height: 20,
                                                                                 width: 20),
                                                                             const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                                                                            Text(orderProvider.orderDetails?[0].order?.deliveryManReview != null ? '${getTranslated('update_review', context)}' : '${getTranslated('review', context)}',
+                                                                            Text(((orderProvider.orderDetails?.isNotEmpty ?? false) && orderProvider.orderDetails!.first.order?.deliveryManReview != null) ? '${getTranslated('update_review', context)}' : '${getTranslated('review', context)}',
                                                                                 style: textBold.copyWith(
                                                                                   fontSize: Dimensions.fontSizeSmall,
                                                                                   color: Theme.of(context).canvasColor,

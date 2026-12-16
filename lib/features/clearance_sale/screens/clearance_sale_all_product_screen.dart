@@ -79,9 +79,10 @@ class _ClearanceSaleAllProductScreenState extends State<ClearanceSaleAllProductS
                     return (productModel != null && !productController.isSearchLoading)
                         ? (productModel.products != null && productModel.products!.isNotEmpty)
                         ? PaginatedListView(scrollController: _scrollController,
-                        onPaginate: (int? offset) async => applyFilter(context: context, fromPagination: true, offset: offset),
+                        onPaginate: (int? offset) async => await applyFilter(context: context, fromPagination: true, offset: offset),
                           totalSize: productModel.totalSize,
                           offset: productModel.offset,
+                          limit: productModel.limit ?? 20,
                           itemView: RepaintBoundary(
                             child: MasonryGridView.count(
                               itemCount: productModel.products?.length,
@@ -104,7 +105,7 @@ class _ClearanceSaleAllProductScreenState extends State<ClearanceSaleAllProductS
   }
 }
 
-void applyFilter({required BuildContext context, bool fromPagination = false, int? offset}) {
+Future<void> applyFilter({required BuildContext context, bool fromPagination = false, int? offset}) async {
 
   final brandProvider = Provider.of<BrandController>(context, listen: false);
   final categoryProvider = Provider.of<CategoryController>(context, listen: false);
@@ -151,7 +152,7 @@ void applyFilter({required BuildContext context, bool fromPagination = false, in
   String selectedPublishingId = searchProvider.sellerPublishingHouseIds.isNotEmpty ? jsonEncode(searchProvider.sellerPublishingHouseIds) : searchProvider.publishingHouseIds.isNotEmpty? jsonEncode(searchProvider.publishingHouseIds) : '[]';
 
   if(fromPagination) {
-    productController.getClearanceSearchProduct(query: productController.isSearchActive ? productController.searchText ?? '' : '', categoryIds: selectedCategoryId,
+    await productController.getClearanceSearchProduct(query: productController.isSearchActive ? productController.searchText ?? '' : '', categoryIds: selectedCategoryId,
         brandIds: selectedBrandId, authorIds: selectedAuthorId, publishingIds: selectedPublishingId, offset: offset ?? 1,
         productType:  searchProvider.productTypeIndex == 0 ? 'all' : searchProvider.productTypeIndex == 1 ? 'physical' : 'digital', offerType: 'clearance_sale', fromPaginantion: fromPagination
     );

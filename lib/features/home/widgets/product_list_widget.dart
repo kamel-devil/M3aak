@@ -6,7 +6,6 @@ import 'package:kk_thotix_m3aak/common/basewidget/product_shimmer_widget.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/product_widget.dart';
 import 'package:kk_thotix_m3aak/features/product/controllers/product_controller.dart';
 import 'package:kk_thotix_m3aak/features/product/domain/models/product_model.dart';
-import 'package:kk_thotix_m3aak/helper/debounce_helper.dart';
 import 'package:kk_thotix_m3aak/helper/responsive_helper.dart';
 import 'package:kk_thotix_m3aak/utill/dimensions.dart';
 import 'package:provider/provider.dart';
@@ -17,13 +16,25 @@ class HomeProductListWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Selector<ProductController, ProductModel?>(
-      selector: (_, productController) =>
-          productController.selectedProductModel,
-      builder: (context, selectedProductModel, child) {
+    return Selector<ProductController, (ProductModel?, int, int?, int?)>(
+      selector: (_, productController) {
+        final model = productController.selectedProductModel;
+        return (
+          model,
+          model?.products?.length ?? 0,
+          model?.offset,
+          model?.totalSize,
+        );
+      },
+      builder: (context, state, child) {
+        final selectedProductModel = state.$1;
         final products = selectedProductModel?.products ?? [];
         final totalSize = selectedProductModel?.totalSize;
         final offset = selectedProductModel?.offset;
+        final limit = (selectedProductModel?.limit != null &&
+                selectedProductModel!.limit! > 0)
+            ? selectedProductModel.limit!
+            : 10;
 
         if (products.isEmpty && selectedProductModel != null) {
           return const SliverToBoxAdapter(
@@ -44,6 +55,7 @@ class HomeProductListWidget extends StatelessWidget {
           },
           totalSize: totalSize,
           offset: offset,
+          limit: limit,
           itemCount: products.length,
           crossAxisCount: ResponsiveHelper.isTab(context) ? 3 : 2,
           mainAxisSpacing: Dimensions.paddingSizeSmall,
@@ -59,7 +71,7 @@ class HomeProductListWidget extends StatelessWidget {
 }
 
 class SliverPaginatedMasonryGrid extends StatefulWidget {
-  final Function(int? offset) onPaginate;
+  final Future<void> Function(int? offset) onPaginate;
   final int? totalSize;
   final int? offset;
   final int? limit;
@@ -93,16 +105,23 @@ class SliverPaginatedMasonryGrid extends StatefulWidget {
 
 class _SliverPaginatedMasonryGridState
     extends State<SliverPaginatedMasonryGrid> {
-  int? _offset;
-  late List<int?> _offsetList;
+  int _offset = 1;
   bool _isLoading = false;
-  final _debounce = DebounceHelper(milliseconds: 350);
+
+  int get _effectiveLimit =>
+      (widget.limit != null && widget.limit! > 0) ? widget.limit! : 10;
+
+  bool get _hasMore {
+    final total = widget.totalSize;
+    if (total == null || total <= 0) return false;
+    final int pageSize = (total / _effectiveLimit).ceil();
+    return _offset < pageSize && widget.itemCount < total;
+  }
 
   @override
   void initState() {
     super.initState();
-    _offset = 1;
-    _offsetList = [1];
+    _offset = widget.offset ?? 1;
     widget.scrollController?.addListener(_scrollListener);
   }
 
@@ -113,52 +132,50 @@ class _SliverPaginatedMasonryGridState
       oldWidget.scrollController?.removeListener(_scrollListener);
       widget.scrollController?.addListener(_scrollListener);
     }
+    if (widget.offset != null) {
+      _offset = widget.offset!;
+    }
   }
 
   @override
   void dispose() {
     widget.scrollController?.removeListener(_scrollListener);
-    _debounce.dispose();
     super.dispose();
   }
 
   void _scrollListener() {
     final ScrollController? sc = widget.scrollController;
     if (sc == null || !sc.hasClients) return;
-    if (sc.position.pixels >= sc.position.maxScrollExtent - 300 &&
-        widget.totalSize != null &&
+    if (sc.position.pixels >= sc.position.maxScrollExtent - 400 &&
         !_isLoading &&
-        widget.enabledPagination) {
-      _debounce.run(_paginate);
+        widget.enabledPagination &&
+        _hasMore) {
+      _paginate();
     }
   }
 
   Future<void> _paginate() async {
-    if (!mounted) return;
-    final int pageSize = (widget.totalSize! / widget.limit!).ceil();
-    if (_offset! < pageSize && !_offsetList.contains(_offset! + 1)) {
-      setState(() => _isLoading = true);
-      await widget.onPaginate(_offset! + 1);
+    if (!mounted || _isLoading || !_hasMore) return;
+    final int nextOffset = _offset + 1;
+    setState(() => _isLoading = true);
+    try {
+      await widget.onPaginate(nextOffset);
+    } finally {
       if (mounted) {
         setState(() {
-          _offset = _offset! + 1;
-          _offsetList.add(_offset);
+          if (widget.offset != null) {
+            _offset = widget.offset!;
+          }
           _isLoading = false;
         });
       }
-    } else if (_isLoading && mounted) {
-      setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (widget.offset != null) {
-      _offset = widget.offset;
-      _offsetList = [];
-      for (int index = 1; index <= widget.offset!; index++) {
-        _offsetList.add(index);
-      }
+    if (widget.offset != null && !_isLoading) {
+      _offset = widget.offset!;
     }
 
     return SliverPadding(
@@ -176,13 +193,10 @@ class _SliverPaginatedMasonryGridState
             childCount: widget.itemCount,
             itemBuilder: widget.itemBuilder,
           ),
-          if (_isLoading ||
-              (widget.totalSize != null &&
-                  _offset! < (widget.totalSize! / widget.limit!).ceil() &&
-                  !_offsetList.contains(_offset! + 1)))
+          if (_isLoading)
             const SliverToBoxAdapter(
               child: Padding(
-                padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
+                padding: EdgeInsets.all(Dimensions.paddingSizeDefault),
                 child: Center(child: CircularProgressIndicator()),
               ),
             ),

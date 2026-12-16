@@ -22,3 +22,9 @@
 
 # General Webview / Android
 -dontwarn com.pichillilorenzo.flutter_inappwebview_android.**
+
+# Local Notifications (Gson deserialization & models)
+-keep class com.dexterous.flutterlocalnotifications.** { *; }
+
+# Flutter Downloader (WorkManager worker & models)
+-keep class vn.hunghd.flutterdownloader.** { *; }

@@ -22,50 +22,76 @@ class PaginatedListView extends StatefulWidget {
 }
 
 class _PaginatedListViewState extends State<PaginatedListView> {
-  int? _offset;
-  late List<int?> _offsetList;
+  int _offset = 1;
   bool _isLoading = false;
 
-  final DebounceHelper debounce = DebounceHelper(milliseconds: 500);
+  final DebounceHelper debounce = DebounceHelper(milliseconds: 250);
 
+  int get _effectiveLimit =>
+      (widget.limit != null && widget.limit! > 0) ? widget.limit! : 10;
+
+  bool get _hasMore {
+    final total = widget.totalSize;
+    if (total == null || total <= 0) return false;
+    final int pageSize = (total / _effectiveLimit).ceil();
+    return _offset < pageSize;
+  }
 
   @override
   void initState() {
     super.initState();
-
-    _offset = 1;
-    _offsetList = [1];
-
-    if(widget.scrollController != null){
-      widget.scrollController?.addListener(() {
-        if (widget.scrollController?.position.pixels == widget.scrollController?.position.maxScrollExtent
-            && widget.totalSize != null && !_isLoading && widget.enabledPagination) {
-          if(mounted) {
-            _paginate();
-          }
-        }
-      });
-    }
-
+    _offset = widget.offset ?? 1;
+    widget.scrollController?.addListener(_onScroll);
   }
 
-  void _paginate() async {
-    int pageSize = (widget.totalSize! / widget.limit!).ceil();
-    if (_offset! < pageSize && !_offsetList.contains(_offset!+1)) {
+  @override
+  void didUpdateWidget(covariant PaginatedListView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollController != widget.scrollController) {
+      oldWidget.scrollController?.removeListener(_onScroll);
+      widget.scrollController?.addListener(_onScroll);
+    }
+    if (widget.offset != null && !_isLoading) {
+      _offset = widget.offset!;
+    }
+  }
 
-      setState(() {
-        _offset = _offset! + 1;
-        _offsetList.add(_offset);
-        _isLoading = true;
-      });
-      await widget.onPaginate(_offset);
-      setState(() {
-        _isLoading = false;
-      });
+  @override
+  void dispose() {
+    widget.scrollController?.removeListener(_onScroll);
+    debounce.dispose();
+    super.dispose();
+  }
 
-    }else {
-      if(_isLoading) {
+  void _onScroll() {
+    final ScrollController? sc = widget.scrollController;
+    if (sc == null || !sc.hasClients) return;
+    if (sc.position.pixels >= sc.position.maxScrollExtent - 200 &&
+        !_isLoading &&
+        widget.enabledPagination &&
+        _hasMore) {
+      if (mounted) {
+        _paginate();
+      }
+    }
+  }
+
+  Future<void> _paginate() async {
+    if (!mounted || _isLoading || !_hasMore) return;
+    final int nextOffset = _offset + 1;
+    setState(() {
+      _isLoading = true;
+    });
+    try {
+      await widget.onPaginate(nextOffset);
+    } finally {
+      if (mounted) {
         setState(() {
+          if (widget.offset != null) {
+            _offset = widget.offset!;
+          } else {
+            _offset = nextOffset;
+          }
           _isLoading = false;
         });
       }
@@ -74,39 +100,34 @@ class _PaginatedListViewState extends State<PaginatedListView> {
 
   @override
   Widget build(BuildContext context) {
-    if(widget.offset != null) {
-      _offset = widget.offset;
-      _offsetList = [];
-      for(int index=1; index<=widget.offset!; index++) {
-        _offsetList.add(index);
-      }
+    if (widget.offset != null && !_isLoading) {
+      _offset = widget.offset!;
     }
-
 
     return _OnNotificationListenerWidget(
       isEnabled: widget.scrollController == null,
-      onNotification: (scrollNotification){
-        if (scrollNotification!.metrics.pixels >= scrollNotification.metrics.maxScrollExtent
-            && widget.totalSize != null && !_isLoading && widget.enabledPagination) {
-
-          if(mounted) {
-            debounce.run((){
-              _paginate();
-            });
+      onNotification: (scrollNotification) {
+        if (scrollNotification == null) return;
+        if (scrollNotification.metrics.pixels >=
+                scrollNotification.metrics.maxScrollExtent - 200 &&
+            !_isLoading &&
+            widget.enabledPagination &&
+            _hasMore) {
+          if (mounted) {
+            debounce.run(_paginate);
           }
         }
       },
-
       child: Column(children: [
-
         widget.reverse ? const SizedBox() : widget.itemView,
-
-        ((widget.totalSize == null || _offset! >= (widget.totalSize! / (widget.limit ?? 10)).ceil() || _offsetList.contains(_offset!+1))) ? const SizedBox() : Center(child: Padding(
-            padding: (_isLoading) ?  const EdgeInsets.all(Dimensions.paddingSizeSmall) : EdgeInsets.zero,
-            child: _isLoading ? const CircularProgressIndicator() :  const SizedBox())),
-
+        if (_isLoading)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
+              child: CircularProgressIndicator(),
+            ),
+          ),
         widget.reverse ? widget.itemView : const SizedBox(),
-
       ]),
     );
   }

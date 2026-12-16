@@ -133,7 +133,7 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
 
-    singleVendor = Provider.of<SplashController>(context, listen: false).configModel!.businessMode == "single";
+    singleVendor = Provider.of<SplashController>(context, listen: false).configModel?.businessMode == "single";
   }
 
 
@@ -159,10 +159,10 @@ class _HomePageState extends State<HomePage> {
               title: Image.asset(Images.logoWithNameImage, height: 35),
             ),
 
-            SliverToBoxAdapter(child: Provider.of<SplashController>(context, listen: false).configModel!.announcement!.status == '1'?
+            SliverToBoxAdapter(child: Provider.of<SplashController>(context, listen: false).configModel?.announcement?.status == '1'?
             Consumer<SplashController>(
                 builder: (context, announcement, _){
-                  return (announcement.configModel!.announcement!.announcement != null && announcement.onOff)?
+                  return (announcement.configModel?.announcement?.announcement != null && announcement.onOff)?
                   AnnouncementWidget(announcement: announcement.configModel!.announcement):const SizedBox();
                 }): const SizedBox()),
 
@@ -331,7 +331,7 @@ class _HomePageState extends State<HomePage> {
             ),
 
 
-            if(configModel!.brandSetting == "1")
+            if(configModel?.brandSetting == "1")
             SliverToBoxAdapter(
               child: Column(
                 children: [

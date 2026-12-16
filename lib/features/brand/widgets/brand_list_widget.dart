@@ -26,6 +26,12 @@ class _BrandListWidgetState extends State<BrandListWidget> {
   final ScrollController _scrollController = ScrollController();
 
   @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Consumer<BrandController>(
       builder: (context, brandProvider, child) {
@@ -38,8 +44,9 @@ class _BrandListWidgetState extends State<BrandListWidget> {
               scrollController: _scrollController,
               totalSize: brandProvider.brandModel?.totalSize,
               offset: brandProvider.brandModel?.offset,
+              limit: brandProvider.brandModel?.limit ?? 24,
               onPaginate: (int? offset) async {
-                await brandProvider.getBrandList(offset: offset!);
+                await brandProvider.getBrandList(offset: offset ?? 1);
               },
               itemView: GridView.builder(
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -50,7 +57,7 @@ class _BrandListWidgetState extends State<BrandListWidget> {
                 padding: EdgeInsets.zero,
                 itemCount: brandProvider.brandListSorted?.length ?? 0,
                 shrinkWrap: true,
-                physics: const BouncingScrollPhysics(),
+                physics: const NeverScrollableScrollPhysics(),
                 itemBuilder: (BuildContext context, int index) {
                   return InkWell(
                     onTap: () {

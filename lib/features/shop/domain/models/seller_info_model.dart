@@ -27,7 +27,7 @@ class SellerInfoModel {
       _totalProduct = totalProduct;
     }
     if (minimumOrderAmount != null) {
-      minimumOrderAmount = minimumOrderAmount;
+      this.minimumOrderAmount = minimumOrderAmount;
     }
   }
 

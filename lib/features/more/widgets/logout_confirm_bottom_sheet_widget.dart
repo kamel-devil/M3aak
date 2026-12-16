@@ -47,20 +47,24 @@ class LogoutCustomBottomSheetWidget extends StatelessWidget {
 
             const SizedBox(width: Dimensions.paddingSizeDefault,),
             Expanded(child: SizedBox(width: 120,child: CustomButton(buttonText: '${getTranslated('sign_out', context)}',
-              onTap: (){
-              Provider.of<AuthController>(context, listen: false).logOut().then((condition) {
-                if(context.mounted) {
+              onTap: () async {
+                final authController = Provider.of<AuthController>(context, listen: false);
+                final cartController = Provider.of<CartController>(context, listen: false);
+                final addressController = Provider.of<AddressController>(context, listen: false);
+                final profileController = Provider.of<ProfileController>(context, listen: false);
+                final orderController = Provider.of<OrderController>(context, listen: false);
+                await authController.logOut();
+                if (context.mounted) {
                   Navigator.pop(context);
-                  Provider.of<CartController>(context,listen: false).resetCartList();
-                  Provider.of<AddressController>(context,listen: false).resetAddressList();
-                  Provider.of<AuthController>(context,listen: false).clearSharedData();
-                  Provider.of<ProfileController>(context,listen: false).clearProfileData();
-                  Provider.of<AuthController>(context, listen: false).getGuestIdUrl();
-                  Provider.of<OrderController>(context, listen: false).resetOrderList();
-                  RouterHelper.getLoginRoute(action: RouteAction.push, isFromLogout: true, fromPage: '${RouterHelper.dashboardScreen}?page=more');
                 }
-              });
-            })
+                cartController.resetCartList();
+                addressController.resetAddressList();
+                profileController.clearProfileData();
+                orderController.resetOrderList();
+                await authController.clearSharedData();
+                await authController.getGuestIdUrl();
+                RouterHelper.getLoginRoute(action: RouteAction.push, isFromLogout: true, fromPage: '${RouterHelper.dashboardScreen}?page=more');
+              })
             ))
           ]))
       ],),

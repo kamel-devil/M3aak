@@ -107,14 +107,17 @@ class RefundController with ChangeNotifier {
 
 
   Future<ApiResponseModel> getRefundResult(BuildContext context, int? orderDetailId) async {
-    _isLoading =true;
-    ApiResponseModel apiResponse = await refundServiceInterface.getRefundResult(orderDetailId);
-    if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
+    _isLoading = true;
+    try {
+      ApiResponseModel apiResponse = await refundServiceInterface.getRefundResult(orderDetailId);
+      if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
+        _refundResultModel = RefundResultModel.fromJson(apiResponse.response!.data);
+      }
+      return apiResponse;
+    } finally {
       _isLoading = false;
-      _refundResultModel = RefundResultModel.fromJson(apiResponse.response!.data);
+      notifyListeners();
     }
-    notifyListeners();
-    return apiResponse;
   }
 
 

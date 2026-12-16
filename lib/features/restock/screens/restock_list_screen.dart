@@ -104,18 +104,19 @@ class _RestockListScreenState extends State<RestockListScreen> {
 
                   Expanded(
                     child: SingleChildScrollView(
+                      controller: scrollController,
                       child: PaginatedListView(
                         scrollController: scrollController,
-                        onPaginate: (int? offset) async => await restockController.getRestockProductList(offset!),
+                        onPaginate: (int? offset) async => await restockController.getRestockProductList(offset ?? 1),
                         totalSize: restockController.restockProductModel?.totalSize,
-                        offset: int.tryParse(restockController.restockProductModel!.offset!),
+                        offset: int.tryParse(restockController.restockProductModel?.offset ?? ''),
                         itemView: ListView.builder(padding: const EdgeInsets.all(0),
                           itemCount: restockController.restockProductModel?.data?.length ?? 0,
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           itemBuilder: (context, index) {
                             Product? product = restockController.restockProductModel?.data![index].product;
-                            double ratting = (product?.rating?.isNotEmpty ?? false) ?  double.parse('${product?.rating?[0].average}') : 0;
+                            double ratting = (product?.rating?.isNotEmpty ?? false) ? (double.tryParse('${product?.rating?[0].average}') ?? 0) : 0;
                             Data? data = restockController.restockProductModel?.data![index];
                             return RestockListItemWidget(
                               product: product,

@@ -3,8 +3,7 @@ import Flutter
 import Firebase
 import GoogleMaps
 import flutter_downloader
-import FBSDKCoreKit
-import FBSDKLoginKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -14,6 +13,7 @@ import FBSDKLoginKit
   ) -> Bool {
     FirebaseApp.configure()
     GMSServices.provideAPIKey("AIzaSyDoPGAf__zTgTmfFJEqsXS2yADECho573g")
+    UNUserNotificationCenter.current().delegate = self
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

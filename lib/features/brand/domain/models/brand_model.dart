@@ -63,7 +63,7 @@ class BrandModel {
     _updatedAt = updatedAt;
     _brandProductsCount = brandProductsCount;
     _imageFullUrl = imageFullUrl;
-    checked = checked;
+    this.checked = checked;
 
   }
 

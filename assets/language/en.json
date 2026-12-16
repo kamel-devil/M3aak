@@ -1081,5 +1081,20 @@
   "all_governorates": "All Areas",
   "gps_detect_subtitle": "Find your nearest branch & pharmacies automatically",
   "deliver_to": "Deliver to",
-  "central_catalog": "Central catalog"
+  "central_catalog": "Central catalog",
+  "whatsapp": "WhatsApp",
+  "explore_now": "Explore Now",
+  "password_should_be": "Password should be at least 8 characters",
+  "country_is_required": "Country is required",
+  "you_denied": "Location permission was denied. Please enable it in Settings.",
+  "name": "Name",
+  "demo_gmail": "example@ma3ak.net",
+  "or": "OR",
+  "no": "No",
+  "sending": "Sending...",
+  "via": "via",
+  "failed_to_open_whatsapp": "Could not open WhatsApp on this device",
+  "hello_we_need_support": "Hello, I need support with M3aak",
+  "scan_barcode": "Scan Barcode",
+  "m3aak_marketplace": "M3aak Online Pharmacy"
 }

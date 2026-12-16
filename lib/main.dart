@@ -72,39 +72,8 @@ NotificationBody? consumePendingInitialNotificationBody() {
 }
 
 
-// TEMP (local testing, debug builds only): reach the local Herd site from the Android emulator.
-// The emulator can't resolve the host machine's .test domain, so connections to it go to the host
-// (10.0.2.2) while TLS SNI / Host stay '6vally-v15.6.test' (Herd vhost + tenant lookup), and Herd's
-// self-signed certificate is accepted for that host only.
-// Remove together with the local baseUrl in AppConstants.
-const String _localDevHost = '6vally-v15.6.test';
-
-class _LocalDevHttpOverrides extends HttpOverrides {
-  @override
-  HttpClient createHttpClient(SecurityContext? context) {
-    return super.createHttpClient(context)
-      ..badCertificateCallback = ((X509Certificate cert, String host, int port) => host == _localDevHost)
-      ..connectionFactory = (Uri uri, String? proxyHost, int? proxyPort) async {
-        final bool isHttps = uri.scheme == 'https';
-        if (uri.host != _localDevHost) {
-          return isHttps
-              ? await SecureSocket.startConnect(uri.host, uri.port, context: context)
-              : await Socket.startConnect(uri.host, uri.port);
-        }
-        final ConnectionTask<Socket> task = await Socket.startConnect('10.0.2.2', uri.port);
-        final Future<Socket> socket = task.socket.then<Socket>((Socket raw) => isHttps
-            ? SecureSocket.secure(raw, host: _localDevHost, onBadCertificate: (_) => true)
-            : raw);
-        return ConnectionTask.fromSocket(socket, task.cancel);
-      };
-  }
-}
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (kDebugMode) {
-    HttpOverrides.global = _LocalDevHttpOverrides();
-  }
 
   try {
     if (Firebase.apps.isEmpty) {

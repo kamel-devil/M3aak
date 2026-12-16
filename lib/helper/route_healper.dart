@@ -1024,8 +1024,9 @@ class RouterHelper {
             int pageIndex = switch (page) {
               'home' => 0,
               'category' => 1,
-              'orders' => 2,
-              'more' => 3,
+              'cart' => 2,
+              'orders' => 3,
+              'more' => 4,
               _ => 0,
             };
 
@@ -1528,10 +1529,12 @@ class RouterHelper {
             String? title = state.uri.queryParameters['title'];
             List<ImageFullUrl>? imageList;
 
-            if (state.uri.queryParameters['imageList'] != null) {
+            final String? encodedImages = state.uri.queryParameters['images'] ??
+                state.uri.queryParameters['imageList'];
+            if (encodedImages != null) {
               try {
-                String decoded = utf8.decode(base64Url.decode(
-                    '${state.uri.queryParameters['imageList']?.replaceAll(' ', '+')}'));
+                String decoded = utf8.decode(
+                    base64Url.decode(encodedImages.replaceAll(' ', '+')));
                 List<dynamic> jsonList = jsonDecode(decoded);
                 imageList =
                     jsonList.map((e) => ImageFullUrl.fromJson(e)).toList();

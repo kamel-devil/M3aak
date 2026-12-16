@@ -57,17 +57,23 @@ class DeleteAccountBottomSheet extends StatelessWidget {
                   isLoading: profileController.isDeleting,
                     buttonText: '${getTranslated('delete', context)}',
                     backgroundColor: Theme.of(context).colorScheme.error,
-                    onTap: (){
-                      profileController.deleteCustomerAccount(context, int.parse(customerId)).then((condition) {
-                        if(context.mounted) {
-                          Navigator.pop(context);
-                          if(condition.response?.statusCode == 200){
-                            Navigator.pop(context);
-                            Provider.of<AuthController>(context,listen: false).clearSharedData();
-                            RouterHelper.getLoginRoute(action: RouteAction.pushNamedAndRemoveUntil);
-                          }
-                        }
-                      });
+                    onTap: () async {
+                      final int? parsedId = int.tryParse(customerId);
+                      if (parsedId == null) return;
+                      final authController =
+                          Provider.of<AuthController>(context, listen: false);
+                      final condition = await profileController
+                          .deleteCustomerAccount(context, parsedId);
+                      if (condition.response?.statusCode == 200) {
+                        profileController.clearProfileData();
+                        await authController.clearSharedData();
+                        await authController.getGuestIdUrl();
+                        RouterHelper.getLoginRoute(
+                          action: RouteAction.pushNamedAndRemoveUntil,
+                        );
+                      } else if (context.mounted) {
+                        Navigator.pop(context);
+                      }
                     },
                 );
               }

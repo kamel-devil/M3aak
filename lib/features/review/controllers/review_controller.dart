@@ -61,7 +61,7 @@ class ReviewController extends ChangeNotifier {
     if (response.statusCode == 200) {
       Provider.of<OrderDetailsController>(Get.context!, listen: false).reviewImages = [];
       _rating = 0;
-      responseModel = ResponseModel('${getTranslated('Review submitted successfully', Get.context!)}', true);
+      responseModel = ResponseModel('${getTranslated('review_submitted_successfully', Get.context!)}', true);
       _errorText = null;
       notifyListeners();
     } else {
@@ -126,7 +126,7 @@ class ReviewController extends ChangeNotifier {
     if (apiResponseModel.response.statusCode == 200) {
       Provider.of<OrderDetailsController>(Get.context!, listen: false).reviewImages = [];
       _rating = 0;
-      responseModel = ResponseModel('${getTranslated('Review submitted successfully', Get.context!)}', true);
+      responseModel = ResponseModel('${getTranslated('review_submitted_successfully', Get.context!)}', true);
       _errorText = null;
       notifyListeners();
     } else {

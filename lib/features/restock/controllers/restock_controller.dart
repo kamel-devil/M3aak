@@ -25,37 +25,45 @@ class RestockController with ChangeNotifier {
   RestockProductModel? restockProductModel;
 
   Future<ApiResponseModel> reorder({String? orderId}) async {
-    _isLoading =true;
-    ApiResponseModel apiResponse = await restockServiceInterface.reorder(orderId!);
-    if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
-      showCustomSnackBar(apiResponse.response?.data['message'], Get.context!, isError: false);
-      RouterHelper.getCartScreenRoute(action: RouteAction.push);
-    }
+    _isLoading = true;
     notifyListeners();
-    return apiResponse;
+    try {
+      ApiResponseModel apiResponse = await restockServiceInterface.reorder(orderId!);
+      if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
+        showCustomSnackBar(apiResponse.response?.data['message'], Get.context!, isError: false);
+        RouterHelper.getCartScreenRoute(action: RouteAction.push);
+      }
+      return apiResponse;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
   }
 
 
   Future<void> getRestockProductList(int offset,{bool getAll = false}) async {
     _isLoading = true;
-    ApiResponseModel apiResponse = await restockServiceInterface.getRestockProductList(offset.toString(), getAll);
+    try {
+      ApiResponseModel apiResponse = await restockServiceInterface.getRestockProductList(offset.toString(), getAll);
 
-    if (apiResponse.response != null  && apiResponse.response!.statusCode == 200) {
-      final RestockProductModel parsedRestockProductModelResponse = RestockProductModel.fromJson(apiResponse.response?.data);
-      _isLoading = false;
-      if(offset == 1) {
-        restockProductModel = RestockProductModel.fromJson(apiResponse.response?.data);
-        if(getAll && restockProductModel!.data!.isNotEmpty) {
-          subscribeTopic(restockProductModel?.data ?? []);
+      if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
+        final RestockProductModel parsedRestockProductModelResponse = RestockProductModel.fromJson(apiResponse.response?.data);
+        if (offset == 1) {
+          restockProductModel = parsedRestockProductModelResponse;
+          if (getAll && (restockProductModel?.data?.isNotEmpty ?? false)) {
+            subscribeTopic(restockProductModel?.data ?? []);
+          }
+        } else {
+          restockProductModel?.data?.addAll(parsedRestockProductModelResponse.data ?? const []);
+          restockProductModel?.offset = parsedRestockProductModelResponse.offset;
+          restockProductModel?.totalSize = parsedRestockProductModelResponse.totalSize;
         }
-      } else {
-        restockProductModel!.data!.addAll(parsedRestockProductModelResponse.data!);
-        restockProductModel!.offset = parsedRestockProductModelResponse.offset;
-        restockProductModel!.totalSize = parsedRestockProductModelResponse.totalSize;
       }
-    _isLoading = false;
-    notifyListeners();
-  }}
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
 
 
   void subscribeTopic (List<Data> data) async {
@@ -67,19 +75,23 @@ class RestockController with ChangeNotifier {
 
   Future<void> deleteRestockProduct(String? id, String? type, int? index) async {
     _isLoading = true;
-    ApiResponseModel apiResponse = await restockServiceInterface.deleteRestockProduct(type, id);
+    try {
+      ApiResponseModel apiResponse = await restockServiceInterface.deleteRestockProduct(type, id);
 
-    if (apiResponse.response != null  && apiResponse.response!.statusCode == 200) {
-      if(index != null){
-        restockProductModel!.data!.removeAt(index);
-        restockProductModel!.totalSize = (restockProductModel!.totalSize! - 1);
-      } else if (type == 'all'){
-        restockProductModel!.data = [];
-        restockProductModel!.totalSize = 0;
+      if (apiResponse.response != null && apiResponse.response!.statusCode == 200) {
+        if (index != null && restockProductModel?.data != null && index >= 0 && index < restockProductModel!.data!.length) {
+          restockProductModel!.data!.removeAt(index);
+          restockProductModel!.totalSize = ((restockProductModel!.totalSize ?? 1) - 1).clamp(0, 1 << 30);
+        } else if (type == 'all') {
+          restockProductModel?.data = [];
+          restockProductModel?.totalSize = 0;
+        }
       }
+    } finally {
       _isLoading = false;
       notifyListeners();
-    }}
+    }
+  }
 
 
   void emptyReStockData() {

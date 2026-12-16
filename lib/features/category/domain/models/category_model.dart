@@ -38,7 +38,7 @@ class CategoryModel {
     _createdAt = createdAt;
     _updatedAt = updatedAt;
     _subCategories = subCategories;
-    isSelected = isSelected;
+    this.isSelected = isSelected;
     _imageFullUrl = imageFullUrl;
     _totalProductCount = totalProductCount;
   }
@@ -145,7 +145,7 @@ class SubCategory {
     _createdAt = createdAt;
     _updatedAt = updatedAt;
     _subSubCategories = subSubCategories;
-    isSelected = isSelected;
+    this.isSelected = isSelected;
     _totalProductCount = totalProductCount;
   }
 

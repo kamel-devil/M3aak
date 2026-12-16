@@ -120,7 +120,7 @@ class _LoyaltyPointScreenState extends State<LoyaltyPointScreen> {
           body: isGuestMode ? NotLoggedInWidget(fromPage: RouterHelper.loyaltyPointScreen) : Consumer<LoyaltyPointController>(
             builder: (context, loyaltyPointController, _) {
               return (loyaltyPointController.loyaltyPointModel?.loyaltyPointList?.isNotEmpty ?? false) ? PaginatedListView(
-                scrollController: scrollController,
+                scrollController: null,
                 onPaginate: (int? offset)=> loyaltyPointController.getLoyaltyPointList(
                   context, offset ?? 1,
                   startDate: loyaltyPointController.loyaltyPointModel?.startDate,

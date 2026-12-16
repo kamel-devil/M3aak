@@ -33,11 +33,15 @@ class LocalizationController extends ChangeNotifier {
     final BuildContext? ctx = Get.context;
     if (ctx != null) {
       try {
-        Provider.of<AuthController>(ctx, listen: false).setCurrentLanguage(
-          locale.countryCode == 'US'
-              ? 'en'
-              : (_locale.countryCode ?? 'SA').toLowerCase(),
-        );
+        final AuthController authController =
+            Provider.of<AuthController>(ctx, listen: false);
+        if (authController.isLoggedIn()) {
+          authController.setCurrentLanguage(
+            locale.countryCode == 'US'
+                ? 'en'
+                : (_locale.countryCode ?? 'SA').toLowerCase(),
+          );
+        }
       } catch (_) {}
     }
     for (int index = 0; index < AppConstants.languages.length; index++) {

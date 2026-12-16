@@ -75,44 +75,93 @@ class ProductController extends ChangeNotifier {
 
 
 
+  /// Clears zone-scoped in-memory product catalogs immediately on zone change
+  /// so previous-zone products can never linger if the new zone is empty/slow.
+  void clearZoneScopedData({bool notify = true}) {
+    _selectedProductModel = null;
+    _allProductModel = null;
+    _latestProductModel = null;
+    _featuredProductModel = null;
+    _recommendedProduct = null;
+    _homeCategoryProductList.clear();
+    _mostDemandedProductModel = null;
+    _findWhatYouNeedModel = null;
+    _justForYouProductModel = null;
+    _mostSearchingProduct = null;
+    _clearanceProductModel = null;
+    _brandOrCategoryProductList = null;
+    _relatedProductList = null;
+    if (notify) {
+      notifyListeners();
+    }
+  }
+
   Future<void> getSelectedProductModel(int offset, {bool isUpdate = true}) async {
-    if(offset == 1) {
+    if (offset == 1) {
       _selectedProductModel = null;
 
-      if(isUpdate) {
+      if (isUpdate) {
         notifyListeners();
       }
     }
 
-    if(offset == 1) {
-      DataSyncHelper.fetchAndSyncData(
-        fetchFromLocal: ()=> productServiceInterface!.getProductModelByType(offset: offset, productType: productType, source: DataSourceEnum.local),
-        fetchFromClient: ()=> productServiceInterface!.getProductModelByType(offset: offset, productType: productType, source: DataSourceEnum.client),
-        onResponse: (data, source){
-          try{
+    if (offset == 1) {
+      final ProductType requestType = _selectedProductType;
+      await DataSyncHelper.fetchAndSyncData(
+        skipLocal: isUpdate,
+        fetchFromLocal: () => productServiceInterface!.getProductModelByType(
+            offset: offset,
+            productType: requestType,
+            source: DataSourceEnum.local),
+        fetchFromClient: () => productServiceInterface!.getProductModelByType(
+            offset: offset,
+            productType: requestType,
+            source: DataSourceEnum.client),
+        onResponse: (data, source) {
+          if (requestType != _selectedProductType) return;
+          // Never let a late page-1 response wipe page 2+ already loaded by scrolling.
+          if ((_selectedProductModel?.offset ?? 1) > 1 &&
+              source == DataSourceEnum.client) {
+            return;
+          }
+          try {
             _selectedProductModel = ProductModel.fromJson(data);
-
-          }catch(e){
+          } catch (e) {
             _selectedProductModel = ProductModel(offset: 1, products: []);
-
           }
           notifyListeners();
         },
+        onError: () {
+          if (requestType != _selectedProductType) return;
+          _selectedProductModel ??= ProductModel(offset: 1, products: []);
+          notifyListeners();
+        },
       );
-    }else {
-      final ApiResponseModel? apiResponse = await productServiceInterface?.getProductModelByType<Response>(offset: offset , productType: _selectedProductType, source: DataSourceEnum.client);
+    } else {
+      final ProductType requestType = _selectedProductType;
+      final ApiResponseModel? apiResponse =
+          await productServiceInterface?.getProductModelByType<Response>(
+        offset: offset,
+        productType: requestType,
+        source: DataSourceEnum.client,
+      );
+
+      if (requestType != _selectedProductType) {
+        return;
+      }
 
       if (apiResponse?.response?.statusCode == 200) {
-        final ProductModel parsedProductModel = ProductModel.fromJson(apiResponse?.response?.data);
+        final ProductModel parsedProductModel =
+            ProductModel.fromJson(apiResponse?.response?.data);
 
-        _selectedProductModel?.totalSize = parsedProductModel.totalSize;
-        _selectedProductModel?.offset = parsedProductModel.offset;
-        _selectedProductModel?.products?.addAll(parsedProductModel.products ?? []);
+        _selectedProductModel = _selectedProductModel?.mergeNextPage(
+              parsedProductModel,
+              fallbackOffset: offset,
+            ) ??
+            parsedProductModel;
         notifyListeners();
-
-      } else {
-        ApiChecker.checkApi(apiResponse!);
-
+      } else if (apiResponse != null) {
+        ApiChecker.checkApi(apiResponse);
       }
     }
   }
@@ -129,7 +178,8 @@ class ProductController extends ChangeNotifier {
     }
 
     if(offset == 1) {
-      DataSyncHelper.fetchAndSyncData(
+      await DataSyncHelper.fetchAndSyncData(
+        skipLocal: isUpdate,
         fetchFromLocal: ()=> productServiceInterface!.getProductModelByType(offset: offset, productType: type, source: DataSourceEnum.local),
         fetchFromClient: ()=> productServiceInterface!.getProductModelByType(offset: offset, productType: type, source: DataSourceEnum.client),
         onResponse: (data, source){
@@ -142,6 +192,10 @@ class ProductController extends ChangeNotifier {
           }
           notifyListeners();
         },
+        onError: () {
+          _allProductModel ??= ProductModel(products: [], offset: offset);
+          notifyListeners();
+        },
       );
     }else {
       final ApiResponseModel? apiResponse = await productServiceInterface?.getProductModelByType<Response>(offset: offset , productType: type, source: DataSourceEnum.client);
@@ -149,12 +203,14 @@ class ProductController extends ChangeNotifier {
       if (apiResponse?.response?.statusCode == 200) {
         final ProductModel parsedProductModel = ProductModel.fromJson(apiResponse?.response?.data);
 
-        _allProductModel?.totalSize = parsedProductModel.totalSize;
-        _allProductModel?.offset = parsedProductModel.offset;
-        _allProductModel?.products?.addAll(parsedProductModel.products ?? []);
+        _allProductModel = _allProductModel?.mergeNextPage(
+              parsedProductModel,
+              fallbackOffset: offset,
+            ) ??
+            parsedProductModel;
 
-      } else {
-        ApiChecker.checkApi(apiResponse!);
+      } else if (apiResponse != null) {
+        ApiChecker.checkApi(apiResponse);
 
       }
       notifyListeners();
@@ -175,7 +231,8 @@ class ProductController extends ChangeNotifier {
     }
 
     if(offset == 1) {
-      DataSyncHelper.fetchAndSyncData(
+      await DataSyncHelper.fetchAndSyncData(
+        skipLocal: isUpdate,
         fetchFromLocal: ()=> productServiceInterface!.getProductModelByType(offset: offset, productType: ProductType.latestProduct, source: DataSourceEnum.local),
         fetchFromClient: ()=> productServiceInterface!.getProductModelByType(offset: offset, productType: ProductType.latestProduct, source: DataSourceEnum.client),
         onResponse: (data, source){
@@ -187,6 +244,10 @@ class ProductController extends ChangeNotifier {
           }
           notifyListeners();
         },
+        onError: () {
+          _latestProductModel ??= ProductModel(offset: offset, products: []);
+          notifyListeners();
+        },
       );
     }else {
       final ApiResponseModel? apiResponse = await productServiceInterface?.getProductModelByType<Response>(offset: offset , productType: ProductType.latestProduct, source: DataSourceEnum.client);
@@ -194,13 +255,15 @@ class ProductController extends ChangeNotifier {
       if (apiResponse?.response?.statusCode == 200) {
         final ProductModel parsedProductModel = ProductModel.fromJson(apiResponse?.response?.data);
 
-        _latestProductModel?.totalSize = parsedProductModel.totalSize;
-        _latestProductModel?.offset = parsedProductModel.offset;
-        _latestProductModel?.products?.addAll(parsedProductModel.products ?? []);
+        _latestProductModel = _latestProductModel?.mergeNextPage(
+              parsedProductModel,
+              fallbackOffset: offset,
+            ) ??
+            parsedProductModel;
 
 
-      } else {
-        ApiChecker.checkApi(apiResponse!);
+      } else if (apiResponse != null) {
+        ApiChecker.checkApi(apiResponse);
 
       }
       notifyListeners();
@@ -262,12 +325,12 @@ class ProductController extends ChangeNotifier {
       if (offset == 1) {
         _brandOrCategoryProductList = parsedProductModelResponse;
       } else {
-        _brandOrCategoryProductList?.products
-            ?.addAll(parsedProductModelResponse.products ?? []);
-        _brandOrCategoryProductList?.offset =
-            parsedProductModelResponse.offset;
-        _brandOrCategoryProductList?.totalSize =
-            parsedProductModelResponse.totalSize;
+        _brandOrCategoryProductList =
+            _brandOrCategoryProductList?.mergeNextPage(
+                  parsedProductModelResponse,
+                  fallbackOffset: offset,
+                ) ??
+                parsedProductModelResponse;
       }
     } else {
       ApiChecker.checkApi(apiResponse);
@@ -331,7 +394,8 @@ class ProductController extends ChangeNotifier {
     }
 
     if(offset == 1) {
-      DataSyncHelper.fetchAndSyncData(
+      await DataSyncHelper.fetchAndSyncData(
+        skipLocal: isUpdate,
         fetchFromLocal: ()=> productServiceInterface!.getProductModelByType(offset: offset, productType: ProductType.featuredProduct, source: DataSourceEnum.local),
         fetchFromClient: ()=> productServiceInterface!.getProductModelByType(offset: offset, productType: ProductType.featuredProduct, source: DataSourceEnum.client),
         onResponse: (data, source){
@@ -343,6 +407,10 @@ class ProductController extends ChangeNotifier {
           }
           notifyListeners();
         },
+        onError: () {
+          _featuredProductModel ??= ProductModel(products: [], offset: 1);
+          notifyListeners();
+        },
       );
     }else {
       final ApiResponseModel? apiResponse = await productServiceInterface?.getProductModelByType<Response>(offset: offset , productType: ProductType.featuredProduct, source: DataSourceEnum.client);
@@ -350,13 +418,15 @@ class ProductController extends ChangeNotifier {
       if (apiResponse?.response?.statusCode == 200) {
         final ProductModel parsedProductModel = ProductModel.fromJson(apiResponse?.response?.data);
 
-        _featuredProductModel?.totalSize = parsedProductModel.totalSize;
-        _featuredProductModel?.offset = parsedProductModel.offset;
-        _featuredProductModel?.products?.addAll(parsedProductModel.products ?? []);
+        _featuredProductModel = _featuredProductModel?.mergeNextPage(
+              parsedProductModel,
+              fallbackOffset: offset,
+            ) ??
+            parsedProductModel;
 
 
-      } else {
-        ApiChecker.checkApi(apiResponse!);
+      } else if (apiResponse != null) {
+        ApiChecker.checkApi(apiResponse);
 
       }
       notifyListeners();
@@ -367,7 +437,7 @@ class ProductController extends ChangeNotifier {
 
   Future<void> getRecommendedProduct() async {
 
-    DataSyncHelper.fetchAndSyncData(
+    await DataSyncHelper.fetchAndSyncData(
       fetchFromLocal: ()=> productServiceInterface!.getRecommendedProduct(source: DataSourceEnum.local),
       fetchFromClient: ()=> productServiceInterface!.getRecommendedProduct(source: DataSourceEnum.client),
       onResponse: (data, source) {
@@ -394,13 +464,18 @@ class ProductController extends ChangeNotifier {
   Future<void> getHomeCategoryProductList(bool reload) async {
 
     if(_homeCategoryProductList.isEmpty || reload) {
-      DataSyncHelper.fetchAndSyncData(
+      await DataSyncHelper.fetchAndSyncData(
+        skipLocal: reload,
         fetchFromLocal: ()=> productServiceInterface!.getHomeCategoryProductList(source: DataSourceEnum.local),
         fetchFromClient: ()=> productServiceInterface!.getHomeCategoryProductList(source: DataSourceEnum.client),
         onResponse: (data, _) {
           _homeCategoryProductList.clear();
 
-          data.forEach((homeCategory) => _homeCategoryProductList.add(HomeCategoryProduct.fromJson(homeCategory)));
+          if (data is List) {
+            for (final homeCategory in data) {
+              _homeCategoryProductList.add(HomeCategoryProduct.fromJson(homeCategory));
+            }
+          }
 
           notifyListeners();
 
@@ -413,7 +488,7 @@ class ProductController extends ChangeNotifier {
 
   Future<void> getMostDemandedProduct() async {
 
-    DataSyncHelper.fetchAndSyncData(
+    await DataSyncHelper.fetchAndSyncData(
       fetchFromLocal: ()=> productServiceInterface!.getMostDemandedProduct(source: DataSourceEnum.local),
       fetchFromClient: ()=> productServiceInterface!.getMostDemandedProduct(source: DataSourceEnum.client),
       onResponse: (data, _) {
@@ -433,7 +508,7 @@ class ProductController extends ChangeNotifier {
 
 
   Future<void> findWhatYouNeed() async {
-    DataSyncHelper.fetchAndSyncData(
+    await DataSyncHelper.fetchAndSyncData(
       fetchFromLocal: ()=> productServiceInterface!.getFindWhatYouNeed(source: DataSourceEnum.local),
       fetchFromClient: ()=> productServiceInterface!.getFindWhatYouNeed(source: DataSourceEnum.client),
       onResponse: (data, source) {
@@ -463,7 +538,8 @@ class ProductController extends ChangeNotifier {
     }
 
     if(offset == 1) {
-      DataSyncHelper.fetchAndSyncData(
+      await DataSyncHelper.fetchAndSyncData(
+        skipLocal: isUpdate,
         fetchFromLocal: ()=> productServiceInterface!.getProductModelByType(offset: offset, productType: ProductType.justForYou, source: DataSourceEnum.local),
         fetchFromClient: ()=> productServiceInterface!.getProductModelByType(offset: offset, productType: ProductType.justForYou, source: DataSourceEnum.client),
         onResponse: (data, source){
@@ -482,6 +558,10 @@ class ProductController extends ChangeNotifier {
           }
           notifyListeners();
         },
+        onError: () {
+          _justForYouProductModel ??= ProductModel(products: []);
+          notifyListeners();
+        },
       );
     }else {
       final ApiResponseModel? apiResponse = await productServiceInterface?.getProductModelByType<Response>(offset: offset , productType: ProductType.justForYou, source: DataSourceEnum.client);
@@ -489,12 +569,14 @@ class ProductController extends ChangeNotifier {
       if (apiResponse?.response?.statusCode == 200) {
         final ProductModel parsedProductModel = ProductModel.fromJson(apiResponse?.response?.data);
 
-        _justForYouProductModel?.totalSize = parsedProductModel.totalSize;
-        _justForYouProductModel?.offset = parsedProductModel.offset;
-        _justForYouProductModel?.products?.addAll(parsedProductModel.products ?? []);
+        _justForYouProductModel = _justForYouProductModel?.mergeNextPage(
+              parsedProductModel,
+              fallbackOffset: offset,
+            ) ??
+            parsedProductModel;
 
-      } else {
-        ApiChecker.checkApi(apiResponse!);
+      } else if (apiResponse != null) {
+        ApiChecker.checkApi(apiResponse);
 
       }
       notifyListeners();
@@ -514,7 +596,8 @@ class ProductController extends ChangeNotifier {
     }
 
     if(offset == 1) {
-      DataSyncHelper.fetchAndSyncData(
+      await DataSyncHelper.fetchAndSyncData(
+        skipLocal: isUpdate,
         fetchFromLocal: ()=> productServiceInterface!.getMostSearchingProductList(offset: offset, source: DataSourceEnum.local),
         fetchFromClient: ()=> productServiceInterface!.getMostSearchingProductList(offset: offset, source: DataSourceEnum.client),
         onResponse: (data, source){
@@ -525,6 +608,10 @@ class ProductController extends ChangeNotifier {
           }
           notifyListeners();
         },
+        onError: () {
+          _mostSearchingProduct ??= ProductModel(products: []);
+          notifyListeners();
+        },
       );
     }else {
       final ApiResponseModel? apiResponse = await productServiceInterface?.getMostSearchingProductList<Response>(offset: offset, source: DataSourceEnum.client);
@@ -532,12 +619,14 @@ class ProductController extends ChangeNotifier {
       if (apiResponse?.response?.statusCode == 200) {
         final ProductModel parsedProductModel = ProductModel.fromJson(apiResponse?.response?.data);
 
-        _mostSearchingProduct?.totalSize = parsedProductModel.totalSize;
-        _mostSearchingProduct?.offset = parsedProductModel.offset;
-        _mostSearchingProduct?.products?.addAll(parsedProductModel.products ?? []);
+        _mostSearchingProduct = _mostSearchingProduct?.mergeNextPage(
+              parsedProductModel,
+              fallbackOffset: offset,
+            ) ??
+            parsedProductModel;
 
-      } else {
-        ApiChecker.checkApi(apiResponse!);
+      } else if (apiResponse != null) {
+        ApiChecker.checkApi(apiResponse);
 
       }
       notifyListeners();
@@ -563,9 +652,11 @@ class ProductController extends ChangeNotifier {
       if(offset == 1){
         _discountedProductModel = parsedProductModelResponse;
       } else {
-        _discountedProductModel?.totalSize = parsedProductModelResponse.totalSize;
-        _discountedProductModel?.offset = parsedProductModelResponse.offset;
-        _discountedProductModel?.products?.addAll(parsedProductModelResponse.products ?? []);
+        _discountedProductModel = _discountedProductModel?.mergeNextPage(
+              parsedProductModelResponse,
+              fallbackOffset: offset,
+            ) ??
+            parsedProductModelResponse;
       }
 
       notifyListeners();
@@ -588,7 +679,8 @@ class ProductController extends ChangeNotifier {
     }
 
     if(offset == 1) {
-      DataSyncHelper.fetchAndSyncData(
+      await DataSyncHelper.fetchAndSyncData(
+        skipLocal: isUpdate,
         fetchFromLocal: ()=> productServiceInterface!.getClearanceAllProductList(offset: offset, source: DataSourceEnum.local),
         fetchFromClient: ()=> productServiceInterface!.getClearanceAllProductList(offset: offset, source: DataSourceEnum.client),
         onResponse: (data, source){
@@ -601,6 +693,10 @@ class ProductController extends ChangeNotifier {
           }
           notifyListeners();
         },
+        onError: () {
+          _clearanceProductModel ??= ProductModel(products: [], offset: offset);
+          notifyListeners();
+        },
       );
     }else {
       final ApiResponseModel? apiResponse = await productServiceInterface?.getClearanceAllProductList<Response>(offset: offset,source: DataSourceEnum.client);
@@ -608,12 +704,14 @@ class ProductController extends ChangeNotifier {
       if (apiResponse?.response?.statusCode == 200) {
         final ProductModel parsedProductModel = ProductModel.fromJson(apiResponse?.response?.data);
 
-        _clearanceProductModel?.totalSize = parsedProductModel.totalSize;
-        _clearanceProductModel?.offset = parsedProductModel.offset;
-        _clearanceProductModel?.products?.addAll(parsedProductModel.products ?? []);
+        _clearanceProductModel = _clearanceProductModel?.mergeNextPage(
+              parsedProductModel,
+              fallbackOffset: offset,
+            ) ??
+            parsedProductModel;
 
-      } else {
-        ApiChecker.checkApi(apiResponse!);
+      } else if (apiResponse != null) {
+        ApiChecker.checkApi(apiResponse);
 
       }
       notifyListeners();
@@ -644,9 +742,11 @@ class ProductController extends ChangeNotifier {
         // clearanceSearchProductModel = null;
         clearanceSearchProductModel = parsedProductModelResponse;
       }else{
-        clearanceSearchProductModel?.products?.addAll(parsedProductModelResponse.products!);
-        clearanceSearchProductModel?.offset = (parsedProductModelResponse.offset!);
-        clearanceSearchProductModel?.totalSize = parsedProductModelResponse.totalSize;
+        clearanceSearchProductModel = clearanceSearchProductModel?.mergeNextPage(
+              parsedProductModelResponse,
+              fallbackOffset: offset,
+            ) ??
+            parsedProductModelResponse;
       }
     } else {
       ApiChecker.checkApi( apiResponse);

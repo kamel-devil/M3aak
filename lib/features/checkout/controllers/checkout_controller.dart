@@ -141,7 +141,8 @@ class CheckoutController with ChangeNotifier {
       sameAsBilling = false;
       if (!Provider.of<AuthController>(Get.context!, listen: false)
           .isLoggedIn()) {
-        _newUser = apiResponse.response!.data['new_user'];
+        final dynamic data = apiResponse.response?.data;
+        _newUser = data is Map ? (data['new_user'] == true) : false;
       }
 
       String message = apiResponse.response!.data.toString();
@@ -248,7 +249,10 @@ class CheckoutController with ChangeNotifier {
         apiResponse.response!.statusCode == 200) {
       offlinePaymentModel =
           OfflinePaymentModel.fromJson(apiResponse.response?.data);
-      if (offlinePaymentModel?.offlineMethods?.isNotEmpty ?? false) {
+      final bool hasExistingSelection =
+          isCODChecked || isWalletChecked || _paymentMethodIndex != -1;
+      if ((offlinePaymentModel?.offlineMethods?.isNotEmpty ?? false) &&
+          !hasExistingSelection) {
         isOfflineChecked = true;
         isCODChecked = false;
         isWalletChecked = false;
@@ -275,24 +279,22 @@ class CheckoutController with ChangeNotifier {
     inputFieldControllerList = [];
     offlineMethodInputValueList = [];
     offlineMethodSelectedIndex = index;
-    if (offlinePaymentModel != null &&
-        offlinePaymentModel!.offlineMethods != null &&
-        offlinePaymentModel!.offlineMethods!.isNotEmpty) {
-      offlineMethodSelectedId =
-          offlinePaymentModel!.offlineMethods![offlineMethodSelectedIndex].id!;
-      offlineMethodSelectedName = offlinePaymentModel!
-          .offlineMethods![offlineMethodSelectedIndex].methodName!;
+    final methods = offlinePaymentModel?.offlineMethods;
+    if (methods == null ||
+        methods.isEmpty ||
+        index < 0 ||
+        index >= methods.length) {
+      if (notify) {
+        notifyListeners();
+      }
+      return;
     }
+    offlineMethodSelectedId = methods[index].id ?? 0;
+    offlineMethodSelectedName = methods[index].methodName ?? '';
 
-    if (offlinePaymentModel!.offlineMethods != null &&
-        offlinePaymentModel!.offlineMethods!.isNotEmpty &&
-        offlinePaymentModel!
-            .offlineMethods![index].methodInformations!.isNotEmpty) {
-      for (int i = 0;
-          i <
-              offlinePaymentModel!
-                  .offlineMethods![index].methodInformations!.length;
-          i++) {
+    final infos = methods[index].methodInformations;
+    if (infos != null && infos.isNotEmpty) {
+      for (int i = 0; i < infos.length; i++) {
         inputFieldControllerList.add(TextEditingController());
         keyList.add(offlinePaymentModel!
             .offlineMethods![index].methodInformations![i].customerInput);

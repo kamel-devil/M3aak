@@ -135,7 +135,7 @@ class CartScreenState extends State<CartScreen> {
                       bool isItemChecked = false;
 
                       for (CartModel cart in cartList) {
-                        if (cart.productType == "physical" && cart.isChecked!) {
+                        if (cart.productType == "physical" && (cart.isChecked ?? false)) {
                           onlyDigital = false;
                         }
                       }
@@ -148,7 +148,7 @@ class CartScreenState extends State<CartScreen> {
                       List<List<int>> cartProductIndexList = [];
 
                       for (CartModel cart in cartList) {
-                        if (cart.isChecked! && !isItemChecked) {
+                        if ((cart.isChecked ?? false) && !isItemChecked) {
                           isItemChecked = true;
                         }
                         if (!sellerList.contains(cart.cartGroupId)) {
@@ -163,19 +163,26 @@ class CartScreenState extends State<CartScreen> {
                         List<int> indexList = [];
                         List<String> productTypeList = [];
                         bool isSellerChecked = true;
+                        bool sellerHasPhysical = false;
                         for (CartModel cart in cartList) {
                           if (seller?.cartGroupId == cart.cartGroupId) {
                             cartLists.add(cart);
                             indexList.add(cartList.indexOf(cart));
-                            productTypeList.add(cart.productType!);
-                            if (!cart.isChecked!) {
+                            productTypeList.add(cart.productType ?? 'physical');
+                            if (!(cart.isChecked ?? false)) {
                               isSellerChecked = false;
-                            } else if (cart.isChecked!) {
+                            } else {
                               seller?.isGroupItemChecked = true;
+                              if (cart.productType == 'physical') {
+                                sellerHasPhysical = true;
+                              }
                             }
                           }
                         }
 
+                        if (sellerHasPhysical) {
+                          totalPhysical += 1;
+                        }
                         cartProductList.add(cartLists);
                         productType.add(productTypeList);
                         cartProductIndexList.add(indexList);
@@ -668,9 +675,8 @@ class CartScreenState extends State<CartScreen> {
 
                                     for (CartModel cart in cartProductList[index]) {
                                       if (cart.productType == 'physical' &&
-                                          cart.isChecked!) {
+                                          (cart.isChecked ?? false)) {
                                         hasPhysical = true;
-                                        totalPhysical += 1;
                                         break;
                                       }
                                     }

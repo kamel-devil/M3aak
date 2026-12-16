@@ -25,8 +25,14 @@ class ApiChecker {
       errorResponse = apiResponse.error?.toString() ?? '';
     }
 
-    if (apiResponse.response?.statusCode == 401 ||
-        apiResponse.error == "Failed to load data - status code: 401") {
+    final String normalizedErr =
+        errorResponse is String ? errorResponse.trim().toLowerCase() : '';
+    final bool is401 = apiResponse.response?.statusCode == 401 ||
+        apiResponse.error == "Failed to load data - status code: 401" ||
+        normalizedErr == 'unauthorized' ||
+        normalizedErr == 'unauthenticated.';
+
+    if (is401) {
       if (!_isClearingAuth) {
         _isClearingAuth = true;
         try {

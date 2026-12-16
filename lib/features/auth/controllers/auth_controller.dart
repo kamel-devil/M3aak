@@ -203,7 +203,7 @@ class AuthController with ChangeNotifier {
 
 
       if(token != null && token.isNotEmpty) {
-        authServiceInterface.saveUserToken(token);
+        await authServiceInterface.saveUserToken(token);
         await authServiceInterface.updateDeviceToken();
         navigateToHome(fromPage, onLoginSuccess);
 
@@ -425,10 +425,14 @@ class AuthController with ChangeNotifier {
 
     await FirebaseAuth.instance.verifyPhoneNumber(
       phoneNumber: phoneNumber,
-      verificationCompleted: (PhoneAuthCredential credential) {},
+      verificationCompleted: (PhoneAuthCredential credential) {
+        _isPhoneNumberVerificationButtonLoading = false;
+        _resendButtonLoading = false;
+        notifyListeners();
+      },
       verificationFailed: (FirebaseAuthException e) {
         _isPhoneNumberVerificationButtonLoading = false;
-        _resendButtonLoading = true;
+        _resendButtonLoading = false;
         notifyListeners();
 
         // Navigator.of(Get.context!).pop();

@@ -14,6 +14,7 @@ import 'package:kk_thotix_m3aak/features/home/screens/aster_theme_home_screen.da
 import 'package:kk_thotix_m3aak/features/home/screens/fashion_theme_home_screen.dart';
 import 'package:kk_thotix_m3aak/features/home/screens/home_screens.dart';
 import 'package:kk_thotix_m3aak/features/location/controllers/location_controller.dart';
+import 'package:kk_thotix_m3aak/features/product/controllers/product_controller.dart';
 import 'package:kk_thotix_m3aak/features/search_product/controllers/search_product_controller.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
 import 'package:kk_thotix_m3aak/features/splash/domain/models/config_model.dart';
@@ -628,6 +629,11 @@ class ZoneController extends ChangeNotifier {
     try {
       Provider.of<SearchProductController>(context, listen: false)
           .cleanSearchProduct(notify: true);
+    } catch (_) {}
+
+    try {
+      Provider.of<ProductController>(context, listen: false)
+          .clearZoneScopedData(notify: true);
     } catch (_) {}
 
     if (clearedCart) {

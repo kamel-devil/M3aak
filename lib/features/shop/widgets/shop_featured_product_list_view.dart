@@ -24,9 +24,10 @@ class _ShopFeaturedProductViewListState extends State<ShopFeaturedProductViewLis
           return productController.sellerWiseFeaturedProduct != null?
           (productController.sellerWiseFeaturedProduct!.products != null && productController.sellerWiseFeaturedProduct!.products!.isNotEmpty)?
           PaginatedListView(scrollController: widget.scrollController,
-              onPaginate: (offset) async => await productController.getSellerProductList(widget.sellerId.toString(), offset!, ""),
+              onPaginate: (offset) async => await productController.getSellerWiseFeaturedProductList(widget.sellerId.toString(), offset ?? 1),
               totalSize: productController.sellerWiseFeaturedProduct?.totalSize,
               offset: productController.sellerWiseFeaturedProduct?.offset,
+              limit: productController.sellerWiseFeaturedProduct?.limit,
               itemView: RepaintBoundary(
                 child: MasonryGridView.count(
                   itemCount: productController.sellerWiseFeaturedProduct?.products?.length,

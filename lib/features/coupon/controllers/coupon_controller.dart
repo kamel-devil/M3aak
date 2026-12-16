@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/data/model/api_response.dart';
+import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_m3aak/features/cart/controllers/cart_controller.dart';
 import 'package:kk_thotix_m3aak/features/checkout/controllers/checkout_controller.dart';
 import 'package:kk_thotix_m3aak/features/coupon/domain/models/coupon_item_model.dart';
 import 'package:kk_thotix_m3aak/features/coupon/domain/models/coupon_model.dart';
 import 'package:kk_thotix_m3aak/features/coupon/domain/services/coupon_service_interface.dart';
+import 'package:kk_thotix_m3aak/helper/api_checker.dart';
 import 'package:kk_thotix_m3aak/helper/price_converter.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
 import 'package:kk_thotix_m3aak/main.dart';
@@ -45,16 +47,18 @@ class CouponController extends ChangeNotifier {
       Map map = apiResponse.response!.data;
       String dis = map['coupon_discount'].toString();
       if(map['coupon_discount'] !=null){
-        _discount = double.parse(dis);
+        _discount = double.tryParse(dis) ?? 0;
       }
 
       showCustomSnackBar('${getTranslated('you_got', Get.context!)} '
         '${PriceConverter.convertPrice(Get.context!, _discount)} '
         '${getTranslated('discount', Get.context!)}', Get.context!, isError: false, isToaster: true);
       await Provider.of<CartController>(Get.context!, listen: false).getCartData(Get.context!, couponCode: coupon);
-      Provider.of<CheckoutController>(Get.context!, listen: false).getReferralAmount(PriceConverter.convertPriceWithoutSymbol(Get.context!, _discount));
+      if (Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn()) {
+        Provider.of<CheckoutController>(Get.context!, listen: false).getReferralAmount(PriceConverter.convertPriceWithoutSymbol(Get.context!, _discount));
+      }
     } else {
-      showCustomSnackBar(apiResponse.response?.data, Get.context!, isToaster: true);
+      ApiChecker.checkApi(apiResponse);
     }
     _isLoading = false;
     notifyListeners();
@@ -103,7 +107,7 @@ class CouponController extends ChangeNotifier {
       _isLoading = false;
       couponItemModel = CouponItemModel.fromJson(apiResponse.response!.data);
     } else {
-      showCustomSnackBar(apiResponse.response!.data, Get.context!, isToaster: true);
+      ApiChecker.checkApi(apiResponse);
     }
     _isLoading = false;
     notifyListeners();
@@ -112,8 +116,8 @@ class CouponController extends ChangeNotifier {
 
   void removePrevCouponData() {
     _coupon = null;
+    _couponCode = '';
     _isLoading = false;
     _discount = null;
-    _coupon = null;
   }
 }

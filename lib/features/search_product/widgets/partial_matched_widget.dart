@@ -52,11 +52,7 @@ class _SearchSuggestionState extends State<SearchSuggestion>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && mounted) {
-      // Clear search state when app resumes to clean up after navigation
-      Provider.of<SearchProductController>(context, listen: false)
-          .cleanSearchProduct(notify: true);
-    }
+    // Keep active search results intact when returning from background or scanner.
   }
 
   void _submit(SearchProductController searchProvider) {

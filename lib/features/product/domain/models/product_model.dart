@@ -12,13 +12,37 @@ class ProductModel {
   double? maxPrice;
   List<Product>? _products;
 
-  ProductModel({int? totalSize, int? limit, int? offset, List<Product>? products, double? minPrice, double? maxPrice}) {
-    totalSize = totalSize;
-    limit = limit;
-    offset = offset;
-    minPrice = minPrice;
-    maxPrice = maxPrice;
-    _products = products;
+  ProductModel({
+    this.totalSize,
+    this.limit,
+    this.offset,
+    List<Product>? products,
+    this.minPrice,
+    this.maxPrice,
+  }) : _products = products;
+
+  /// Returns a brand-new [ProductModel] instance with [nextPage]'s products
+  /// appended (deduplicating by product id when present). Creating a new
+  /// instance ensures [Selector]-based listeners detect pagination updates.
+  ProductModel mergeNextPage(ProductModel nextPage, {int? fallbackOffset}) {
+    final List<Product> merged = List<Product>.from(_products ?? const []);
+    final Set<int> existingIds = {
+      for (final p in merged)
+        if (p.id != null) p.id!,
+    };
+    for (final p in nextPage.products ?? const <Product>[]) {
+      if (p.id == null || existingIds.add(p.id!)) {
+        merged.add(p);
+      }
+    }
+    return ProductModel(
+      totalSize: nextPage.totalSize ?? totalSize,
+      limit: nextPage.limit ?? limit,
+      offset: nextPage.offset ?? fallbackOffset ?? offset,
+      minPrice: nextPage.minPrice ?? minPrice,
+      maxPrice: nextPage.maxPrice ?? maxPrice,
+      products: merged,
+    );
   }
 
 

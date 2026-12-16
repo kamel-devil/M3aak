@@ -36,22 +36,33 @@ class PrescriptionController with ChangeNotifier {
       notifyListeners();
     }
     _isLoading = true;
-    final ApiResponseModel apiResponse =
-        await prescriptionRepository.getList(offset);
-    if (apiResponse.response?.statusCode == 200) {
-      final parsed = PrescriptionListModel.fromJson(apiResponse.response!.data);
-      if (offset == 1 || prescriptionList == null) {
-        prescriptionList = parsed;
+    try {
+      final ApiResponseModel apiResponse =
+          await prescriptionRepository.getList(offset);
+      if (apiResponse.response?.statusCode == 200) {
+        final parsed =
+            PrescriptionListModel.fromJson(apiResponse.response!.data);
+        if (offset == 1 || prescriptionList == null) {
+          prescriptionList = parsed;
+        } else {
+          prescriptionList!.prescriptions.addAll(parsed.prescriptions);
+          prescriptionList!.offset = parsed.offset;
+          prescriptionList!.totalSize = parsed.totalSize;
+        }
       } else {
-        prescriptionList!.prescriptions.addAll(parsed.prescriptions);
-        prescriptionList!.offset = parsed.offset;
-        prescriptionList!.totalSize = parsed.totalSize;
+        ApiChecker.checkApi(apiResponse);
+        if (offset == 1) {
+          prescriptionList = PrescriptionListModel();
+        }
       }
-    } else if (offset == 1) {
-      prescriptionList = PrescriptionListModel();
+    } catch (_) {
+      if (offset == 1) {
+        prescriptionList = PrescriptionListModel();
+      }
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-    _isLoading = false;
-    notifyListeners();
   }
 
   Future<void> pickImages({bool fromCamera = false}) async {

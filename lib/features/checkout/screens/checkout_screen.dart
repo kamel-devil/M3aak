@@ -76,8 +76,13 @@ class CheckoutScreenState extends State<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
+    final bool loggedIn =
+        Provider.of<AuthController>(context, listen: false).isLoggedIn();
     Provider.of<AddressController>(context, listen: false).getAddressList();
-    Provider.of<CheckoutController>(context, listen: false).getReferralAmount('0');
+    if (loggedIn) {
+      Provider.of<CheckoutController>(context, listen: false)
+          .getReferralAmount('0');
+    }
     Provider.of<CouponController>(context, listen: false).removePrevCouponData();
     Provider.of<CartController>(context, listen: false).getCartData(context);
     Provider.of<CheckoutController>(context, listen: false).resetPaymentMethod();
@@ -96,7 +101,11 @@ class CheckoutScreenState extends State<CheckoutScreen> {
       Provider.of<CheckoutController>(context, listen: false).toggleTermsCheck(isUpdate: false);
     }
 
-    _billingAddress = Provider.of<SplashController>(Get.context!, listen: false).configModel!.billingInputByCustomer == 1;
+    _billingAddress =
+        Provider.of<SplashController>(Get.context!, listen: false)
+                .configModel
+                ?.billingInputByCustomer ==
+            1;
     Provider.of<CheckoutController>(context, listen: false).clearData();
 
     if(splashController.configModel?.systemTaxIncludeStatus != 1) {
@@ -181,12 +190,40 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                                       couponProvider.discount.toString() : '0';
 
 
-                                      String addressId =  orderProvider.addressIndex != null ?
-                                      locationProvider.addressList![orderProvider.addressIndex!].id.toString() : '';
+                                      final addresses =
+                                          locationProvider.addressList ?? const [];
+                                      final int? shipIdx =
+                                          orderProvider.addressIndex;
+                                      final int? billIdx =
+                                          orderProvider.billingAddressIndex;
 
-                                      String billingAddressId = (_billingAddress) ?
-                                      !orderProvider.sameAsBilling && orderProvider.billingAddressIndex != null ?
-                                      locationProvider.addressList![orderProvider.billingAddressIndex!].id.toString() : (orderProvider.addressIndex != null ? locationProvider.addressList![orderProvider.addressIndex!].id.toString() : '') : '';
+                                      if (widget.hasPhysical &&
+                                          (shipIdx == null ||
+                                              shipIdx < 0 ||
+                                              shipIdx >= addresses.length)) {
+                                        showCustomSnackBar(
+                                            getTranslated(
+                                                'select_a_shipping_address',
+                                                context),
+                                            context,
+                                            isToaster: true);
+                                        return;
+                                      }
+
+                                      String addressId = (shipIdx != null &&
+                                              shipIdx >= 0 &&
+                                              shipIdx < addresses.length)
+                                          ? addresses[shipIdx].id.toString()
+                                          : '';
+
+                                      String billingAddressId = (_billingAddress)
+                                          ? (!orderProvider.sameAsBilling &&
+                                                  billIdx != null &&
+                                                  billIdx >= 0 &&
+                                                  billIdx < addresses.length)
+                                              ? addresses[billIdx].id.toString()
+                                              : addressId
+                                          : '';
 
 
 
@@ -228,21 +265,25 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                                       }
 
                                       else if(orderProvider.isWalletChecked) {
+                                        final double currentBalance = profileProvider.balance ?? 0;
+                                        final double finalAmount = _order + widget.shippingFee - widget.discount - (_referralDiscount ?? 0) - (_couponDiscount ?? 0) + _tax;
                                         showAnimatedDialog(context, WalletPaymentWidget(
-                                            currentBalance: profileProvider.balance ?? 0,
-                                            orderAmount: _order + widget.shippingFee - widget.discount - (_referralDiscount ?? 0) - _couponDiscount! + _tax,
-                                            onTap: (){if(profileProvider.balance! <
-                                                (_order + widget.shippingFee - widget.discount - (_referralDiscount ?? 0) - _couponDiscount! + _tax)){
-                                              showCustomSnackBar(getTranslated('insufficient_balance', context), context, isToaster: true);
-                                            }else{
-                                              Navigator.pop(context);
-                                              orderProvider.placeOrder(callback: _callback,wallet: true,
-                                                  addressID : addressId,
-                                                  couponCode : couponCode,
-                                                  couponAmount : couponCodeAmount,
-                                                  billingAddressId : billingAddressId,
-                                                  orderNote : orderNote);
-                                            }}), dismissible: false, willFlip: true);
+                                            currentBalance: currentBalance,
+                                            orderAmount: finalAmount,
+                                            onTap: (){
+                                              if (orderProvider.isLoading) return;
+                                              if(currentBalance < finalAmount){
+                                                showCustomSnackBar(getTranslated('insufficient_balance', context), context, isToaster: true);
+                                              }else{
+                                                Navigator.pop(context);
+                                                orderProvider.placeOrder(callback: _callback,wallet: true,
+                                                    addressID : addressId,
+                                                    couponCode : couponCode,
+                                                    couponAmount : couponCodeAmount,
+                                                    billingAddressId : billingAddressId,
+                                                    orderNote : orderNote);
+                                              }
+                                            }), dismissible: false, willFlip: true);
                                       }
                                       else {
                                         showModalBottomSheet(

@@ -157,6 +157,54 @@ class _UploadPrescriptionScreenState extends State<UploadPrescriptionScreen> {
                 ),
               ),
             ),
+            const SizedBox(height: 16),
+            FadeSlideIn(
+              index: 5,
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppPalette.tint(context),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: AppPalette.primary.withValues(alpha: .22),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.verified_user_outlined,
+                      size: 20,
+                      color: AppPalette.brandInk(context),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            getTranslated('prescription_legal_disclaimer_title', context) ?? '',
+                            style: textBold.copyWith(
+                              fontSize: 13,
+                              color: AppPalette.brandInk(context),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            getTranslated('prescription_legal_disclaimer_body', context) ?? '',
+                            style: textRegular.copyWith(
+                              fontSize: 12,
+                              height: 1.5,
+                              color: Theme.of(context).textTheme.bodyMedium?.color,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         );
       }),

@@ -1096,5 +1096,7 @@
   "failed_to_open_whatsapp": "Could not open WhatsApp on this device",
   "hello_we_need_support": "Hello, I need support with M3aak",
   "scan_barcode": "Scan Barcode",
-  "m3aak_marketplace": "M3aak Online Pharmacy"
+  "m3aak_marketplace": "M3aak Online Pharmacy",
+  "prescription_legal_disclaimer_title": "Important Regulatory Notice",
+  "prescription_legal_disclaimer_body": "M3aak acts strictly as a technology intermediary platform. All prescriptions are reviewed, dispensed, and invoiced exclusively by licensed partner pharmacies under certified pharmacist supervision. Controlled/schedule medications are never offered or dispensed through the app."
 }

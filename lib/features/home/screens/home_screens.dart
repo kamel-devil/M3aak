@@ -71,7 +71,7 @@ class HomePage extends StatefulWidget {
     // Config is already loaded by the splash screen (the dashboard needs it to pick this screen);
     // only re-fetch it on pull-to-refresh.
     if (reload) {
-      splashController.initConfig(Get.context!, null, null);
+      await splashController.initConfig(Get.context!, null, null);
     }
 
     categoryController.getCategoryList(reload);

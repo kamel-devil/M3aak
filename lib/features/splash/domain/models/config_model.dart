@@ -92,6 +92,8 @@ class ConfigModel {
   bool? multiZoneEnabled;
   int? zonesCount;
   ZoneModel? currentZone;
+  String? databaseMode;
+  int? catalogVersion;
 
 
   ConfigModel(
@@ -181,7 +183,9 @@ class ConfigModel {
         this.orderInstructions,
         this.multiZoneEnabled,
         this.zonesCount,
-        this.currentZone
+        this.currentZone,
+        this.databaseMode,
+        this.catalogVersion,
       });
 
   ConfigModel.fromJson(Map<String, dynamic> json) {
@@ -250,7 +254,7 @@ class ConfigModel {
         colors!.add(ColorsModel.fromJson(v));
       });
     }
-    unit = json['unit'].cast<String>();
+    unit = json['unit'] is List ? (json['unit'] as List).map((e) => e.toString()).toList() : null;
     shippingMethod = json['shipping_method'];
     emailVerification = json['email_verification'];
     phoneVerification = json['phone_verification'];
@@ -395,6 +399,12 @@ class ConfigModel {
     if (json['current_zone'] is Map<String, dynamic>) {
       currentZone =
           ZoneModel.fromJson(json['current_zone'] as Map<String, dynamic>);
+    }
+    if (json['database_mode'] != null) {
+      databaseMode = json['database_mode'].toString().trim();
+    }
+    if (json['catalog_version'] != null) {
+      catalogVersion = int.tryParse(json['catalog_version'].toString());
     }
   }
 

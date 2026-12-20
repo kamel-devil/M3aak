@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/whatsapp_support_button_widget.dart';
 import 'package:kk_thotix_m3aak/data/datasource/remote/dio/dio_client.dart';
 import 'package:kk_thotix_m3aak/data/datasource/remote/dio/logging_interceptor.dart';
+import 'package:kk_thotix_m3aak/features/splash/domain/models/config_model.dart';
 import 'package:kk_thotix_m3aak/features/zone/controllers/zone_controller.dart';
 import 'package:kk_thotix_m3aak/features/zone/domain/models/zone_model.dart';
 import 'package:kk_thotix_m3aak/features/zone/domain/repositories/zone_repository.dart';
@@ -176,6 +177,28 @@ void main() {
         productRepo,
         contains(r"'${AppConstants.findWhatYouNeed}?guest_id=1'"),
       );
+    });
+
+    test('ConfigModel parses database_mode & catalog_version and SplashController clears Drift cache on switch', () {
+      final ConfigModel liveCfg = ConfigModel.fromJson(<String, dynamic>{
+        'database_mode': 'live',
+        'catalog_version': 4,
+      });
+      expect(liveCfg.databaseMode, 'live');
+      expect(liveCfg.catalogVersion, 4);
+
+      final ConfigModel sandboxCfg = ConfigModel.fromJson(<String, dynamic>{
+        'database_mode': 'sandbox',
+        'catalog_version': '5',
+      });
+      expect(sandboxCfg.databaseMode, 'sandbox');
+      expect(sandboxCfg.catalogVersion, 5);
+
+      final String splashSrc = File(
+        'lib/features/splash/controllers/splash_controller.dart',
+      ).readAsStringSync();
+      expect(splashSrc, contains('await database.clearCacheResponses();'));
+      expect(splashSrc, contains('parsedConfig.catalogVersion != previousCatalogVersion'));
     });
   });
 }

@@ -92,9 +92,14 @@ class AsterThemeHomeScreen extends StatefulWidget {
     final bool isLoggedIn =
         Provider.of<AuthController>(ctx, listen: false).isLoggedIn();
 
+    // On pull-to-refresh, check /api/v1/config first so any backend DB switch
+    // or catalog refresh clears Drift SQLite cache before wave 1 fetches data.
+    if (reload) {
+      await splashController.initConfig(ctx, null, null);
+    }
+
     // Wave 1: Above-the-fold critical Home data (6 concurrent requests max).
     final List<Future<dynamic>> wave1 = <Future<dynamic>>[
-      if (reload) splashController.initConfig(ctx, null, null),
       bannerController.getBannerList(),
       categoryController.getCategoryList(reload),
       brandController.getBrandList(offset: 1, isUpdate: reload),

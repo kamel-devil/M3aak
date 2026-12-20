@@ -60,11 +60,15 @@ class SplashController extends ChangeNotifier {
    var configLocalData =  await database.getCacheResponseById(AppConstants.configUri);
 
    bool localMaintainanceMode = false;
+   String? previousDatabaseMode;
+   int? previousCatalogVersion;
 
    isConfigCall = false;
 
    if(configLocalData != null) {
      _configModel = ConfigModel.fromJson(jsonDecode(configLocalData.response));
+     previousDatabaseMode = _configModel?.databaseMode;
+     previousCatalogVersion = _configModel?.catalogVersion;
 
      localMaintainanceMode = (_configModel?.maintenanceModeData?.maintenanceStatus == 1 && _configModel?.maintenanceModeData?.selectedMaintenanceSystem?.customerApp == 1);
 
@@ -98,11 +102,25 @@ class SplashController extends ChangeNotifier {
       isSuccess = true;
       final ConfigModel parsedConfig =
           ConfigModel.fromJson(apiResponse.response!.data);
+
+      // If Super Admin switched Live <-> Sandbox DB or triggered a Database Refresh,
+      // immediately clear Drift local SQLite cache so stale products never linger.
+      final bool catalogSwitched = configLocalData != null &&
+          ((parsedConfig.databaseMode != null &&
+                  parsedConfig.databaseMode != previousDatabaseMode) ||
+              (parsedConfig.catalogVersion != null &&
+                  parsedConfig.catalogVersion != previousCatalogVersion));
+      if (catalogSwitched) {
+        try {
+          await database.clearCacheResponses();
+        } catch (_) {}
+      }
+
       _configModel = parsedConfig;
       _baseUrls = parsedConfig.baseUrls;
       isConfigCall = true;
 
-      _configModel?.hasLocaldb = configLocalData != null;
+      _configModel?.hasLocaldb = !catalogSwitched && configLocalData != null;
       _configModel?.localMaintenanceMode = localMaintainanceMode;
 
       String? currencyCode = splashServiceInterface!.getCurrency();
@@ -154,7 +172,7 @@ class SplashController extends ChangeNotifier {
         header: Value(jsonEncode(safeHeaders)),
         response: Value(jsonEncode(apiResponse.response!.data)),
       );
-      if (configLocalData != null) {
+      if (configLocalData != null && !catalogSwitched) {
         await database.updateCacheResponse(AppConstants.configUri, cacheEntry);
       } else {
         await database.insertCacheResponse(cacheEntry);

@@ -9,6 +9,7 @@ import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
 import 'package:kk_thotix_m3aak/features/splash/domain/models/config_model.dart';
 import 'package:kk_thotix_m3aak/features/zone/controllers/zone_controller.dart';
+import 'package:kk_thotix_m3aak/helper/app_version_helper.dart';
 import 'package:kk_thotix_m3aak/helper/network_info.dart';
 import 'package:kk_thotix_m3aak/helper/route_healper.dart';
 import 'package:kk_thotix_m3aak/main.dart';
@@ -102,21 +103,23 @@ class SplashScreenState extends State<SplashScreen> {
     } catch (_) {}
   }
 
-  void _route() {
+  Future<void> _route() async {
     NetworkInfo.checkConnectivity(context);
+    final String installedVersion = await AppVersionHelper.getInstalledVersion();
+    if (!mounted) return;
     Provider.of<SplashController>(context, listen: false).initConfig(context,
         (ConfigModel? configModel) {
       _hydrateZoneFromConfig(configModel);
-      String? minimumVersion = "0";
-      UserAppVersionControl? appVersion =
+      final UserAppVersionControl? appVersion =
           Provider.of<SplashController>(Get.context!, listen: false)
               .configModel
               ?.userAppVersionControl;
-      if (Platform.isAndroid) {
-        minimumVersion = appVersion?.forAndroid?.version ?? '0';
-      } else if (Platform.isIOS) {
-        minimumVersion = appVersion?.forIos?.version ?? '0';
-      }
+      final bool cachedNeedsUpdate = AppVersionHelper.shouldForceUpdate(
+        versionControl: appVersion,
+        isAndroid: Platform.isAndroid,
+        isIOS: Platform.isIOS,
+        installedVersion: installedVersion,
+      );
       Provider.of<SplashController>(Get.context!, listen: false)
           .initSharedPrefData();
       // Timer(const Duration(seconds: 2), () {
@@ -124,8 +127,10 @@ class SplashScreenState extends State<SplashScreen> {
           .configModel;
 
       Future.delayed(const Duration(milliseconds: 0)).then((_) {
-        if (compareVersions(minimumVersion!, AppConstants.appVersion) == 1) {
-          RouterHelper.getUpdateRoute(action: RouteAction.pushReplacement);
+        if (cachedNeedsUpdate) {
+          // Wait for fresh server config in onApiDataReceived so a stale cached
+          // minimum version can never lock users out after the admin updates it.
+          return;
         } else if (config?.maintenanceModeData?.maintenanceStatus == 1 &&
             config?.maintenanceModeData?.selectedMaintenanceSystem
                     ?.customerApp ==
@@ -193,22 +198,22 @@ class SplashScreenState extends State<SplashScreen> {
       //  });
     }, (ConfigModel? configModel) {
       _hydrateZoneFromConfig(configModel);
-      String? minimumVersion = "0";
-      UserAppVersionControl? appVersion =
+      final UserAppVersionControl? appVersion =
           Provider.of<SplashController>(Get.context!, listen: false)
               .configModel
               ?.userAppVersionControl;
-      if (Platform.isAndroid) {
-        minimumVersion = appVersion?.forAndroid?.version ?? '0';
-      } else if (Platform.isIOS) {
-        minimumVersion = appVersion?.forIos?.version ?? '0';
-      }
+      final bool needsUpdate = AppVersionHelper.shouldForceUpdate(
+        versionControl: appVersion,
+        isAndroid: Platform.isAndroid,
+        isIOS: Platform.isIOS,
+        installedVersion: installedVersion,
+      );
       Provider.of<SplashController>(Get.context!, listen: false)
           .initSharedPrefData();
       // Timer(const Duration(seconds: 1), () {
       final config = Provider.of<SplashController>(Get.context!, listen: false)
           .configModel;
-      if (compareVersions(minimumVersion, AppConstants.appVersion) == 1) {
+      if (needsUpdate) {
         RouterHelper.getUpdateRoute(action: RouteAction.pushReplacement);
       } else if (config?.maintenanceModeData?.maintenanceStatus == 1 &&
           config?.maintenanceModeData?.selectedMaintenanceSystem?.customerApp ==
@@ -269,24 +274,7 @@ class SplashScreenState extends State<SplashScreen> {
   }
 
   int compareVersions(String version1, String version2) {
-    List<String> v1Components = version1.split('.');
-    List<String> v2Components = version2.split('.');
-
-    int maxLength = v1Components.length > v2Components.length
-        ? v1Components.length
-        : v2Components.length;
-
-    for (int i = 0; i < maxLength; i++) {
-      int v1Part =
-          i < v1Components.length ? int.tryParse(v1Components[i]) ?? 0 : 0;
-      int v2Part =
-          i < v2Components.length ? int.tryParse(v2Components[i]) ?? 0 : 0;
-
-      if (v1Part > v2Part) return 1;
-      if (v1Part < v2Part) return -1;
-    }
-
-    return 0;
+    return AppVersionHelper.compareVersions(version1, version2);
   }
 
   @override

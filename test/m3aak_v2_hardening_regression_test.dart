@@ -12,6 +12,7 @@ import 'package:kk_thotix_m3aak/features/zone/controllers/zone_controller.dart';
 import 'package:kk_thotix_m3aak/features/zone/domain/models/zone_model.dart';
 import 'package:kk_thotix_m3aak/features/zone/domain/repositories/zone_repository.dart';
 import 'package:kk_thotix_m3aak/features/zone/domain/services/zone_service.dart';
+import 'package:kk_thotix_m3aak/helper/app_version_helper.dart';
 import 'package:kk_thotix_m3aak/utill/app_constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -199,6 +200,99 @@ void main() {
       ).readAsStringSync();
       expect(splashSrc, contains('await database.clearCacheResponses();'));
       expect(splashSrc, contains('parsedConfig.catalogVersion != previousCatalogVersion'));
+    });
+
+    test('AppVersionHelper evaluates real Android/iOS versions and respects status toggle', () {
+      final UserAppVersionControl ctrl = UserAppVersionControl.fromJson(<String, dynamic>{
+        'for_android': <String, dynamic>{
+          'status': '1',
+          'version': '1.0.5',
+          'link': 'https://play.google.com/store/apps/details?id=com.thotix.kk.m3aak',
+        },
+        'for_ios': <String, dynamic>{
+          'status': '1',
+          'version': '2.0.3',
+          'link': 'https://apps.apple.com/eg/app/id6757112372',
+        },
+      });
+
+      // Exact matching versions must NOT trigger force update
+      expect(
+        AppVersionHelper.shouldForceUpdate(
+          versionControl: ctrl,
+          isAndroid: false,
+          isIOS: true,
+          installedVersion: '2.0.3',
+        ),
+        isFalse,
+      );
+      expect(
+        AppVersionHelper.shouldForceUpdate(
+          versionControl: ctrl,
+          isAndroid: true,
+          isIOS: false,
+          installedVersion: '1.0.5+6',
+        ),
+        isFalse,
+      );
+
+      // Older installed versions MUST trigger force update when status == 1
+      expect(
+        AppVersionHelper.shouldForceUpdate(
+          versionControl: ctrl,
+          isAndroid: false,
+          isIOS: true,
+          installedVersion: '2.0.2',
+        ),
+        isTrue,
+      );
+      expect(
+        AppVersionHelper.shouldForceUpdate(
+          versionControl: ctrl,
+          isAndroid: true,
+          isIOS: false,
+          installedVersion: '1.0.4',
+        ),
+        isTrue,
+      );
+
+      // Disabled toggle (status == 0 or null) must NEVER force update
+      final UserAppVersionControl disabledCtrl = UserAppVersionControl.fromJson(<String, dynamic>{
+        'for_android': <String, dynamic>{'status': 0, 'version': '9.9.9', 'link': null},
+        'for_ios': <String, dynamic>{'status': null, 'version': '9.9.9', 'link': null},
+      });
+      expect(
+        AppVersionHelper.shouldForceUpdate(
+          versionControl: disabledCtrl,
+          isAndroid: true,
+          isIOS: false,
+          installedVersion: '1.0.0',
+        ),
+        isFalse,
+      );
+      expect(
+        AppVersionHelper.shouldForceUpdate(
+          versionControl: disabledCtrl,
+          isAndroid: false,
+          isIOS: true,
+          installedVersion: '1.0.0',
+        ),
+        isFalse,
+      );
+
+      // Verify SplashScreen uses runtime AppVersionHelper and ProductDetails wires scrollController & admin sellerId 0
+      final String splashScreenSrc = File(
+        'lib/features/splash/screens/splash_screen.dart',
+      ).readAsStringSync();
+      expect(splashScreenSrc, contains('AppVersionHelper.getInstalledVersion()'));
+      expect(splashScreenSrc, contains('AppVersionHelper.shouldForceUpdate('));
+      expect(splashScreenSrc, isNot(contains('AppConstants.appVersion')));
+
+      final String productDetailsSrc = File(
+        'lib/features/product_details/screens/product_details_screen.dart',
+      ).readAsStringSync();
+      expect(productDetailsSrc, contains('controller: _scrollController,'));
+      expect(productDetailsSrc, contains("addedBy == 'admin'"));
     });
   });
 }

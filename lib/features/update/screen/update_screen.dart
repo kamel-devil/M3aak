@@ -65,12 +65,13 @@ class UpdateScreen extends StatelessWidget {
                             ?.forIos
                             ?.link;
                   }
-                  if (await canLaunchUrlString(appUrl!)) {
-                    launchUrlString(appUrl,
+                  final String targetUrl = (appUrl ?? '').trim();
+                  if (targetUrl.isNotEmpty && await canLaunchUrlString(targetUrl)) {
+                    launchUrlString(targetUrl,
                         mode: LaunchMode.externalApplication);
                   } else {
                     showCustomSnackBar(
-                        '${getTranslated('can_not_launch', Get.context!)!}  $appUrl',
+                        '${getTranslated('can_not_launch', Get.context!)!}  $targetUrl',
                         Get.context!);
                   }
                 }),

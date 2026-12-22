@@ -43,10 +43,17 @@ class ProductDetails extends StatefulWidget {
 
 class _ProductDetailsState extends State<ProductDetails> {
 
+  final ScrollController _scrollController = ScrollController();
   List<TextSpan> _publishingHouse = [];
   List<TextSpan> _authors = [];
 
   Size widgetSize = const Size(100, 400);
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   Future<void> _loadData( BuildContext context) async {
     Provider.of<ProductDetailsController>(context, listen: false).getProductDetails(context, widget.productId.toString(), widget.slug.toString());
@@ -70,7 +77,6 @@ class _ProductDetailsState extends State<ProductDetails> {
 
   @override
   Widget build(BuildContext context) {
-    ScrollController scrollController = ScrollController();
     return PopScope(
       canPop: Navigator.canPop(context),
       onPopInvokedWithResult: (didPop, result) async{
@@ -130,6 +136,7 @@ class _ProductDetailsState extends State<ProductDetails> {
 
 
               return SingleChildScrollView(
+                controller: _scrollController,
                 physics: const BouncingScrollPhysics(),
                 padding: const EdgeInsets.only(bottom: 110),
                 child: !details.isDetails ?
@@ -283,7 +290,10 @@ class _ProductDetailsState extends State<ProductDetails> {
                         child: PromiseWidget(),
                       ),
 
-                      _ProductDetailsProductListWidget(scrollController: scrollController),
+                      _ProductDetailsProductListWidget(
+                        scrollController: _scrollController,
+                        productId: widget.productId?.toString() ?? '',
+                      ),
 
 
                     ]),
@@ -308,9 +318,13 @@ class _ProductDetailsState extends State<ProductDetails> {
 }
 
 class _ProductDetailsProductListWidget extends StatelessWidget {
-  const _ProductDetailsProductListWidget({required this.scrollController});
+  const _ProductDetailsProductListWidget({
+    required this.scrollController,
+    this.productId = '',
+  });
 
   final ScrollController scrollController;
+  final String productId;
 
   @override
   Widget build(BuildContext context) {
@@ -374,14 +388,16 @@ class _ProductDetailsProductListWidget extends StatelessWidget {
                 }
             ),
 
-            if (productDetailsController.productDetailsModel?.userId != null)
+            if (productDetailsController.productDetailsModel != null)
               Padding(
                 padding: const EdgeInsets.symmetric(
                     horizontal: Dimensions.paddingSizeSmall),
                 child: ShopMoreProductViewList(
                   scrollController: scrollController,
-                  sellerId:
-                      productDetailsController.productDetailsModel!.userId!,
+                  sellerId: productDetailsController.productDetailsModel!.addedBy == 'admin'
+                      ? 0
+                      : (productDetailsController.productDetailsModel!.userId ?? 0),
+                  productId: productId,
                 ),
               ),
 

@@ -11,7 +11,13 @@ import 'package:provider/provider.dart';
 class ShopMoreProductViewList extends StatefulWidget {
   final ScrollController scrollController;
   final int sellerId;
-  const ShopMoreProductViewList({super.key, required this.scrollController, required this.sellerId});
+  final String productId;
+  const ShopMoreProductViewList({
+    super.key,
+    required this.scrollController,
+    required this.sellerId,
+    this.productId = '',
+  });
 
   @override
   State<ShopMoreProductViewList> createState() => _ShopMoreProductViewListState();
@@ -25,7 +31,7 @@ class _ShopMoreProductViewListState extends State<ShopMoreProductViewList> {
           return productController.sellerMoreProduct != null ? (productController.sellerMoreProduct!.products != null &&
               productController.sellerMoreProduct!.products!.isNotEmpty) ?
           PaginatedListView(scrollController: widget.scrollController,
-              onPaginate: (offset) async=> await productController.getSellerMoreProductList(widget.sellerId.toString(), offset ?? 1, ""),
+              onPaginate: (offset) async=> await productController.getSellerMoreProductList(widget.sellerId.toString(), offset ?? 1, widget.productId),
               totalSize: productController.sellerMoreProduct?.totalSize,
               offset: productController.sellerMoreProduct?.offset,
               limit: productController.sellerMoreProduct?.limit,

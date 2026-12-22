@@ -772,9 +772,9 @@ class ForAndroid {
   ForAndroid({this.status, this.version, this.link});
 
   ForAndroid.fromJson(Map<String, dynamic> json) {
-    status = int.parse(json['status'].toString());
-    version = json['version'];
-    link = json['link'];
+    status = int.tryParse(json['status']?.toString() ?? '') ?? 0;
+    version = json['version']?.toString();
+    link = json['link']?.toString();
   }
 
   Map<String, dynamic> toJson() {

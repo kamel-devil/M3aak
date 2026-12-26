@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/features/address/controllers/address_controller.dart';
 import 'package:kk_thotix_m3aak/features/cart/controllers/cart_controller.dart';
 import 'package:kk_thotix_m3aak/features/order/controllers/order_controller.dart';
+import 'package:kk_thotix_m3aak/features/patient_profile/controllers/patient_profile_controller.dart';
 import 'package:kk_thotix_m3aak/features/profile/controllers/profile_contrroller.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
 import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
@@ -53,6 +54,7 @@ class LogoutCustomBottomSheetWidget extends StatelessWidget {
                 final addressController = Provider.of<AddressController>(context, listen: false);
                 final profileController = Provider.of<ProfileController>(context, listen: false);
                 final orderController = Provider.of<OrderController>(context, listen: false);
+                final patientProfileController = Provider.of<PatientProfileController>(context, listen: false);
                 await authController.logOut();
                 if (context.mounted) {
                   Navigator.pop(context);
@@ -61,6 +63,7 @@ class LogoutCustomBottomSheetWidget extends StatelessWidget {
                 addressController.resetAddressList();
                 profileController.clearProfileData();
                 orderController.resetOrderList();
+                patientProfileController.clear();
                 await authController.clearSharedData();
                 await authController.getGuestIdUrl();
                 RouterHelper.getLoginRoute(action: RouteAction.push, isFromLogout: true, fromPage: '${RouterHelper.dashboardScreen}?page=more');

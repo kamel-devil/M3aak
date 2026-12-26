@@ -65,6 +65,7 @@ import 'package:kk_thotix_m3aak/features/prescription/domain/models/prescription
 import 'package:kk_thotix_m3aak/features/prescription/screens/prescription_details_screen.dart';
 import 'package:kk_thotix_m3aak/features/prescription/screens/prescription_list_screen.dart';
 import 'package:kk_thotix_m3aak/features/prescription/screens/upload_prescription_screen.dart';
+import 'package:kk_thotix_m3aak/features/patient_profile/screens/patient_health_file_screen.dart';
 import 'package:kk_thotix_m3aak/features/review/domain/models/review_model.dart';
 import 'package:kk_thotix_m3aak/features/review/screens/review_screen.dart';
 import 'package:kk_thotix_m3aak/features/search_product/screens/search_product_screen.dart';
@@ -141,6 +142,7 @@ class RouterHelper {
   static const String prescriptionListScreen = '/prescriptions';
   static const String uploadPrescriptionScreen = '/prescriptions/upload';
   static const String prescriptionDetailsScreen = '/prescriptions/details';
+  static const String patientHealthFileScreen = '/patient-health-file';
   static const String settingsScreen = '/settings';
   static const String notificationScreen = '/notification';
   static const String guestTrackOrderScreen = '/guest-track-order';
@@ -676,6 +678,10 @@ class RouterHelper {
 
   static String getPrescriptionDetailsRoute({required PrescriptionModel prescription, RouteAction? action}) {
     return _navigateRoute(prescriptionDetailsScreen, route: action, extra: {'prescription': prescription});
+  }
+
+  static String getPatientHealthFileRoute({RouteAction? action}) {
+    return _navigateRoute(patientHealthFileScreen, route: action);
   }
 
   static String getRestockListRoute({RouteAction? action}) {
@@ -1451,6 +1457,10 @@ class RouterHelper {
             final PrescriptionModel? prescription = extra?['prescription'];
             return prescription == null ? const PrescriptionListScreen() : PrescriptionDetailsScreen(prescription: prescription);
           },
+        ),
+        GoRoute(
+          path: patientHealthFileScreen,
+          builder: (context, state) => const PatientHealthFileScreen(),
         ),
         GoRoute(
           path: restockListScreen,

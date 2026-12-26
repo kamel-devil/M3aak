@@ -160,6 +160,7 @@ class AppConstants {
   static const String firebaseAuthTokenStore =
       '/api/v1/auth/firebase-auth-token-store';
   static const String prescriptionUri = '/api/v1/customer/prescriptions';
+  static const String patientProfilesUri = '/api/v1/customer/patient-profiles';
   static const String productRestockRequest =
       '/api/v1/cart/product-restock-request';
   static const String productRestockList =

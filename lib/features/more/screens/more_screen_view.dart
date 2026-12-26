@@ -186,6 +186,14 @@ class _MoreScreenState extends State<MoreScreen> {
                     title: getTranslated('prescriptions', context),
                     onTap: () => RouterHelper.getPrescriptionListRoute(action: RouteAction.push),
                   ),
+                  if (splashController.configModel?.patientHealthProfileStatus == 1)
+                    MenuButtonWidget(
+                      image: Images.user,
+                      icon: Icons.health_and_safety_rounded,
+                      color: AppPalette.primary,
+                      title: getTranslated('patient_health_file', context),
+                      onTap: () => RouterHelper.getPatientHealthFileRoute(action: RouteAction.push),
+                    ),
                   if (loggedIn)
                     MenuButtonWidget(
                       image: Images.restockIcon,

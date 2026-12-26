@@ -94,6 +94,7 @@ class ConfigModel {
   ZoneModel? currentZone;
   String? databaseMode;
   int? catalogVersion;
+  int? patientHealthProfileStatus;
 
 
   ConfigModel(
@@ -186,6 +187,7 @@ class ConfigModel {
         this.currentZone,
         this.databaseMode,
         this.catalogVersion,
+        this.patientHealthProfileStatus,
       });
 
   ConfigModel.fromJson(Map<String, dynamic> json) {
@@ -405,6 +407,22 @@ class ConfigModel {
     }
     if (json['catalog_version'] != null) {
       catalogVersion = int.tryParse(json['catalog_version'].toString());
+    }
+    final dynamic rawPatientProfile = json['patient_health_profile_status'];
+    if (rawPatientProfile is bool) {
+      patientHealthProfileStatus = rawPatientProfile ? 1 : 0;
+    } else if (rawPatientProfile != null) {
+      final String normalized =
+          rawPatientProfile.toString().trim().toLowerCase();
+      if (normalized == 'true') {
+        patientHealthProfileStatus = 1;
+      } else if (normalized == 'false') {
+        patientHealthProfileStatus = 0;
+      } else {
+        patientHealthProfileStatus = int.tryParse(normalized) ?? 0;
+      }
+    } else {
+      patientHealthProfileStatus = 0;
     }
   }
 

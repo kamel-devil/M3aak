@@ -8,6 +8,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
 import 'package:kk_thotix_m3aak/features/address/controllers/address_controller.dart';
 import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
+import 'package:kk_thotix_m3aak/features/patient_profile/controllers/patient_profile_controller.dart';
+import 'package:kk_thotix_m3aak/features/patient_profile/domain/services/local_dose_reminder_service.dart';
 import 'package:kk_thotix_m3aak/features/restock/controllers/restock_controller.dart';
 import 'package:kk_thotix_m3aak/features/restock/widgets/restock_bottom_sheet.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
@@ -56,6 +58,11 @@ class NotificationHelper {
       );
     } else if (payload.type == 'prescription') {
       RouterHelper.getPrescriptionListRoute(
+        action: RouteAction.pushReplacement,
+      );
+    } else if (payload.type == 'chronic_refill_reminder' ||
+        payload.type == 'dose_reminder') {
+      RouterHelper.getPatientHealthFileRoute(
         action: RouteAction.pushReplacement,
       );
     } else if (payload.type == 'wallet') {
@@ -152,6 +159,9 @@ class NotificationHelper {
 
       // Security: always enforce blocked-account logout in Release AND Debug.
       if (msgType == 'block' && ctx != null && ctx.mounted) {
+        Provider.of<PatientProfileController>(ctx, listen: false).clear();
+        await LocalDoseReminderService.cancelAllDoseReminders();
+        if (!ctx.mounted) return;
         await Provider.of<AuthController>(ctx, listen: false).clearSharedData();
         if (ctx.mounted) {
           Provider.of<AddressController>(ctx, listen: false).getAddressList();
@@ -229,6 +239,9 @@ class NotificationHelper {
       final String? msgType = message.data['type']?.toString();
 
       if (msgType == 'block' && ctx != null && ctx.mounted) {
+        Provider.of<PatientProfileController>(ctx, listen: false).clear();
+        await LocalDoseReminderService.cancelAllDoseReminders();
+        if (!ctx.mounted) return;
         await Provider.of<AuthController>(ctx, listen: false).clearSharedData();
         RouterHelper.getLoginRoute(action: RouteAction.pushNamedAndRemoveUntil);
         return;
@@ -463,6 +476,13 @@ class NotificationHelper {
       return NotificationBody(
         type: 'prescription',
         title: data['title']?.toString(),
+      );
+    } else if (type == 'chronic_refill_reminder' || type == 'dose_reminder') {
+      return NotificationBody(
+        type: type,
+        title: data['title']?.toString(),
+        productId: data['product_id']?.toString(),
+        slug: data['slug']?.toString(),
       );
     } else if (type == 'wallet') {
       return NotificationBody(type: 'wallet');

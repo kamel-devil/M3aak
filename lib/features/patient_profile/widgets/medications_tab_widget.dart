@@ -226,6 +226,16 @@ class _MedicationCard extends StatelessWidget {
       case 'edit':
         await AddMedicationSheet.show(context, existingMedication: medication);
         break;
+      case 'mark_refilled':
+        final int? targetProfileId =
+            medication.patientProfileId ?? ctrl.activeProfileId;
+        if (targetProfileId != null) {
+          await ctrl.markMedicationRefilled(
+            profileId: targetProfileId,
+            medicationId: medication.id,
+          );
+        }
+        break;
       case 'status_active':
         await ctrl.updateMedication(medication.id, <String, dynamic>{
           'status': 'active',
@@ -344,6 +354,14 @@ class _MedicationCard extends StatelessWidget {
     final bool isPast = medication.status != 'active';
     final bool showReorder =
         medication.canReorder && medication.productId != null;
+    final bool hasUrgencyPill = medication.isChronic &&
+        !isPast &&
+        (medication.refillUrgency == 'overdue' ||
+            medication.refillUrgency == 'due_today' ||
+            medication.refillUrgency == 'upcoming');
+    final bool hasDoseAlarms = !isPast &&
+        medication.doseReminderEnabled &&
+        medication.doseTimes.isNotEmpty;
 
     return GlassContainer(
       blur: false,
@@ -406,6 +424,25 @@ class _MedicationCard extends StatelessWidget {
                     value: 'edit',
                     child: Text(getTranslated('edit', ctx) ?? 'Edit'),
                   ),
+                  if (medication.isChronic && !isPast)
+                    PopupMenuItem<String>(
+                      value: 'mark_refilled',
+                      child: Row(
+                        children: <Widget>[
+                          const Icon(
+                            Icons.check_circle_outline_rounded,
+                            size: 18,
+                            color: AppPalette.success,
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            getTranslated('mark_refilled', ctx) ??
+                                'Mark Refilled',
+                            style: const TextStyle(color: AppPalette.success),
+                          ),
+                        ],
+                      ),
+                    ),
                   if (medication.status != 'active')
                     PopupMenuItem<String>(
                       value: 'status_active',
@@ -487,6 +524,40 @@ class _MedicationCard extends StatelessWidget {
                   text: getTranslated('chronic_badge', context) ?? 'Chronic',
                   color: AppPalette.accent,
                   icon: Icons.repeat_rounded,
+                ),
+              if (hasUrgencyPill)
+                _InfoChip(
+                  text: PatientProfileHelpers.refillUrgencyLabel(
+                    context,
+                    urgency: medication.refillUrgency,
+                    daysUntilRefill: medication.daysUntilRefill,
+                  ),
+                  color: PatientProfileHelpers.refillUrgencyTextColor(
+                    context,
+                    medication.refillUrgency,
+                  ),
+                  backgroundColor: PatientProfileHelpers.refillUrgencyColor(
+                    medication.refillUrgency,
+                  ).withValues(alpha: .14),
+                  icon: PatientProfileHelpers.refillUrgencyIcon(
+                    medication.refillUrgency,
+                  ),
+                ),
+              if (hasDoseAlarms)
+                _InfoChip(
+                  text: medication.doseTimes.join(' · '),
+                  color: AppPalette.info,
+                  icon: Icons.alarm_on_rounded,
+                  forceLtr: true,
+                ),
+              if (medication.snoozedUntil != null &&
+                  medication.snoozedUntil!.isNotEmpty &&
+                  !isPast)
+                _InfoChip(
+                  text:
+                      '${getTranslated('snoozed_until', context) ?? 'Snoozed until'} ${PatientProfileHelpers.formatDateTime(medication.snoozedUntil, dateOnly: true)}',
+                  color: Theme.of(context).hintColor,
+                  icon: Icons.snooze_rounded,
                 ),
               if (isPast)
                 _InfoChip(
@@ -677,20 +748,28 @@ class _MedicationCard extends StatelessWidget {
 class _InfoChip extends StatelessWidget {
   final String text;
   final Color color;
+  final Color? backgroundColor;
   final IconData? icon;
+  final bool forceLtr;
 
   const _InfoChip({
     required this.text,
     required this.color,
+    this.backgroundColor,
     this.icon,
+    this.forceLtr = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final Widget label = Text(
+      text,
+      style: textMedium.copyWith(fontSize: 11.5, color: color),
+    );
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .12),
+        color: backgroundColor ?? color.withValues(alpha: .12),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -700,10 +779,12 @@ class _InfoChip extends StatelessWidget {
             Icon(icon, size: 13, color: color),
             const SizedBox(width: 4),
           ],
-          Text(
-            text,
-            style: textMedium.copyWith(fontSize: 11.5, color: color),
-          ),
+          forceLtr
+              ? Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: label,
+                )
+              : label,
         ],
       ),
     );

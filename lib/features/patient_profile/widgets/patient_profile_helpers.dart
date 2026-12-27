@@ -166,6 +166,83 @@ class PatientProfileHelpers {
     return actorType;
   }
 
+  static Color refillUrgencyColor(String urgency) {
+    switch (urgency) {
+      case 'overdue':
+        return AppPalette.error;
+      case 'due_today':
+        return AppPalette.warning;
+      case 'upcoming':
+        return const Color(0xFF0D9488);
+      default:
+        return AppPalette.info;
+    }
+  }
+
+  static Color refillUrgencyTextColor(BuildContext context, String urgency) {
+    final bool dark = AppPalette.isDark(context);
+    switch (urgency) {
+      case 'overdue':
+        return dark ? const Color(0xFFFCA5A5) : AppPalette.error;
+      case 'due_today':
+        return dark ? const Color(0xFFFCD34D) : const Color(0xFFB45309);
+      case 'upcoming':
+        return dark ? AppPalette.secondary : const Color(0xFF0F766E);
+      default:
+        return AppPalette.info;
+    }
+  }
+
+  static IconData refillUrgencyIcon(String urgency) {
+    switch (urgency) {
+      case 'overdue':
+        return Icons.warning_rounded;
+      case 'due_today':
+        return Icons.notifications_active_rounded;
+      case 'upcoming':
+        return Icons.event_repeat_rounded;
+      default:
+        return Icons.schedule_rounded;
+    }
+  }
+
+  static String refillUrgencyLabel(
+    BuildContext context, {
+    required String urgency,
+    int? daysUntilRefill,
+  }) {
+    if (urgency == 'overdue' ||
+        (daysUntilRefill != null && daysUntilRefill < 0)) {
+      final int overdueDays =
+          daysUntilRefill != null ? daysUntilRefill.abs() : 0;
+      if (overdueDays == 1) {
+        return getTranslated('refill_overdue_1_day', context) ??
+            'Overdue by 1 day';
+      }
+      if (overdueDays > 1) {
+        final String tpl = getTranslated('refill_overdue_by_days', context) ??
+            'Overdue by {days} days';
+        return tpl.replaceAll('{days}', '$overdueDays');
+      }
+      return getTranslated('refill_overdue', context) ?? 'Overdue';
+    }
+    if (urgency == 'due_today' || daysUntilRefill == 0) {
+      return getTranslated('refill_due_today', context) ?? 'Due Today';
+    }
+    if (daysUntilRefill != null && daysUntilRefill == 1) {
+      return getTranslated('refill_in_1_day', context) ?? 'Tomorrow';
+    }
+    if (daysUntilRefill != null && daysUntilRefill > 1) {
+      final String tpl =
+          getTranslated('refill_in_days', context) ?? 'In {days} days';
+      return tpl.replaceAll('{days}', '$daysUntilRefill');
+    }
+    return getTranslated('refill_upcoming', context) ?? 'Upcoming Refill';
+  }
+
+  static String formatHour24(int hour) =>
+      '${hour.clamp(0, 23).toString().padLeft(2, '0')}:00';
+
   static String formatDateTime(String? raw, {bool dateOnly = false}) {
     if (raw == null || raw.trim().isEmpty) return '';
     final DateTime? parsed = DateTime.tryParse(raw)?.toLocal();

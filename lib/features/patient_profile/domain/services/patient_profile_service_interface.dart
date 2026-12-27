@@ -55,4 +55,23 @@ abstract class PatientProfileServiceInterface {
   Future<ApiResponseModel> getAccessLogs(int profileId);
 
   Future<ApiResponseModel> exportPdf(int profileId, {required String lang});
+
+  Future<ApiResponseModel> getChronicAlerts();
+
+  Future<ApiResponseModel> markMedicationRefilled(
+    int profileId,
+    int medicationId, {
+    String? refilledDate,
+  });
+
+  Future<ApiResponseModel> snoozeMedicationAlert(
+    int profileId,
+    int medicationId,
+    int days,
+  );
+
+  Future<ApiResponseModel> dismissMedicationAlert(
+    int profileId,
+    int medicationId,
+  );
 }

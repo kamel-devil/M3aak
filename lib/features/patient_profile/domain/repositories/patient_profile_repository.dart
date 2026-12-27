@@ -331,4 +331,73 @@ class PatientProfileRepository implements PatientProfileRepositoryInterface {
       return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
     }
   }
+
+  @override
+  Future<ApiResponseModel> getChronicAlerts() async {
+    try {
+      final Response response = await dioClient!.get(
+        '${AppConstants.patientProfilesUri}/alerts',
+        options: Options(headers: _zoneHeaders()),
+      );
+      return ApiResponseModel.withSuccess(response);
+    } catch (e) {
+      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
+    }
+  }
+
+  @override
+  Future<ApiResponseModel> markMedicationRefilled(
+    int profileId,
+    int medicationId, {
+    String? refilledDate,
+  }) async {
+    try {
+      final Map<String, dynamic> body = <String, dynamic>{
+        if (refilledDate != null && refilledDate.trim().isNotEmpty)
+          'refilled_date': refilledDate.trim(),
+      };
+      final Response response = await dioClient!.post(
+        '${AppConstants.patientProfilesUri}/$profileId/medications/$medicationId/mark-refilled',
+        data: body.isNotEmpty ? body : null,
+        options: Options(headers: _zoneHeaders()),
+      );
+      return ApiResponseModel.withSuccess(response);
+    } catch (e) {
+      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
+    }
+  }
+
+  @override
+  Future<ApiResponseModel> snoozeMedicationAlert(
+    int profileId,
+    int medicationId,
+    int days,
+  ) async {
+    try {
+      final Response response = await dioClient!.post(
+        '${AppConstants.patientProfilesUri}/$profileId/medications/$medicationId/snooze',
+        data: <String, dynamic>{'days': days},
+        options: Options(headers: _zoneHeaders()),
+      );
+      return ApiResponseModel.withSuccess(response);
+    } catch (e) {
+      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
+    }
+  }
+
+  @override
+  Future<ApiResponseModel> dismissMedicationAlert(
+    int profileId,
+    int medicationId,
+  ) async {
+    try {
+      final Response response = await dioClient!.post(
+        '${AppConstants.patientProfilesUri}/$profileId/medications/$medicationId/dismiss-alert',
+        options: Options(headers: _zoneHeaders()),
+      );
+      return ApiResponseModel.withSuccess(response);
+    } catch (e) {
+      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
+    }
+  }
 }

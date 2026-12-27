@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/show_custom_snakbar_widget.dart';
 import 'package:kk_thotix_m3aak/data/model/api_response.dart';
 import 'package:kk_thotix_m3aak/features/patient_profile/domain/models/patient_profile_model.dart';
+import 'package:kk_thotix_m3aak/features/patient_profile/domain/services/local_dose_reminder_service.dart';
 import 'package:kk_thotix_m3aak/features/patient_profile/domain/services/patient_profile_service_interface.dart';
 import 'package:kk_thotix_m3aak/helper/api_checker.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
@@ -28,6 +30,19 @@ class PatientProfileController with ChangeNotifier {
 
   PatientProfileDetailModel? _currentDetail;
   PatientProfileDetailModel? get currentDetail => _currentDetail;
+
+  ChronicAlertsSummaryModel? _alertsSummary;
+  ChronicAlertsSummaryModel? get alertsSummary =>
+      _alertsSummary ?? _currentDetail?.alertsSummary;
+
+  int get dueAlertsCount => alertsSummary?.dueCount ?? 0;
+
+  bool _isLoadingAlerts = false;
+  bool get isLoadingAlerts => _isLoadingAlerts;
+
+  final Set<int> _processingAlertMedicationIds = <int>{};
+  bool isProcessingAlert(int medicationId) =>
+      _processingAlertMedicationIds.contains(medicationId);
 
   PatientProfileModel? get activeProfile {
     if (_activeProfileId != null) {
@@ -120,13 +135,38 @@ class PatientProfileController with ChangeNotifier {
     return fallbackKey;
   }
 
+  bool _isArabicLocale() {
+    try {
+      final BuildContext? ctx = Get.context;
+      if (ctx != null) {
+        return Localizations.localeOf(ctx).languageCode == 'ar';
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  Future<void> _syncLocalDoseAlarmsForDetail(
+    PatientProfileDetailModel detail,
+  ) async {
+    await LocalDoseReminderService.syncMedicationsForProfile(
+      profileId: detail.profile.id,
+      profileName: detail.profile.fullName,
+      activeMedications: detail.activeMedications,
+      pastMedications: detail.pastMedications,
+      isArabic: _isArabicLocale(),
+    );
+  }
+
   void clear() {
     _isFeatureEnabled = true;
     _profiles = <PatientProfileModel>[];
     _activeProfileId = null;
     _currentDetail = null;
+    _alertsSummary = null;
+    _processingAlertMedicationIds.clear();
     _medicineSuggestions = <MedicineSuggestionModel>[];
     _errorMessage = null;
+    unawaited(LocalDoseReminderService.cancelAllDoseReminders());
     notifyListeners();
   }
 
@@ -149,7 +189,9 @@ class PatientProfileController with ChangeNotifier {
         if (!_isFeatureEnabled || _profiles.isEmpty) {
           _activeProfileId = null;
           _currentDetail = null;
+          _alertsSummary = null;
           _isLoadingProfiles = false;
+          unawaited(LocalDoseReminderService.cancelAllDoseReminders());
           notifyListeners();
           return;
         }
@@ -220,10 +262,14 @@ class PatientProfileController with ChangeNotifier {
           _activeProfileId = detail.profile.id;
           _currentDetail = detail;
         }
+        if (detail.alertsSummary != null) {
+          _alertsSummary = detail.alertsSummary;
+        }
         final int idx = _profiles.indexWhere((p) => p.id == detail.profile.id);
         if (idx >= 0) {
           _profiles[idx] = detail.profile;
         }
+        unawaited(_syncLocalDoseAlarmsForDetail(detail));
       } else {
         ApiChecker.checkApi(res);
       }
@@ -338,9 +384,12 @@ class PatientProfileController with ChangeNotifier {
           _activeProfileId = _profiles.isNotEmpty ? _profiles.first.id : null;
         }
         ok = true;
+        unawaited(LocalDoseReminderService.cancelDoseRemindersForProfile(profileId));
         _showToast(_extractServerMessage(res, 'patient_profile_deleted'));
         if (_activeProfileId != null) {
           await loadProfileDetail(_activeProfileId!);
+        } else {
+          _alertsSummary = null;
         }
       } else {
         ApiChecker.checkApi(res);
@@ -494,6 +543,11 @@ class PatientProfileController with ChangeNotifier {
           .deleteMedication(profileId, medicationId);
       if (_isSuccess(res)) {
         ok = true;
+        unawaited(
+          LocalDoseReminderService.cancelDoseRemindersForMedication(
+            medicationId,
+          ),
+        );
         _showToast(_extractServerMessage(res, 'medication_deleted_success'));
         await loadProfileDetail(profileId, silent: true);
       } else {
@@ -655,6 +709,132 @@ class PatientProfileController with ChangeNotifier {
       _isLoadingLogs = false;
       notifyListeners();
     }
+  }
+
+  Future<void> loadChronicAlerts({bool silent = true}) async {
+    if (_isLoadingAlerts) return;
+    _isLoadingAlerts = true;
+    if (!silent) {
+      notifyListeners();
+    }
+
+    try {
+      final ApiResponseModel res =
+          await patientProfileServiceInterface.getChronicAlerts();
+      if (_isSuccess(res) && res.response?.data is Map) {
+        final ChronicAlertsSummaryModel parsed =
+            ChronicAlertsSummaryModel.fromJson(
+          Map<String, dynamic>.from(res.response!.data as Map),
+        );
+        _alertsSummary = parsed;
+        if (_currentDetail != null) {
+          _currentDetail = _currentDetail!.copyWith(alertsSummary: parsed);
+        }
+      } else if (!silent) {
+        ApiChecker.checkApi(res);
+      }
+    } catch (_) {
+      // Ignore passive background refresh errors.
+    } finally {
+      _isLoadingAlerts = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> markMedicationRefilled({
+    required int profileId,
+    required int medicationId,
+    String? refilledDate,
+  }) async {
+    if (_processingAlertMedicationIds.contains(medicationId)) return false;
+    _processingAlertMedicationIds.add(medicationId);
+    notifyListeners();
+
+    bool ok = false;
+    try {
+      final ApiResponseModel res = await patientProfileServiceInterface
+          .markMedicationRefilled(
+        profileId,
+        medicationId,
+        refilledDate: refilledDate,
+      );
+      if (_isSuccess(res)) {
+        ok = true;
+        _showToast(_extractServerMessage(res, 'medication_refilled_success'));
+        if (_activeProfileId != null) {
+          await loadProfileDetail(_activeProfileId!, silent: true);
+        } else {
+          await loadChronicAlerts(silent: true);
+        }
+      } else {
+        ApiChecker.checkApi(res);
+      }
+    } finally {
+      _processingAlertMedicationIds.remove(medicationId);
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  Future<bool> snoozeMedicationAlert({
+    required int profileId,
+    required int medicationId,
+    required int days,
+  }) async {
+    if (_processingAlertMedicationIds.contains(medicationId)) return false;
+    _processingAlertMedicationIds.add(medicationId);
+    notifyListeners();
+
+    bool ok = false;
+    try {
+      final ApiResponseModel res = await patientProfileServiceInterface
+          .snoozeMedicationAlert(profileId, medicationId, days);
+      if (_isSuccess(res)) {
+        ok = true;
+        _showToast(_extractServerMessage(res, 'alert_snoozed_success'));
+        if (_activeProfileId != null) {
+          await loadProfileDetail(_activeProfileId!, silent: true);
+        } else {
+          await loadChronicAlerts(silent: true);
+        }
+      } else {
+        ApiChecker.checkApi(res);
+      }
+    } finally {
+      _processingAlertMedicationIds.remove(medicationId);
+      notifyListeners();
+    }
+    return ok;
+  }
+
+  Future<bool> dismissMedicationAlert({
+    required int profileId,
+    required int medicationId,
+  }) async {
+    if (_processingAlertMedicationIds.contains(medicationId)) return false;
+    _processingAlertMedicationIds.add(medicationId);
+    notifyListeners();
+
+    bool ok = false;
+    try {
+      final ApiResponseModel res = await patientProfileServiceInterface
+          .dismissMedicationAlert(profileId, medicationId);
+      if (_isSuccess(res)) {
+        ok = true;
+        _showToast(_extractServerMessage(res, 'alert_dismissed_success'));
+        if (_activeProfileId != null) {
+          await loadProfileDetail(_activeProfileId!, silent: true);
+        } else {
+          await loadChronicAlerts(silent: true);
+        }
+      } else {
+        ApiChecker.checkApi(res);
+      }
+    } finally {
+      _processingAlertMedicationIds.remove(medicationId);
+      notifyListeners();
+    }
+    return ok;
   }
 
   Future<String?> exportPdfToTempFile({required String lang}) async {

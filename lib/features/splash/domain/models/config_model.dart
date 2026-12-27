@@ -95,6 +95,7 @@ class ConfigModel {
   String? databaseMode;
   int? catalogVersion;
   int? patientHealthProfileStatus;
+  int? patientChronicAlertsStatus;
 
 
   ConfigModel(
@@ -188,6 +189,7 @@ class ConfigModel {
         this.databaseMode,
         this.catalogVersion,
         this.patientHealthProfileStatus,
+        this.patientChronicAlertsStatus,
       });
 
   ConfigModel.fromJson(Map<String, dynamic> json) {
@@ -423,6 +425,22 @@ class ConfigModel {
       }
     } else {
       patientHealthProfileStatus = 0;
+    }
+    final dynamic rawChronicAlerts = json['patient_chronic_alerts_status'];
+    if (rawChronicAlerts is bool) {
+      patientChronicAlertsStatus = rawChronicAlerts ? 1 : 0;
+    } else if (rawChronicAlerts != null) {
+      final String normalized =
+          rawChronicAlerts.toString().trim().toLowerCase();
+      if (normalized == 'true') {
+        patientChronicAlertsStatus = 1;
+      } else if (normalized == 'false') {
+        patientChronicAlertsStatus = 0;
+      } else {
+        patientChronicAlertsStatus = int.tryParse(normalized) ?? 0;
+      }
+    } else {
+      patientChronicAlertsStatus = 0;
     }
   }
 

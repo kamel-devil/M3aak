@@ -5,6 +5,7 @@ import 'package:kk_thotix_m3aak/common/glass/glass_widgets.dart';
 import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_m3aak/features/patient_profile/controllers/patient_profile_controller.dart';
 import 'package:kk_thotix_m3aak/features/patient_profile/domain/models/patient_profile_model.dart';
+import 'package:kk_thotix_m3aak/features/patient_profile/widgets/chronic_alerts_banner_widget.dart';
 import 'package:kk_thotix_m3aak/features/patient_profile/widgets/doctor_share_privacy_tab_widget.dart';
 import 'package:kk_thotix_m3aak/features/patient_profile/widgets/doctor_share_sheet.dart';
 import 'package:kk_thotix_m3aak/features/patient_profile/widgets/medications_tab_widget.dart';
@@ -563,6 +564,7 @@ class _PatientHealthFileScreenState extends State<PatientHealthFileScreen>
     final int docsAndRxCount = detail != null
         ? (detail.documents.length + detail.prescriptions.length)
         : activeProfile.documentsCount;
+    final ChronicAlertsSummaryModel? alertsSummary = ctrl.alertsSummary;
 
     return NestedScrollView(
       headerSliverBuilder: (BuildContext context, bool innerBoxIsScrolled) {
@@ -577,6 +579,11 @@ class _PatientHealthFileScreenState extends State<PatientHealthFileScreen>
                   onSelect: (int id) => ctrl.selectProfile(id),
                   onAddMember: () => ProfileFormSheet.show(context),
                 ),
+                if (alertsSummary != null && alertsSummary.hasAlerts)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                    child: ChronicAlertsBannerWidget(summary: alertsSummary),
+                  ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                   child: _MedicalSafetySummaryCard(

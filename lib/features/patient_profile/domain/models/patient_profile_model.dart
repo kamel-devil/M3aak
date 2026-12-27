@@ -296,6 +296,15 @@ class PatientMedicationModel {
   final bool isChronic;
   final int? refillIntervalDays;
   final String? nextRefillDate;
+  final bool refillReminderEnabled;
+  final int remindBeforeDays;
+  final int reminderPreferredHour;
+  final String? snoozedUntil;
+  final String? lastRefilledAt;
+  final bool doseReminderEnabled;
+  final List<String> doseTimes;
+  final int? daysUntilRefill;
+  final String refillUrgency;
   final String status;
   final String? startedAt;
   final String? endedAt;
@@ -323,6 +332,15 @@ class PatientMedicationModel {
     this.isChronic = false,
     this.refillIntervalDays,
     this.nextRefillDate,
+    this.refillReminderEnabled = false,
+    this.remindBeforeDays = 3,
+    this.reminderPreferredHour = 10,
+    this.snoozedUntil,
+    this.lastRefilledAt,
+    this.doseReminderEnabled = false,
+    this.doseTimes = const <String>[],
+    this.daysUntilRefill,
+    this.refillUrgency = 'none',
     this.status = 'active',
     this.startedAt,
     this.endedAt,
@@ -334,6 +352,10 @@ class PatientMedicationModel {
   });
 
   factory PatientMedicationModel.fromJson(Map<String, dynamic> json) {
+    final int parsedRemindBefore = _parseInt(json['remind_before_days']) ?? 3;
+    final int parsedPreferredHour =
+        _parseInt(json['reminder_preferred_hour']) ?? 10;
+
     return PatientMedicationModel(
       id: _parseInt(json['id']) ?? 0,
       patientProfileId: _parseInt(json['patient_profile_id']),
@@ -352,6 +374,15 @@ class PatientMedicationModel {
       isChronic: _parseBool(json['is_chronic']),
       refillIntervalDays: _parseInt(json['refill_interval_days']),
       nextRefillDate: _parseString(json['next_refill_date']),
+      refillReminderEnabled: _parseBool(json['refill_reminder_enabled']),
+      remindBeforeDays: parsedRemindBefore.clamp(1, 14),
+      reminderPreferredHour: parsedPreferredHour.clamp(8, 21),
+      snoozedUntil: _parseString(json['snoozed_until']),
+      lastRefilledAt: _parseString(json['last_refilled_at']),
+      doseReminderEnabled: _parseBool(json['dose_reminder_enabled']),
+      doseTimes: _parseStringList(json['dose_times']),
+      daysUntilRefill: _parseInt(json['days_until_refill']),
+      refillUrgency: _parseString(json['refill_urgency']) ?? 'none',
       status: _parseString(json['status']) ?? 'active',
       startedAt: _parseString(json['started_at']),
       endedAt: _parseString(json['ended_at']),
@@ -360,6 +391,138 @@ class PatientMedicationModel {
       patientNote: _parseString(json['patient_note']),
       hiddenByPatient: _parseBool(json['hidden_by_patient']),
       createdAt: _parseString(json['created_at']),
+    );
+  }
+}
+
+class ChronicRefillAlertModel {
+  final int alertId;
+  final int patientProfileId;
+  final String profileName;
+  final String profileRelation;
+  final int medicationId;
+  final String medicineName;
+  final String? dosage;
+  final String? frequency;
+  final int? productId;
+  final String? productSlug;
+  final bool canReorder;
+  final int? refillIntervalDays;
+  final String? nextRefillDate;
+  final int? daysUntilRefill;
+  final String urgency;
+  final String? snoozedUntil;
+  final bool doseReminderEnabled;
+  final List<String> doseTimes;
+
+  const ChronicRefillAlertModel({
+    required this.alertId,
+    required this.patientProfileId,
+    required this.profileName,
+    this.profileRelation = 'self',
+    required this.medicationId,
+    required this.medicineName,
+    this.dosage,
+    this.frequency,
+    this.productId,
+    this.productSlug,
+    this.canReorder = false,
+    this.refillIntervalDays,
+    this.nextRefillDate,
+    this.daysUntilRefill,
+    this.urgency = 'none',
+    this.snoozedUntil,
+    this.doseReminderEnabled = false,
+    this.doseTimes = const <String>[],
+  });
+
+  factory ChronicRefillAlertModel.fromJson(Map<String, dynamic> json) {
+    return ChronicRefillAlertModel(
+      alertId: _parseInt(json['alert_id']) ?? _parseInt(json['id']) ?? 0,
+      patientProfileId: _parseInt(json['patient_profile_id']) ?? 0,
+      profileName: _parseString(json['profile_name']) ?? '',
+      profileRelation: _parseString(json['profile_relation']) ?? 'self',
+      medicationId: _parseInt(json['medication_id']) ?? 0,
+      medicineName: _parseString(json['medicine_name']) ?? '',
+      dosage: _parseString(json['dosage']),
+      frequency: _parseString(json['frequency']),
+      productId: _parseInt(json['product_id']),
+      productSlug: _parseString(json['product_slug']),
+      canReorder: _parseBool(json['can_reorder']),
+      refillIntervalDays: _parseInt(json['refill_interval_days']),
+      nextRefillDate: _parseString(json['next_refill_date']),
+      daysUntilRefill: _parseInt(json['days_until_refill']),
+      urgency: _parseString(json['urgency']) ?? 'none',
+      snoozedUntil: _parseString(json['snoozed_until']),
+      doseReminderEnabled: _parseBool(json['dose_reminder_enabled']),
+      doseTimes: _parseStringList(json['dose_times']),
+    );
+  }
+}
+
+class ChronicAlertsCountsModel {
+  final int total;
+  final int overdue;
+  final int dueToday;
+  final int upcoming;
+
+  const ChronicAlertsCountsModel({
+    this.total = 0,
+    this.overdue = 0,
+    this.dueToday = 0,
+    this.upcoming = 0,
+  });
+
+  factory ChronicAlertsCountsModel.fromJson(Map<String, dynamic> json) {
+    return ChronicAlertsCountsModel(
+      total: _parseInt(json['total']) ?? 0,
+      overdue: _parseInt(json['overdue']) ?? 0,
+      dueToday: _parseInt(json['due_today']) ?? 0,
+      upcoming: _parseInt(json['upcoming']) ?? 0,
+    );
+  }
+}
+
+class ChronicAlertsSummaryModel {
+  final bool enabled;
+  final ChronicAlertsCountsModel counts;
+  final List<ChronicRefillAlertModel> alerts;
+
+  const ChronicAlertsSummaryModel({
+    this.enabled = false,
+    this.counts = const ChronicAlertsCountsModel(),
+    this.alerts = const <ChronicRefillAlertModel>[],
+  });
+
+  int get dueCount => !enabled
+      ? 0
+      : (counts.total > 0 ? counts.total : alerts.length);
+
+  bool get hasAlerts => enabled && alerts.isNotEmpty;
+
+  factory ChronicAlertsSummaryModel.fromJson(Map<String, dynamic> json) {
+    final List<ChronicRefillAlertModel> parsedAlerts =
+        <ChronicRefillAlertModel>[];
+    if (json['alerts'] is List) {
+      for (final dynamic item in json['alerts'] as List) {
+        if (item is Map) {
+          parsedAlerts.add(
+            ChronicRefillAlertModel.fromJson(Map<String, dynamic>.from(item)),
+          );
+        }
+      }
+    }
+
+    final ChronicAlertsCountsModel parsedCounts = json['counts'] is Map
+        ? ChronicAlertsCountsModel.fromJson(
+            Map<String, dynamic>.from(json['counts'] as Map),
+          )
+        : ChronicAlertsCountsModel(total: parsedAlerts.length);
+
+    return ChronicAlertsSummaryModel(
+      enabled: _parseBool(json['enabled'], fallback: false),
+      counts: parsedCounts,
+      alerts: parsedAlerts,
     );
   }
 }
@@ -602,6 +765,7 @@ class PatientProfileDetailModel {
   final List<PatientDocumentModel> documents;
   final List<PatientShareTokenModel> activeShares;
   final List<PatientAccessLogModel> recentAccessLogs;
+  final ChronicAlertsSummaryModel? alertsSummary;
 
   const PatientProfileDetailModel({
     required this.profile,
@@ -611,6 +775,7 @@ class PatientProfileDetailModel {
     this.documents = const <PatientDocumentModel>[],
     this.activeShares = const <PatientShareTokenModel>[],
     this.recentAccessLogs = const <PatientAccessLogModel>[],
+    this.alertsSummary,
   });
 
   factory PatientProfileDetailModel.fromJson(Map<String, dynamic> json) {
@@ -659,6 +824,11 @@ class PatientProfileDetailModel {
         json['recent_access_logs'],
         PatientAccessLogModel.fromJson,
       ),
+      alertsSummary: json['alerts_summary'] is Map
+          ? ChronicAlertsSummaryModel.fromJson(
+              Map<String, dynamic>.from(json['alerts_summary'] as Map),
+            )
+          : null,
     );
   }
 
@@ -670,6 +840,7 @@ class PatientProfileDetailModel {
     List<PatientDocumentModel>? documents,
     List<PatientShareTokenModel>? activeShares,
     List<PatientAccessLogModel>? recentAccessLogs,
+    ChronicAlertsSummaryModel? alertsSummary,
   }) {
     return PatientProfileDetailModel(
       profile: profile ?? this.profile,
@@ -679,6 +850,7 @@ class PatientProfileDetailModel {
       documents: documents ?? this.documents,
       activeShares: activeShares ?? this.activeShares,
       recentAccessLogs: recentAccessLogs ?? this.recentAccessLogs,
+      alertsSummary: alertsSummary ?? this.alertsSummary,
     );
   }
 }

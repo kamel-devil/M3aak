@@ -3,6 +3,7 @@ import 'package:kk_thotix_m3aak/features/address/controllers/address_controller.
 import 'package:kk_thotix_m3aak/features/cart/controllers/cart_controller.dart';
 import 'package:kk_thotix_m3aak/features/order/controllers/order_controller.dart';
 import 'package:kk_thotix_m3aak/features/patient_profile/controllers/patient_profile_controller.dart';
+import 'package:kk_thotix_m3aak/features/patient_profile/domain/services/local_dose_reminder_service.dart';
 import 'package:kk_thotix_m3aak/features/profile/controllers/profile_contrroller.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
 import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
@@ -64,6 +65,7 @@ class LogoutCustomBottomSheetWidget extends StatelessWidget {
                 profileController.clearProfileData();
                 orderController.resetOrderList();
                 patientProfileController.clear();
+                await LocalDoseReminderService.cancelAllDoseReminders();
                 await authController.clearSharedData();
                 await authController.getGuestIdUrl();
                 RouterHelper.getLoginRoute(action: RouteAction.push, isFromLogout: true, fromPage: '${RouterHelper.dashboardScreen}?page=more');

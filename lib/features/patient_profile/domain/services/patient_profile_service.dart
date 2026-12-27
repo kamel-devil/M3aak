@@ -109,4 +109,42 @@ class PatientProfileService implements PatientProfileServiceInterface {
   @override
   Future<ApiResponseModel> exportPdf(int profileId, {required String lang}) =>
       patientProfileRepositoryInterface.exportPdf(profileId, lang: lang);
+
+  @override
+  Future<ApiResponseModel> getChronicAlerts() =>
+      patientProfileRepositoryInterface.getChronicAlerts();
+
+  @override
+  Future<ApiResponseModel> markMedicationRefilled(
+    int profileId,
+    int medicationId, {
+    String? refilledDate,
+  }) =>
+      patientProfileRepositoryInterface.markMedicationRefilled(
+        profileId,
+        medicationId,
+        refilledDate: refilledDate,
+      );
+
+  @override
+  Future<ApiResponseModel> snoozeMedicationAlert(
+    int profileId,
+    int medicationId,
+    int days,
+  ) =>
+      patientProfileRepositoryInterface.snoozeMedicationAlert(
+        profileId,
+        medicationId,
+        days,
+      );
+
+  @override
+  Future<ApiResponseModel> dismissMedicationAlert(
+    int profileId,
+    int medicationId,
+  ) =>
+      patientProfileRepositoryInterface.dismissMedicationAlert(
+        profileId,
+        medicationId,
+      );
 }

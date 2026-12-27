@@ -5,6 +5,7 @@ import 'package:kk_thotix_m3aak/features/more/widgets/logout_confirm_bottom_shee
 import 'package:kk_thotix_m3aak/features/more/widgets/more_horizontal_section_widget.dart';
 import 'package:kk_thotix_m3aak/features/more/widgets/profile_info_section_widget.dart';
 import 'package:kk_thotix_m3aak/features/more/widgets/title_button_widget.dart';
+import 'package:kk_thotix_m3aak/features/patient_profile/controllers/patient_profile_controller.dart';
 import 'package:kk_thotix_m3aak/features/profile/controllers/profile_contrroller.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
 import 'package:kk_thotix_m3aak/features/splash/domain/models/business_pages_model.dart';
@@ -33,18 +34,24 @@ class _MoreScreenState extends State<MoreScreen> {
 
   @override
   void initState() {
-    if (Provider.of<AuthController>(context, listen: false).isLoggedIn()) {
-      version = Provider.of<SplashController>(context, listen: false)
-              .configModel!
-              .softwareVersion ??
-          'version';
+    final bool isLoggedIn =
+        Provider.of<AuthController>(context, listen: false).isLoggedIn();
+    final splashConfig =
+        Provider.of<SplashController>(context, listen: false).configModel;
+    if (isLoggedIn) {
+      version = splashConfig?.softwareVersion ?? 'version';
       Provider.of<ProfileController>(context, listen: false)
           .getUserInfo(context);
+      if (splashConfig?.patientHealthProfileStatus == 1 &&
+          splashConfig?.patientChronicAlertsStatus == 1) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          Provider.of<PatientProfileController>(context, listen: false)
+              .loadChronicAlerts(silent: true);
+        });
+      }
     }
-    singleVendor = Provider.of<SplashController>(context, listen: false)
-            .configModel!
-            .businessMode ==
-        "single";
+    singleVendor = splashConfig?.businessMode == "single";
 
     super.initState();
   }
@@ -187,12 +194,75 @@ class _MoreScreenState extends State<MoreScreen> {
                     onTap: () => RouterHelper.getPrescriptionListRoute(action: RouteAction.push),
                   ),
                   if (splashController.configModel?.patientHealthProfileStatus == 1)
-                    MenuButtonWidget(
-                      image: Images.user,
-                      icon: Icons.health_and_safety_rounded,
-                      color: AppPalette.primary,
-                      title: getTranslated('patient_health_file', context),
-                      onTap: () => RouterHelper.getPatientHealthFileRoute(action: RouteAction.push),
+                    Consumer<PatientProfileController>(
+                      builder: (context, patientCtrl, _) {
+                        final int dueCount = (loggedIn &&
+                                splashController
+                                        .configModel?.patientChronicAlertsStatus ==
+                                    1)
+                            ? patientCtrl.dueAlertsCount
+                            : 0;
+                        final bool rtl =
+                            Directionality.of(context) == TextDirection.rtl;
+                        return MenuButtonWidget(
+                          image: Images.user,
+                          icon: Icons.health_and_safety_rounded,
+                          color: AppPalette.primary,
+                          title: getTranslated('patient_health_file', context),
+                          onTap: () => RouterHelper.getPatientHealthFileRoute(
+                            action: RouteAction.push,
+                          ),
+                          trailing: dueCount > 0
+                              ? Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppPalette.error
+                                            .withValues(alpha: .14),
+                                        borderRadius: BorderRadius.circular(11),
+                                        border: Border.all(
+                                          color: AppPalette.error
+                                              .withValues(alpha: .35),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: <Widget>[
+                                          const Icon(
+                                            Icons.notifications_active_rounded,
+                                            size: 13,
+                                            color: AppPalette.error,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            '$dueCount',
+                                            style: textBold.copyWith(
+                                              fontSize: Dimensions
+                                                  .fontSizeExtraSmall,
+                                              color: AppPalette.error,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Icon(
+                                      rtl
+                                          ? Icons.chevron_left_rounded
+                                          : Icons.chevron_right_rounded,
+                                      size: 20,
+                                      color: Theme.of(context).hintColor,
+                                    ),
+                                  ],
+                                )
+                              : null,
+                        );
+                      },
                     ),
                   if (loggedIn)
                     MenuButtonWidget(

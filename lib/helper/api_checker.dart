@@ -2,6 +2,7 @@ import 'package:kk_thotix_m3aak/common/basewidget/show_custom_snakbar_widget.dar
 import 'package:kk_thotix_m3aak/data/model/api_response.dart';
 import 'package:kk_thotix_m3aak/data/model/error_response.dart';
 import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
+import 'package:kk_thotix_m3aak/features/patient_profile/controllers/patient_profile_controller.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
 import 'package:kk_thotix_m3aak/main.dart';
 import 'package:provider/provider.dart';
@@ -39,6 +40,10 @@ class ApiChecker {
           final AuthController auth =
               Provider.of<AuthController>(context, listen: false);
           if (auth.isLoggedIn() || auth.getUserToken().isNotEmpty) {
+            try {
+              Provider.of<PatientProfileController>(context, listen: false)
+                  .clear();
+            } catch (_) {}
             auth.clearSharedData().whenComplete(() {
               _isClearingAuth = false;
             });

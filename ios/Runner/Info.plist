@@ -51,11 +51,11 @@
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 	<key>NSCameraUsageDescription</key>
-	<string>M3aak uses your camera to capture medical prescriptions, scan medicine barcodes, and update your profile photo.</string>
+	<string>M3aak uses your camera to capture medical prescriptions, lab reports, scan medicine barcodes, and update your profile photo.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>M3aak uses your location while using the app to detect your delivery zone and set your pharmacy delivery address.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>M3aak accesses your photo library so you can upload medical prescriptions and update your profile photo.</string>
+	<string>M3aak accesses your photo library so you can upload medical prescriptions, lab reports, and update your profile photo.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

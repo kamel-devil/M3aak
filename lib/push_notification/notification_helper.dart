@@ -35,7 +35,6 @@ class NotificationHelper {
     presentList: true,
     presentBadge: true,
     presentSound: true,
-    sound: 'default',
   );
 
   static String? resolveNotificationImageUrl(String? raw) {

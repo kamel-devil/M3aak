@@ -118,15 +118,35 @@ class _PatientHealthFileScreenState extends State<PatientHealthFileScreen>
     }
   }
 
+  void _handleBackNavigation() {
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      RouterHelper.getDashboardRoute(
+        action: RouteAction.pushNamedAndRemoveUntil,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final bool loggedIn = context
         .select<AuthController, bool>((AuthController a) => a.isLoggedIn());
 
-    return Scaffold(
+    return PopScope(
+      canPop: Navigator.of(context).canPop(),
+      onPopInvokedWithResult: (bool didPop, dynamic _) {
+        if (!didPop) {
+          RouterHelper.getDashboardRoute(
+            action: RouteAction.pushNamedAndRemoveUntil,
+          );
+        }
+      },
+      child: Scaffold(
       appBar: CustomAppBar(
         title: getTranslated('patient_health_file', context) ??
             'My Health File',
+        onBackPressed: _handleBackNavigation,
       ),
       body: !loggedIn
           ? NotLoggedInWidget(
@@ -234,6 +254,7 @@ class _PatientHealthFileScreenState extends State<PatientHealthFileScreen>
                 return _buildMainHealthFileView(context, ctrl);
               },
             ),
+      ),
     );
   }
 

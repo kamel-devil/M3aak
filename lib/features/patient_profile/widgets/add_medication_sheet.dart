@@ -136,14 +136,23 @@ class _AddMedicationSheetState extends State<AddMedicationSheet> {
     setState(() {});
   }
 
+  DateTime _clampDate(DateTime value, DateTime firstDate, DateTime lastDate) {
+    if (value.isBefore(firstDate)) return firstDate;
+    if (value.isAfter(lastDate)) return lastDate;
+    return value;
+  }
+
   Future<void> _pickStartedDate() async {
     final DateTime now = DateTime.now();
-    final DateTime initial = DateTime.tryParse(_startedAt ?? '') ?? now;
+    final DateTime firstDate = DateTime(2000);
+    final DateTime lastDate = DateTime(now.year + 2);
+    final DateTime initial =
+        _clampDate(DateTime.tryParse(_startedAt ?? '') ?? now, firstDate, lastDate);
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: DateTime(2000),
-      lastDate: DateTime(now.year + 2),
+      firstDate: firstDate,
+      lastDate: lastDate,
     );
     if (picked != null && mounted) {
       setState(() {
@@ -154,17 +163,19 @@ class _AddMedicationSheetState extends State<AddMedicationSheet> {
 
   Future<void> _pickNextRefillDate() async {
     final DateTime now = DateTime.now();
-    final DateTime initial = DateTime.tryParse(_nextRefillDate ?? '') ??
-        now.add(
-          Duration(
-            days: int.tryParse(_refillIntervalController.text.trim()) ?? 30,
-          ),
-        );
+    final DateTime firstDate = DateTime(now.year - 1);
+    final DateTime lastDate = DateTime(now.year + 3);
+    final int intervalDays =
+        (int.tryParse(_refillIntervalController.text.trim()) ?? 30)
+            .clamp(1, 365);
+    final DateTime rawInitial = DateTime.tryParse(_nextRefillDate ?? '') ??
+        now.add(Duration(days: intervalDays));
+    final DateTime initial = _clampDate(rawInitial, firstDate, lastDate);
     final DateTime? picked = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: DateTime(now.year - 1),
-      lastDate: DateTime(now.year + 3),
+      firstDate: firstDate,
+      lastDate: lastDate,
     );
     if (picked != null && mounted) {
       setState(() {

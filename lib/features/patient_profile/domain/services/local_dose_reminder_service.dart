@@ -127,6 +127,7 @@ class LocalDoseReminderService {
       priority: Priority.high,
       playSound: true,
       enableVibration: true,
+      visibility: NotificationVisibility.private,
     );
     const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
       presentAlert: true,
@@ -134,7 +135,6 @@ class LocalDoseReminderService {
       presentList: true,
       presentBadge: true,
       presentSound: true,
-      sound: 'default',
     );
     return const NotificationDetails(
       android: androidDetails,

@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:convert';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -115,6 +115,27 @@ Future<void> main() async {
     }
   } catch (e) {
     debugPrint('FCM getInitialMessage error: $e');
+  }
+
+  if (body == null && !kIsWeb) {
+    try {
+      final NotificationAppLaunchDetails? launchDetails =
+          await flutterLocalNotificationsPlugin
+              .getNotificationAppLaunchDetails()
+              .timeout(const Duration(milliseconds: 300), onTimeout: () => null);
+      final String? payload = launchDetails?.notificationResponse?.payload;
+      if ((launchDetails?.didNotificationLaunchApp ?? false) &&
+          payload != null &&
+          payload.isNotEmpty) {
+        final dynamic decoded = jsonDecode(payload);
+        if (decoded is Map<String, dynamic>) {
+          body = NotificationBody.fromJson(decoded);
+          _pendingInitialNotificationBody = body;
+        }
+      }
+    } catch (e) {
+      debugPrint('Local notification launch details error: $e');
+    }
   }
 
   Future.microtask(() async {

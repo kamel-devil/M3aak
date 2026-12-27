@@ -86,9 +86,14 @@ class _ProfileFormSheetState extends State<ProfileFormSheet> {
     _notesController = TextEditingController(text: p?.medicalNotes ?? '');
 
     _relation = p?.relation ?? 'other';
-    _gender = p?.gender;
+    final String? rawGender = p?.gender?.trim().toLowerCase();
+    _gender = (rawGender == 'male' || rawGender == 'female') ? rawGender : null;
     _dateOfBirth = p?.dateOfBirth;
-    _bloodType = p?.bloodType;
+    final String? rawBlood = p?.bloodType?.trim().toUpperCase();
+    _bloodType = (rawBlood != null &&
+            PatientProfileHelpers.bloodTypes.contains(rawBlood))
+        ? rawBlood
+        : null;
     _isPregnant = p?.isPregnant ?? false;
     _isBreastfeeding = p?.isBreastfeeding ?? false;
     _shareWithPharmacist = p?.shareWithPharmacist ?? false;
@@ -111,12 +116,16 @@ class _ProfileFormSheetState extends State<ProfileFormSheet> {
 
   Future<void> _pickDob() async {
     final DateTime now = DateTime.now();
-    final DateTime initial =
+    final DateTime firstDate = DateTime(1910);
+    final DateTime rawInitial =
         DateTime.tryParse(_dateOfBirth ?? '') ?? DateTime(now.year - 30, 1, 1);
+    final DateTime safeInitial = rawInitial.isBefore(firstDate)
+        ? firstDate
+        : (rawInitial.isAfter(now) ? now : rawInitial);
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: initial.isAfter(now) ? now : initial,
-      firstDate: DateTime(1910),
+      initialDate: safeInitial,
+      firstDate: firstDate,
       lastDate: now,
     );
     if (picked != null && mounted) {

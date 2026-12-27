@@ -58,11 +58,15 @@ class _UploadDocumentSheetState extends State<UploadDocumentSheet> {
 
   Future<void> _pickDate() async {
     final DateTime now = DateTime.now();
-    final DateTime initial = DateTime.tryParse(_documentDate ?? '') ?? now;
+    final DateTime firstDate = DateTime(1980);
+    final DateTime rawInitial = DateTime.tryParse(_documentDate ?? '') ?? now;
+    final DateTime safeInitial = rawInitial.isBefore(firstDate)
+        ? firstDate
+        : (rawInitial.isAfter(now) ? now : rawInitial);
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: initial.isAfter(now) ? now : initial,
-      firstDate: DateTime(1980),
+      initialDate: safeInitial,
+      firstDate: firstDate,
       lastDate: now,
     );
     if (picked != null && mounted) {

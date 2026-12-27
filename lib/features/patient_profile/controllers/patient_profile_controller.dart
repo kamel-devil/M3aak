@@ -167,7 +167,24 @@ class PatientProfileController with ChangeNotifier {
     _medicineSuggestions = <MedicineSuggestionModel>[];
     _errorMessage = null;
     unawaited(LocalDoseReminderService.cancelAllDoseReminders());
+    unawaited(_purgeExportedTempPdfs());
     notifyListeners();
+  }
+
+  Future<void> _purgeExportedTempPdfs() async {
+    if (kIsWeb) return;
+    try {
+      final Directory tempDir = await getTemporaryDirectory();
+      await for (final FileSystemEntity entity in tempDir.list()) {
+        if (entity is File &&
+            p.basename(entity.path).startsWith('m3aak_health_file_') &&
+            entity.path.endsWith('.pdf')) {
+          try {
+            await entity.delete();
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
   }
 
   Future<void> loadProfiles({int? selectProfileId}) async {

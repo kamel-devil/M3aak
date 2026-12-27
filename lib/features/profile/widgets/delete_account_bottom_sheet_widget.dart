@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/custom_asset_image_widget.dart';
+import 'package:kk_thotix_m3aak/features/patient_profile/controllers/patient_profile_controller.dart';
+import 'package:kk_thotix_m3aak/features/patient_profile/domain/services/local_dose_reminder_service.dart';
 import 'package:kk_thotix_m3aak/features/profile/controllers/profile_contrroller.dart';
 import 'package:kk_thotix_m3aak/helper/route_healper.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
@@ -62,10 +64,15 @@ class DeleteAccountBottomSheet extends StatelessWidget {
                       if (parsedId == null) return;
                       final authController =
                           Provider.of<AuthController>(context, listen: false);
+                      final patientProfileController =
+                          Provider.of<PatientProfileController>(context,
+                              listen: false);
                       final condition = await profileController
                           .deleteCustomerAccount(context, parsedId);
                       if (condition.response?.statusCode == 200) {
                         profileController.clearProfileData();
+                        patientProfileController.clear();
+                        await LocalDoseReminderService.cancelAllDoseReminders();
                         await authController.clearSharedData();
                         await authController.getGuestIdUrl();
                         RouterHelper.getLoginRoute(

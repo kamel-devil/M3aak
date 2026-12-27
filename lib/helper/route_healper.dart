@@ -976,12 +976,14 @@ class RouterHelper {
 
   static String _navigateRoute(String path,
       {RouteAction? route = RouteAction.push, Map<String, dynamic>? extra}) {
+    final BuildContext? ctx = Get.context;
+    if (ctx == null) return path;
     if (route == RouteAction.pushNamedAndRemoveUntil) {
-      Get.context?.go(path, extra: extra);
+      ctx.go(path, extra: extra);
     } else if (route == RouteAction.pushReplacement) {
-      GoRouter.of(Get.context!).pushReplacement(path, extra: extra);
+      GoRouter.of(ctx).pushReplacement(path, extra: extra);
     } else {
-      Get.context?.push(path, extra: extra);
+      ctx.push(path, extra: extra);
     }
     return path;
   }

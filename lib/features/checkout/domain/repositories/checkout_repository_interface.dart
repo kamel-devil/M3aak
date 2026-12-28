@@ -11,6 +11,7 @@ abstract class CheckoutRepositoryInterface implements RepositoryInterface {
     String? password,
     double? cashChangeAmount,
     String? currentCurrencyCode,
+    int? pharmacyId,
   });
 
   Future<dynamic> offlinePaymentPlaceOrder(
@@ -26,28 +27,33 @@ abstract class CheckoutRepositoryInterface implements RepositoryInterface {
     String name,
     String? paymentNote,
     bool? isCheckCreateAccount,
-    String? password,
-  );
+    String? password, {
+    int? pharmacyId,
+  });
 
   Future<dynamic> walletPaymentPlaceOrder(
-      String? addressID,
-      String? couponCode,
-      String? couponDiscountAmount,
-      String? billingAddressId,
-      String? orderNote,
-      bool? isCheckCreateAccount,
-      String? password);
+    String? addressID,
+    String? couponCode,
+    String? couponDiscountAmount,
+    String? billingAddressId,
+    String? orderNote,
+    bool? isCheckCreateAccount,
+    String? password, {
+    int? pharmacyId,
+  });
 
   Future<dynamic> digitalPaymentPlaceOrder(
-      String? orderNote,
-      String? customerId,
-      String? addressId,
-      String? billingAddressId,
-      String? couponCode,
-      String? couponDiscount,
-      String? paymentMethod,
-      bool? isCheckCreateAccount,
-      String? password);
+    String? orderNote,
+    String? customerId,
+    String? addressId,
+    String? billingAddressId,
+    String? couponCode,
+    String? couponDiscount,
+    String? paymentMethod,
+    bool? isCheckCreateAccount,
+    String? password, {
+    int? pharmacyId,
+  });
 
   Future<dynamic> offlinePaymentList();
 

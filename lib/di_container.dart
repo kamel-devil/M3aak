@@ -172,6 +172,11 @@ import 'package:kk_thotix_m3aak/features/wishlist/domain/repositories/wishlist_r
 import 'package:kk_thotix_m3aak/features/wishlist/domain/repositories/wishlist_repository_interface.dart';
 import 'package:kk_thotix_m3aak/features/wishlist/domain/services/wishlist_service.dart';
 import 'package:kk_thotix_m3aak/features/wishlist/domain/services/wishlist_service_interface.dart';
+import 'package:kk_thotix_m3aak/features/pharmacy/controllers/partner_pharmacy_controller.dart';
+import 'package:kk_thotix_m3aak/features/pharmacy/domain/repositories/partner_pharmacy_repository.dart';
+import 'package:kk_thotix_m3aak/features/pharmacy/domain/repositories/partner_pharmacy_repository_interface.dart';
+import 'package:kk_thotix_m3aak/features/pharmacy/domain/services/partner_pharmacy_service.dart';
+import 'package:kk_thotix_m3aak/features/pharmacy/domain/services/partner_pharmacy_service_interface.dart';
 import 'package:kk_thotix_m3aak/features/zone/controllers/zone_controller.dart';
 import 'package:kk_thotix_m3aak/features/zone/domain/repositories/zone_repository.dart';
 import 'package:kk_thotix_m3aak/features/zone/domain/repositories/zone_repository_interface.dart';
@@ -253,6 +258,7 @@ Future<void> init() async {
   sl.registerLazySingleton(() => PrescriptionRepository(dioClient: sl()));
   sl.registerLazySingleton(() => PatientProfileRepository(dioClient: sl()));
   sl.registerLazySingleton(() => ZoneRepository(dioClient: sl()));
+  sl.registerLazySingleton(() => PartnerPharmacyRepository(dioClient: sl()));
 
 
   // Provider
@@ -298,6 +304,10 @@ Future<void> init() async {
   sl.registerFactory(() => ZoneController(
         zoneServiceInterface: sl(),
         dioClient: sl(),
+        sharedPreferences: sl(),
+      ));
+  sl.registerFactory(() => PartnerPharmacyController(
+        partnerPharmacyServiceInterface: sl(),
         sharedPreferences: sl(),
       ));
 
@@ -485,6 +495,13 @@ Future<void> init() async {
   ZoneServiceInterface zoneServiceInterface = ZoneService(zoneRepositoryInterface: sl());
   sl.registerLazySingleton(() => zoneServiceInterface);
 
+  PartnerPharmacyRepositoryInterface partnerPharmacyRepositoryInterface =
+      PartnerPharmacyRepository(dioClient: sl());
+  sl.registerLazySingleton(() => partnerPharmacyRepositoryInterface);
+  PartnerPharmacyServiceInterface partnerPharmacyServiceInterface =
+      PartnerPharmacyService(partnerPharmacyRepositoryInterface: sl());
+  sl.registerLazySingleton(() => partnerPharmacyServiceInterface);
+
   PatientProfileRepositoryInterface patientProfileRepositoryInterface =
       PatientProfileRepository(dioClient: sl());
   sl.registerLazySingleton(() => patientProfileRepositoryInterface);
@@ -536,5 +553,6 @@ Future<void> init() async {
   sl.registerLazySingleton(() => SearchProductService(searchProductRepositoryInterface : sl()));
   sl.registerLazySingleton(() => RestockService(restockRepositoryInterface : sl()));
   sl.registerLazySingleton(() => ZoneService(zoneRepositoryInterface : sl()));
+  sl.registerLazySingleton(() => PartnerPharmacyService(partnerPharmacyRepositoryInterface : sl()));
   sl.registerLazySingleton(() => PatientProfileService(patientProfileRepositoryInterface : sl()));
 }

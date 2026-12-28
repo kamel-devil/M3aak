@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import 'package:kk_thotix_m3aak/data/datasource/remote/dio/dio_client.dart';
 import 'package:kk_thotix_m3aak/data/datasource/remote/exception/api_error_handler.dart';
@@ -27,6 +26,7 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
     String? password,
     double? cashChangeAmount,
     String? currentCurrencyCode,
+    int? pharmacyId,
   }) async {
     try {
       // Build query parameters map
@@ -44,6 +44,7 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
         'password': password,
         'bring_change_amount': cashChangeAmount,
         'current_currency_code': currentCurrencyCode,
+        if (pharmacyId != null && pharmacyId > 0) 'pharmacy_id': pharmacyId,
       };
 
       if (kDebugMode) {
@@ -58,7 +59,10 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
           .get(AppConstants.orderPlaceUri, queryParameters: queryParams);
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
-      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
+      return ApiResponseModel.withError(
+        ApiErrorHandler.getMessage(e),
+        responseValue: e is DioException ? e.response : null,
+      );
     }
   }
 
@@ -76,8 +80,9 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
     String name,
     String? paymentNote,
     bool? isCheckCreateAccount,
-    String? password,
-  ) async {
+    String? password, {
+    int? pharmacyId,
+  }) async {
     try {
       Map<String, String> fields = {};
       Map<String, String> info = {};
@@ -121,6 +126,8 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
             : '1',
         'is_check_create_account': isCheckAccount.toString(),
         'password': password ?? '',
+        if (pharmacyId != null && pharmacyId > 0)
+          'pharmacy_id': pharmacyId.toString(),
       });
 
       final FormData formData = FormData();
@@ -145,27 +152,37 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
           await dioClient!.post(AppConstants.offlinePayment, data: formData);
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
-      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
+      return ApiResponseModel.withError(
+        ApiErrorHandler.getMessage(e),
+        responseValue: e is DioException ? e.response : null,
+      );
     }
   }
 
   @override
   Future<ApiResponseModel> walletPaymentPlaceOrder(
-      String? addressID,
-      String? couponCode,
-      String? couponDiscountAmount,
-      String? billingAddressId,
-      String? orderNote,
-      bool? isCheckCreateAccount,
-      String? password) async {
+    String? addressID,
+    String? couponCode,
+    String? couponDiscountAmount,
+    String? billingAddressId,
+    String? orderNote,
+    bool? isCheckCreateAccount,
+    String? password, {
+    int? pharmacyId,
+  }) async {
     int isCheckAccount = isCheckCreateAccount! ? 1 : 0;
     try {
+      final String pharmacyQuery =
+          (pharmacyId != null && pharmacyId > 0) ? '&pharmacy_id=$pharmacyId' : '';
       final response = await dioClient!.get(
-        '${AppConstants.walletPayment}?address_id=$addressID&coupon_code=$couponCode&coupon_discount=$couponDiscountAmount&billing_address_id=$billingAddressId&order_note=$orderNote&guest_id=${Provider.of<AuthController>(Get.context!, listen: false).getGuestToken()}&is_guest=${Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn() ? 0 : 1}&is_check_create_account=$isCheckAccount&password=$password',
+        '${AppConstants.walletPayment}?address_id=$addressID&coupon_code=$couponCode&coupon_discount=$couponDiscountAmount&billing_address_id=$billingAddressId&order_note=$orderNote&guest_id=${Provider.of<AuthController>(Get.context!, listen: false).getGuestToken()}&is_guest=${Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn() ? 0 : 1}&is_check_create_account=$isCheckAccount&password=$password$pharmacyQuery',
       );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {
-      return ApiResponseModel.withError(ApiErrorHandler.getMessage(e));
+      return ApiResponseModel.withError(
+        ApiErrorHandler.getMessage(e),
+        responseValue: e is DioException ? e.response : null,
+      );
     }
   }
 
@@ -182,15 +199,17 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
 
   @override
   Future<ApiResponseModel> digitalPaymentPlaceOrder(
-      String? orderNote,
-      String? customerId,
-      String? addressId,
-      String? billingAddressId,
-      String? couponCode,
-      String? couponDiscount,
-      String? paymentMethod,
-      bool? isCheckCreateAccount,
-      String? password) async {
+    String? orderNote,
+    String? customerId,
+    String? addressId,
+    String? billingAddressId,
+    String? couponCode,
+    String? couponDiscount,
+    String? paymentMethod,
+    bool? isCheckCreateAccount,
+    String? password, {
+    int? pharmacyId,
+  }) async {
     try {
       int isCheckAccount = isCheckCreateAccount! ? 1 : 0;
       final response =
@@ -211,6 +230,7 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
             .isLoggedIn(),
         'is_check_create_account': isCheckAccount.toString(),
         'password': password,
+        if (pharmacyId != null && pharmacyId > 0) 'pharmacy_id': pharmacyId,
       });
       return ApiResponseModel.withSuccess(response);
     } catch (e) {

@@ -5,6 +5,8 @@ import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/not_logged_in_bottom_sheet_widget.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/show_custom_snakbar_widget.dart';
 import 'package:kk_thotix_m3aak/features/chat/controllers/chat_controller.dart';
+import 'package:kk_thotix_m3aak/features/pharmacy/controllers/partner_pharmacy_controller.dart';
+import 'package:kk_thotix_m3aak/features/pharmacy/domain/models/partner_pharmacy_model.dart';
 import 'package:kk_thotix_m3aak/features/shop/domain/enums/vacation_duration_type.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
 import 'package:kk_thotix_m3aak/helper/price_converter.dart';
@@ -198,10 +200,182 @@ class ShopInfoWidget extends StatelessWidget {
                 const SizedBox(width: 8),
                 stat('$reviews', getTranslated('reviews', context) ?? ''),
               ]),
+              if (sellerId > 0) ...[
+                const SizedBox(height: 10),
+                _PartnerPharmacyHeaderActions(
+                  sellerId: sellerId,
+                  sellerName: sellerName,
+                  logo: logo,
+                  banner: banner,
+                  address: info?.seller?.shop?.address,
+                  phone: info?.seller?.shop?.contact ?? info?.seller?.phone,
+                  isClosed: temporaryClose || vacationIsOn,
+                  temporaryClose: temporaryClose,
+                  vacationStatus: vacationIsOn,
+                ),
+              ],
             ]);
           }),
         ),
       ),
     ]);
+  }
+}
+
+class _PartnerPharmacyHeaderActions extends StatelessWidget {
+  final int sellerId;
+  final String sellerName;
+  final String logo;
+  final String banner;
+  final String? address;
+  final String? phone;
+  final bool isClosed;
+  final bool temporaryClose;
+  final bool vacationStatus;
+
+  const _PartnerPharmacyHeaderActions({
+    required this.sellerId,
+    required this.sellerName,
+    required this.logo,
+    required this.banner,
+    this.address,
+    this.phone,
+    required this.isClosed,
+    required this.temporaryClose,
+    required this.vacationStatus,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bool isDark = AppPalette.isDark(context);
+
+    Widget pricingPill = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppPalette.success.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppPalette.success.withValues(alpha: .28)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.verified_outlined, size: 15, color: AppPalette.success),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              getTranslated('unified_central_pricing', context) ??
+                  'Unified central pricing',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textBold.copyWith(
+                fontSize: Dimensions.fontSizeExtraSmall + 1,
+                color: AppPalette.success,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (isClosed) {
+      return pricingPill;
+    }
+
+    return Consumer<PartnerPharmacyController>(
+      builder: (context, pharmacyController, _) {
+        final bool isSelected = pharmacyController.selectedPharmacyId == sellerId;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            pricingPill,
+            InkWell(
+              onTap: () {
+                if (isSelected) {
+                  pharmacyController.clearSelectedPharmacy();
+                  showCustomSnackBar(
+                    getTranslated('pharmacy_selection_cleared', context) ??
+                        'Auto-assign pharmacy enabled for checkout',
+                    context,
+                    isError: false,
+                  );
+                } else {
+                  pharmacyController.selectPharmacy(
+                    sellerId,
+                    fallbackPharmacy: PartnerPharmacyModel(
+                      id: sellerId,
+                      name: sellerName,
+                      address: address,
+                      phone: phone,
+                      image: logo.isNotEmpty ? logo : null,
+                      banner: banner.isNotEmpty ? banner : null,
+                      temporaryClose: temporaryClose,
+                      vacationStatus: vacationStatus,
+                    ),
+                  );
+                  showCustomSnackBar(
+                    getTranslated('pharmacy_selected_for_checkout', context) ??
+                        'Pharmacy selected for checkout',
+                    context,
+                    isError: false,
+                  );
+                }
+              },
+              borderRadius: BorderRadius.circular(12),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                decoration: BoxDecoration(
+                  gradient: isSelected ? AppPalette.brandGradient : null,
+                  color: isSelected
+                      ? null
+                      : (isDark
+                          ? AppPalette.secondary.withValues(alpha: .16)
+                          : Theme.of(context).primaryColor.withValues(alpha: .10)),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: isSelected
+                        ? Colors.transparent
+                        : Theme.of(context).primaryColor.withValues(alpha: .30),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      isSelected
+                          ? Icons.check_circle_rounded
+                          : Icons.local_pharmacy_outlined,
+                      size: 15,
+                      color: isSelected
+                          ? AppPalette.secondary
+                          : AppPalette.brandInk(context),
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      getTranslated(
+                              isSelected
+                                  ? 'selected_for_checkout'
+                                  : 'select_for_checkout',
+                              context) ??
+                          (isSelected
+                              ? 'Selected for checkout'
+                              : 'Select for checkout'),
+                      style: textBold.copyWith(
+                        fontSize: Dimensions.fontSizeExtraSmall + 1,
+                        color: isSelected
+                            ? Colors.white
+                            : AppPalette.brandInk(context),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
   }
 }

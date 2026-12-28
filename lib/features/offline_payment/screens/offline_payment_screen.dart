@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:kk_thotix_m3aak/features/address/controllers/address_controller.dart';
 import 'package:kk_thotix_m3aak/features/checkout/controllers/checkout_controller.dart';
 import 'package:kk_thotix_m3aak/features/offline_payment/domain/models/offline_payment_model.dart';
+import 'package:kk_thotix_m3aak/features/pharmacy/controllers/partner_pharmacy_controller.dart';
 import 'package:kk_thotix_m3aak/helper/price_converter.dart';
 import 'package:kk_thotix_m3aak/helper/velidate_check.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
@@ -223,6 +224,15 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
                                     : locationProvider.addressList![checkoutProvider.addressIndex!].id.toString()
                                 : '';
 
+                            int? selectedPharmacyId;
+                            try {
+                              selectedPharmacyId =
+                                  Provider.of<PartnerPharmacyController>(
+                                context,
+                                listen: false,
+                              ).selectedPharmacyId;
+                            } catch (_) {}
+
                             checkoutProvider.placeOrder(
                               callback: widget.callback,
                               paymentNote: paymentNote,
@@ -232,6 +242,7 @@ class _OfflinePaymentScreenState extends State<OfflinePaymentScreen> {
                               couponCode: couponCode,
                               couponAmount: couponCodeAmount,
                               isfOffline: true,
+                              pharmacyId: selectedPharmacyId,
                             );
                           }
                         },

@@ -7,7 +7,9 @@ import 'package:kk_thotix_m3aak/features/address/controllers/address_controller.
 import 'package:kk_thotix_m3aak/features/cart/domain/models/cart_model.dart';
 import 'package:kk_thotix_m3aak/features/checkout/controllers/checkout_controller.dart';
 import 'package:kk_thotix_m3aak/features/checkout/widgets/checkout_condition_checkbox.dart';
+import 'package:kk_thotix_m3aak/features/checkout/widgets/checkout_pharmacy_selector_widget.dart';
 import 'package:kk_thotix_m3aak/features/checkout/widgets/payment_method_bottom_sheet_widget.dart';
+import 'package:kk_thotix_m3aak/features/pharmacy/controllers/partner_pharmacy_controller.dart';
 import 'package:kk_thotix_m3aak/features/profile/controllers/profile_contrroller.dart';
 import 'package:kk_thotix_m3aak/features/shipping/controllers/shipping_controller.dart';
 import 'package:kk_thotix_m3aak/helper/cart_healper.dart';
@@ -112,6 +114,25 @@ class CheckoutScreenState extends State<CheckoutScreen> {
       _tax = widget.tax;
     }
 
+    if (!widget.onlyDigital) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        try {
+          Provider.of<PartnerPharmacyController>(context, listen: false)
+              .getCheckoutMatchedPharmacies(context: context);
+        } catch (_) {}
+      });
+    }
+  }
+
+  int? _resolveSelectedPharmacyId(BuildContext context) {
+    if (widget.onlyDigital) return null;
+    try {
+      return Provider.of<PartnerPharmacyController>(context, listen: false)
+          .selectedPharmacyId;
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
@@ -227,6 +248,9 @@ class CheckoutScreenState extends State<CheckoutScreen> {
 
 
 
+                                      final int? selectedPharmacyId =
+                                          _resolveSelectedPharmacyId(context);
+
                                       if(orderProvider.paymentMethodIndex != -1) {
                                         orderProvider.digitalPaymentPlaceOrder(
                                             orderNote: orderNote,
@@ -236,7 +260,8 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                                             billingAddressId: billingAddressId,
                                             couponCode: couponCode,
                                             couponDiscount: couponCodeAmount,
-                                            paymentMethod: orderProvider.selectedDigitalPaymentMethodName);
+                                            paymentMethod: orderProvider.selectedDigitalPaymentMethodName,
+                                            pharmacyId: selectedPharmacyId);
 
                                       } else if (orderProvider.isCODChecked && !widget.onlyDigital){
                                         orderProvider.placeOrder(callback: _callback,
@@ -244,7 +269,8 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                                             couponCode : couponCode,
                                             couponAmount : couponCodeAmount,
                                             billingAddressId : billingAddressId,
-                                            orderNote : orderNote);
+                                            orderNote : orderNote,
+                                            pharmacyId: selectedPharmacyId);
                                       }
 
                                       else if(orderProvider.isOfflineChecked && _selectedOfflineMethodHasNoInputs(orderProvider)){
@@ -256,7 +282,8 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                                             couponAmount : couponCodeAmount,
                                             billingAddressId : billingAddressId,
                                             orderNote : orderNote,
-                                            isfOffline: true);
+                                            isfOffline: true,
+                                            pharmacyId: selectedPharmacyId);
                                       }
 
                                       else if(orderProvider.isOfflineChecked){
@@ -281,7 +308,8 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                                                     couponCode : couponCode,
                                                     couponAmount : couponCodeAmount,
                                                     billingAddressId : billingAddressId,
-                                                    orderNote : orderNote);
+                                                    orderNote : orderNote,
+                                                    pharmacyId: selectedPharmacyId);
                                               }
                                             }), dismissible: false, willFlip: true);
                                       }
@@ -336,6 +364,14 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                 passwordFormKey: passwordFormKey,
               )),
               const SizedBox(height: 14),
+
+              if (!widget.onlyDigital) ...[
+                const FadeSlideIn(
+                  index: 1,
+                  child: CheckoutPharmacySelectorWidget(),
+                ),
+                const SizedBox(height: 14),
+              ],
 
               if (Provider.of<AuthController>(context, listen: false).isLoggedIn()) ...[
                 FadeSlideIn(index: 1, child: CouponApplyWidget(couponController: _controller, orderAmount: _order)),

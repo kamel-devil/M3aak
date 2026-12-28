@@ -38,15 +38,52 @@ class ProductTitleWidget extends StatelessWidget {
         builder: (context, details, child) {
           final bool physical = productModel!.productType != 'digital';
           final bool inStock = !physical || (productModel!.currentStock ?? 0) > 0;
-          Widget badge(IconData icon, String label, Color color) => Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: color.withValues(alpha: .13), borderRadius: BorderRadius.circular(10)),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, size: 14, color: color),
-              const SizedBox(width: 4),
-              Text(label, style: textBold.copyWith(fontSize: Dimensions.fontSizeSmall, color: color)),
-            ]),
-          );
+          final int? availablePharmaciesCount =
+              productModel!.availablePharmaciesCount;
+          final bool? zoneInStock = productModel!.zoneInStock;
+          final bool showZoneAvailableChip = availablePharmaciesCount != null &&
+              zoneInStock == true &&
+              availablePharmaciesCount > 0;
+          final bool showZoneUnavailableChip =
+              availablePharmaciesCount != null && zoneInStock == false;
+          final bool isDark = AppPalette.isDark(context);
+          final Color amberInk = isDark
+              ? AppPalette.warning
+              : (Color.lerp(AppPalette.warning, Colors.black, .42) ??
+                  AppPalette.warning);
+
+          Widget badge(
+            IconData icon,
+            String label,
+            Color color, {
+            Color? textColor,
+            Key? chipKey,
+          }) =>
+              Container(
+                key: chipKey,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: .13),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: color.withValues(alpha: .24)),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(icon, size: 14, color: textColor ?? color),
+                  const SizedBox(width: 4),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textBold.copyWith(
+                        fontSize: Dimensions.fontSizeSmall,
+                        color: textColor ?? color,
+                      ),
+                    ),
+                  ),
+                ]),
+              );
 
           return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
@@ -55,8 +92,24 @@ class ProductTitleWidget extends StatelessWidget {
                 badge(inStock ? Icons.check_rounded : Icons.block_rounded,
                     getTranslated(inStock ? 'in_stock' : 'out_of_stock', context) ?? '',
                     inStock ? AppPalette.success : AppPalette.error),
+              if (showZoneAvailableChip)
+                badge(
+                  Icons.local_pharmacy_rounded,
+                  _zoneAvailableLabel(context, availablePharmaciesCount),
+                  AppPalette.success,
+                  chipKey: const ValueKey<String>('zone_availability_in_stock_chip'),
+                )
+              else if (showZoneUnavailableChip)
+                badge(
+                  Icons.warning_amber_rounded,
+                  getTranslated('unavailable_in_your_zone', context) ??
+                      'Unavailable in your zone',
+                  AppPalette.warning,
+                  textColor: amberInk,
+                  chipKey: const ValueKey<String>('zone_availability_out_of_stock_chip'),
+                ),
               if ((details.orderCount ?? 0) > 0)
-                badge(Icons.shopping_bag_outlined, '${details.orderCount} ${getTranslated('orders', context)}', AppPalette.isDark(context) ? AppPalette.secondary : AppPalette.primaryDeep),
+                badge(Icons.shopping_bag_outlined, '${details.orderCount} ${getTranslated('orders', context)}', isDark ? AppPalette.secondary : AppPalette.primaryDeep),
             ]),
             const SizedBox(height: 10),
 
@@ -289,6 +342,52 @@ class ProductTitleWidget extends StatelessWidget {
         },
       ),
     ) : const SizedBox();
+  }
+
+  String _zoneAvailableLabel(BuildContext context, int count) {
+    final bool isArabic =
+        Localizations.maybeLocaleOf(context)?.languageCode == 'ar' ||
+            Directionality.of(context) == TextDirection.rtl;
+    String resolve(String key, String fallback) {
+      final String? translated = getTranslated(key, context);
+      if (translated == null || translated.trim().isEmpty || translated == key) {
+        return fallback;
+      }
+      return translated;
+    }
+
+    if (count == 1) {
+      return resolve(
+        'available_in_zone_pharmacy_one',
+        isArabic
+            ? 'متوفر في صيدلية واحدة بمنطقتك'
+            : 'Available in 1 pharmacy in your zone',
+      );
+    }
+    if (count == 2) {
+      return resolve(
+        'available_in_zone_pharmacy_two',
+        isArabic
+            ? 'متوفر في صيدليتين بمنطقتك'
+            : 'Available in 2 pharmacies in your zone',
+      );
+    }
+    if (count >= 3 && count <= 10) {
+      final String template = resolve(
+        'available_in_zone_pharmacies_few',
+        isArabic
+            ? 'متوفر في {count} صيدليات بمنطقتك'
+            : 'Available in {count} pharmacies in your zone',
+      );
+      return template.replaceAll('{count}', '$count');
+    }
+    final String template = resolve(
+      'available_in_zone_pharmacies_many',
+      isArabic
+          ? 'متوفر في {count} صيدلية بمنطقتك'
+          : 'Available in {count} pharmacies in your zone',
+    );
+    return template.replaceAll('{count}', '$count');
   }
 
   bool _isVariationAvailable() => ((productModel!.colors != null && productModel!.colors!.isNotEmpty) && productModel!.choiceOptions != null && productModel!.choiceOptions!.isNotEmpty);

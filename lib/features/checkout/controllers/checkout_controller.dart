@@ -3,6 +3,8 @@ import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_m3aak/features/cart/domain/models/cart_model.dart';
 import 'package:kk_thotix_m3aak/features/checkout/domain/services/checkout_service_interface.dart';
 import 'package:kk_thotix_m3aak/features/offline_payment/domain/models/offline_payment_model.dart';
+import 'package:kk_thotix_m3aak/features/pharmacy/controllers/partner_pharmacy_controller.dart';
+import 'package:kk_thotix_m3aak/features/pharmacy/domain/models/partner_pharmacy_model.dart';
 import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
 import 'package:kk_thotix_m3aak/helper/api_checker.dart';
 import 'package:kk_thotix_m3aak/helper/route_healper.dart';
@@ -71,7 +73,8 @@ class CheckoutController with ChangeNotifier {
       int? id,
       String? name,
       bool isfOffline = false,
-      bool wallet = false}) async {
+      bool wallet = false,
+      int? pharmacyId}) async {
     inputValueList = [];
     for (int fieldIndex = 0;
         fieldIndex < inputFieldControllerList.length;
@@ -105,7 +108,8 @@ class CheckoutController with ChangeNotifier {
             offlineMethodSelectedName,
             paymentNote,
             _isCheckCreateAccount,
-            passwordController.text.trim())
+            passwordController.text.trim(),
+            pharmacyId: pharmacyId)
         : wallet
             ? apiResponse =
                 await checkoutServiceInterface.walletPaymentPlaceOrder(
@@ -115,7 +119,8 @@ class CheckoutController with ChangeNotifier {
                     billingAddressId,
                     orderNote,
                     _isCheckCreateAccount,
-                    passwordController.text.trim())
+                    passwordController.text.trim(),
+                    pharmacyId: pharmacyId)
             : apiResponse =
                 await checkoutServiceInterface.cashOnDeliveryPlaceOrder(
                 addressID: addressID,
@@ -130,6 +135,7 @@ class CheckoutController with ChangeNotifier {
                     Provider.of<SplashController>(Get.context!, listen: false)
                         .myCurrency
                         ?.code,
+                pharmacyId: pharmacyId,
               );
 
     if (apiResponse.response != null &&
@@ -139,6 +145,7 @@ class CheckoutController with ChangeNotifier {
       _addressIndex = null;
       _billingAddressIndex = null;
       sameAsBilling = false;
+      _clearSelectedPharmacyIfMounted();
       if (!Provider.of<AuthController>(Get.context!, listen: false)
           .isLoggedIn()) {
         final dynamic data = apiResponse.response?.data;
@@ -149,9 +156,51 @@ class CheckoutController with ChangeNotifier {
       callback(true, message, '', _newUser);
     } else {
       _isLoading = false;
-      ApiChecker.checkApi(apiResponse);
+      final PharmacyUnavailableError? unavailableError =
+          PharmacyUnavailableError.fromApiResponse(apiResponse);
+      if (unavailableError != null) {
+        _handlePharmacyUnavailableError(unavailableError, callback: callback);
+      } else {
+        ApiChecker.checkApi(apiResponse);
+      }
     }
     notifyListeners();
+  }
+
+  void _clearSelectedPharmacyIfMounted() {
+    final BuildContext? ctx = Get.context;
+    if (ctx == null) return;
+    try {
+      Provider.of<PartnerPharmacyController>(ctx, listen: false)
+          .clearSelectedPharmacy();
+    } catch (_) {}
+  }
+
+  void _handlePharmacyUnavailableError(
+    PharmacyUnavailableError error, {
+    Function? callback,
+  }) {
+    final BuildContext? ctx = Get.context;
+    final String fallback = (ctx != null
+            ? getTranslated('pharmacy_items_unavailable_error', ctx)
+            : null) ??
+        'Some cart items are unavailable at the selected pharmacy';
+    final String msg = error.formattedMessage(fallback);
+
+    if (ctx != null) {
+      try {
+        unawaited(
+          Provider.of<PartnerPharmacyController>(ctx, listen: false)
+              .getCheckoutMatchedPharmacies(context: ctx),
+        );
+      } catch (_) {}
+    }
+
+    if (callback != null) {
+      callback(false, msg, '', false);
+    } else if (ctx != null) {
+      showCustomSnackBar(msg, ctx, isToaster: true);
+    }
   }
 
   void setAddressIndex(int index) {
@@ -335,7 +384,8 @@ class CheckoutController with ChangeNotifier {
       String? billingAddressId,
       String? couponCode,
       String? couponDiscount,
-      String? paymentMethod}) async {
+      String? paymentMethod,
+      int? pharmacyId}) async {
     _isLoading = true;
     notifyListeners();
 
@@ -349,7 +399,8 @@ class CheckoutController with ChangeNotifier {
             couponDiscount,
             paymentMethod,
             _isCheckCreateAccount,
-            passwordController.text.trim());
+            passwordController.text.trim(),
+            pharmacyId: pharmacyId);
 
     if (apiResponse.response != null &&
         apiResponse.response?.statusCode == 200) {
@@ -357,11 +408,17 @@ class CheckoutController with ChangeNotifier {
       _billingAddressIndex = null;
       sameAsBilling = false;
       _isLoading = false;
+      _clearSelectedPharmacyIfMounted();
 
       RouterHelper.getDigitalPaymentScreenRoute(
         url: apiResponse.response?.data['redirect_link'] ?? '',
         fromWallet: false,
         action: RouteAction.pushReplacement,
+      );
+    } else if (PharmacyUnavailableError.fromApiResponse(apiResponse) != null) {
+      _isLoading = false;
+      _handlePharmacyUnavailableError(
+        PharmacyUnavailableError.fromApiResponse(apiResponse)!,
       );
     } else if (apiResponse.error == 'Already registered ') {
       _isLoading = false;

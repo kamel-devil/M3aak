@@ -110,6 +110,8 @@ class AppConstants {
   static const String zonesUri = '/api/v1/zones';
   static const String zoneDetectUri = '/api/v1/zones/detect';
   static const String zoneSelectUri = '/api/v1/zones/select';
+  static const String pharmaciesUri = '/api/v1/pharmacies';
+  static const String matchCartPharmaciesUri = '/api/v1/pharmacies/match-cart';
   static const String getShippingMethod = '/api/v1/shipping-method/by-seller';
   static const String chooseShippingMethod =
       '/api/v1/shipping-method/choose-for-order';

@@ -42,7 +42,7 @@ class _MoreStoreWidgetState extends State<MoreStoreWidget> {
     return InkWell(onTap: () {
       RouterHelper.getTopSellerRoute(
         action: RouteAction.push,
-        sellerId: widget.moreStore.id,
+        sellerId: widget.moreStore.sellerId ?? widget.moreStore.id,
         temporaryClose: widget.moreStore.temporaryClose??false,
         vacationStatus: widget.moreStore.vacationStatus ??false,
         vacationEndDate: widget.moreStore.vacationEndDate,

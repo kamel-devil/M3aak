@@ -70,6 +70,8 @@ class ProductDetailsModel {
   List<String?>? restockRequestedList;
   int? isRestockRequested;
   ClearanceSale? clearanceSale;
+  bool? _zoneInStock;
+  int? _availablePharmaciesCount;
 
   ProductDetailsModel(
       {int? id,
@@ -137,7 +139,9 @@ class ProductDetailsModel {
       List<String?>? publishingHouse,
       this.restockRequestedList,
       this.isRestockRequested,
-      this.clearanceSale}) {
+      this.clearanceSale,
+      bool? zoneInStock,
+      int? availablePharmaciesCount}) {
     if (id != null) {
       _id = id;
     }
@@ -330,6 +334,9 @@ class ProductDetailsModel {
       _publishingHouse = publishingHouse;
     }
 
+    _zoneInStock = zoneInStock;
+    _availablePharmaciesCount = availablePharmaciesCount;
+
     this.wishList;
     clearanceSale;
   }
@@ -397,6 +404,36 @@ class ProductDetailsModel {
   ImageFullUrl? get previewFileFullUrl => _previewFileFullUrl;
   List<String?>? get authors => _authors;
   List<String?>? get publishingHouse => _publishingHouse;
+  bool? get zoneInStock => _zoneInStock;
+  int? get availablePharmaciesCount => _availablePharmaciesCount;
+
+  static bool? _parseNullableBool(dynamic value) {
+    if (value == null) return null;
+    if (value is bool) return value;
+    if (value is num) return value != 0;
+    final String normalized = value.toString().trim().toLowerCase();
+    if (normalized == 'true' || normalized == '1' || normalized == 'yes') {
+      return true;
+    }
+    if (normalized == 'false' || normalized == '0' || normalized == 'no') {
+      return false;
+    }
+    return null;
+  }
+
+  static int? _parseNullableInt(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value.toString().trim());
+  }
+
+  static double? _parseNullableDouble(dynamic value) {
+    if (value == null) return null;
+    if (value is double) return value;
+    if (value is num) return value.toDouble();
+    return double.tryParse(value.toString().trim());
+  }
 
   ProductDetailsModel.fromJson(Map<String, dynamic> json) {
     _id = json['id'];
@@ -448,8 +485,13 @@ class ProductDetailsModel {
         _colors!.add(ColorModel.fromJson(v));
       });
     }
-    _variantProduct = int.parse(json['variant_product'].toString());
-    _attributes = json['attributes'].cast<int>();
+    _variantProduct = _parseNullableInt(json['variant_product']);
+    if (json['attributes'] is List) {
+      _attributes = (json['attributes'] as List)
+          .map(_parseNullableInt)
+          .whereType<int>()
+          .toList();
+    }
     if (json['choice_options'] != null) {
       _choiceOptions = <ChoiceOptions>[];
       json['choice_options'].forEach((v) {
@@ -487,16 +529,16 @@ class ProductDetailsModel {
     }
 
     _published = json['published'];
-    _unitPrice = json['unit_price'].toDouble();
-    _purchasePrice = json['purchase_price'].toDouble();
+    _unitPrice = _parseNullableDouble(json['unit_price']);
+    _purchasePrice = _parseNullableDouble(json['purchase_price']);
     // _tax = json['tax'].toDouble();
     _taxModel = json['tax_model'];
     _taxType = json['tax_type'];
-    _discount = json['discount'].toDouble();
+    _discount = _parseNullableDouble(json['discount']);
     _discountType = json['discount_type'];
-    _currentStock = json['current_stock'];
+    _currentStock = _parseNullableInt(json['current_stock']);
     if (json['minimum_order_qty'] != null) {
-      _minimumOrderQty = int.parse(json['minimum_order_qty'].toString());
+      _minimumOrderQty = _parseNullableInt(json['minimum_order_qty']) ?? 1;
     } else {
       _minimumOrderQty = 1;
     }
@@ -510,9 +552,9 @@ class ProductDetailsModel {
     _metaTitle = json['meta_title'];
     _metaDescription = json['meta_description'];
     _metaImage = json['meta_image'];
-    _requestStatus = int.parse(json['request_status'].toString());
+    _requestStatus = _parseNullableInt(json['request_status']);
     _deniedNote = json['denied_note'];
-    _shippingCost = json['shipping_cost'].toDouble();
+    _shippingCost = _parseNullableDouble(json['shipping_cost']);
     _multiplyQty = json['multiply_qty'];
     _code = json['code'];
     if (json['reviews_count'] != null) {
@@ -580,6 +622,10 @@ class ProductDetailsModel {
     clearanceSale = json['clearance_sale'] != null
         ? ClearanceSale.fromJson(json['clearance_sale'])
         : null;
+
+    _zoneInStock = _parseNullableBool(json['zone_in_stock']);
+    _availablePharmaciesCount =
+        _parseNullableInt(json['available_pharmacies_count']);
   }
 }
 

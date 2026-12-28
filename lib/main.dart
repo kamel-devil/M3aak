@@ -29,6 +29,7 @@ import 'package:kk_thotix_m3aak/features/reorder/controllers/re_order_controller
 import 'package:kk_thotix_m3aak/features/restock/controllers/restock_controller.dart';
 import 'package:kk_thotix_m3aak/features/prescription/controllers/prescription_controller.dart';
 import 'package:kk_thotix_m3aak/features/patient_profile/controllers/patient_profile_controller.dart';
+import 'package:kk_thotix_m3aak/features/pharmacy/controllers/partner_pharmacy_controller.dart';
 import 'package:kk_thotix_m3aak/features/zone/controllers/zone_controller.dart';
 import 'package:kk_thotix_m3aak/features/review/controllers/review_controller.dart';
 import 'package:kk_thotix_m3aak/features/shipping/controllers/shipping_controller.dart';
@@ -200,6 +201,7 @@ Future<void> main() async {
       ChangeNotifierProvider(create: (context) => di.sl<PrescriptionController>()),
       ChangeNotifierProvider(create: (context) => di.sl<PatientProfileController>()),
       ChangeNotifierProvider(create: (context) => di.sl<ZoneController>()),
+      ChangeNotifierProvider(create: (context) => di.sl<PartnerPharmacyController>()),
     ],
     child: MyApp(body: body),
   ));

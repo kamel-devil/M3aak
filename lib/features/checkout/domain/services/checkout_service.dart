@@ -17,6 +17,7 @@ class CheckoutService implements CheckoutServiceInterface {
     String? password,
     double? cashChangeAmount,
     String? currentCurrencyCode,
+    int? pharmacyId,
   }) async {
     return await checkoutRepositoryInterface.cashOnDeliveryPlaceOrder(
       addressID: addressID,
@@ -28,30 +29,35 @@ class CheckoutService implements CheckoutServiceInterface {
       password: password,
       cashChangeAmount: cashChangeAmount,
       currentCurrencyCode: currentCurrencyCode,
+      pharmacyId: pharmacyId,
     );
   }
 
   @override
   Future digitalPaymentPlaceOrder(
-      String? orderNote,
-      String? customerId,
-      String? addressId,
-      String? billingAddressId,
-      String? couponCode,
-      String? couponDiscount,
-      String? paymentMethod,
-      bool? isCheckCreateAccount,
-      String? password) async {
+    String? orderNote,
+    String? customerId,
+    String? addressId,
+    String? billingAddressId,
+    String? couponCode,
+    String? couponDiscount,
+    String? paymentMethod,
+    bool? isCheckCreateAccount,
+    String? password, {
+    int? pharmacyId,
+  }) async {
     return await checkoutRepositoryInterface.digitalPaymentPlaceOrder(
-        orderNote,
-        customerId,
-        addressId,
-        billingAddressId,
-        couponCode,
-        couponDiscount,
-        paymentMethod,
-        isCheckCreateAccount,
-        password);
+      orderNote,
+      customerId,
+      addressId,
+      billingAddressId,
+      couponCode,
+      couponDiscount,
+      paymentMethod,
+      isCheckCreateAccount,
+      password,
+      pharmacyId: pharmacyId,
+    );
   }
 
   @override
@@ -73,8 +79,9 @@ class CheckoutService implements CheckoutServiceInterface {
     String name,
     String? paymentNote,
     bool? isCheckCreateAccount,
-    String? password,
-  ) async {
+    String? password, {
+    int? pharmacyId,
+  }) async {
     return await checkoutRepositoryInterface.offlinePaymentPlaceOrder(
       addressID,
       couponCode,
@@ -89,26 +96,31 @@ class CheckoutService implements CheckoutServiceInterface {
       paymentNote,
       isCheckCreateAccount,
       password,
+      pharmacyId: pharmacyId,
     );
   }
 
   @override
   Future walletPaymentPlaceOrder(
-      String? addressID,
-      String? couponCode,
-      String? couponDiscountAmount,
-      String? billingAddressId,
-      String? orderNote,
-      bool? isCheckCreateAccount,
-      String? password) async {
+    String? addressID,
+    String? couponCode,
+    String? couponDiscountAmount,
+    String? billingAddressId,
+    String? orderNote,
+    bool? isCheckCreateAccount,
+    String? password, {
+    int? pharmacyId,
+  }) async {
     return await checkoutRepositoryInterface.walletPaymentPlaceOrder(
-        addressID,
-        couponCode,
-        couponDiscountAmount,
-        billingAddressId,
-        orderNote,
-        isCheckCreateAccount,
-        password);
+      addressID,
+      couponCode,
+      couponDiscountAmount,
+      billingAddressId,
+      orderNote,
+      isCheckCreateAccount,
+      password,
+      pharmacyId: pharmacyId,
+    );
   }
 
   @override

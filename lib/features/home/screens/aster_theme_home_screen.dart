@@ -31,6 +31,8 @@ import 'package:kk_thotix_m3aak/features/home/widgets/product_type_popup_menu_wi
 import 'package:kk_thotix_m3aak/features/home/widgets/search_home_page_widget.dart';
 import 'package:kk_thotix_m3aak/features/notification/controllers/notification_controller.dart';
 import 'package:kk_thotix_m3aak/features/order/controllers/order_controller.dart';
+import 'package:kk_thotix_m3aak/features/pharmacy/controllers/partner_pharmacy_controller.dart';
+import 'package:kk_thotix_m3aak/features/pharmacy/widgets/partner_pharmacies_home_section.dart';
 import 'package:kk_thotix_m3aak/features/product/controllers/product_controller.dart';
 import 'package:kk_thotix_m3aak/features/product/controllers/seller_product_controller.dart';
 import 'package:kk_thotix_m3aak/features/category/domain/models/find_what_you_need.dart';
@@ -88,6 +90,8 @@ class AsterThemeHomeScreen extends StatefulWidget {
     final sellerProductController =
         Provider.of<SellerProductController>(ctx, listen: false);
     final orderController = Provider.of<OrderController>(ctx, listen: false);
+    final partnerPharmacyController =
+        Provider.of<PartnerPharmacyController>(ctx, listen: false);
     final splashController = Provider.of<SplashController>(ctx, listen: false);
     final bool isLoggedIn =
         Provider.of<AuthController>(ctx, listen: false).isLoggedIn();
@@ -98,15 +102,18 @@ class AsterThemeHomeScreen extends StatefulWidget {
       await splashController.initConfig(ctx, null, null);
     }
 
+    final BuildContext? activeCtx = Get.context;
+    if (activeCtx == null || !activeCtx.mounted) return;
+
     // Wave 1: Above-the-fold critical Home data (6 concurrent requests max).
     final List<Future<dynamic>> wave1 = <Future<dynamic>>[
       bannerController.getBannerList(),
       categoryController.getCategoryList(reload),
       brandController.getBrandList(offset: 1, isUpdate: reload),
-      cartController.getCartData(ctx, reload: reload),
+      cartController.getCartData(activeCtx, reload: reload),
       shopController.getAllSellerList(offset: 1, isUpdate: reload),
       if (isLoggedIn && (profileController.userInfoModel == null || reload))
-        profileController.getUserInfo(ctx),
+        profileController.getUserInfo(activeCtx),
     ];
 
     Future<void> runWave2() async {
@@ -122,6 +129,7 @@ class AsterThemeHomeScreen extends StatefulWidget {
         productController.getHomeCategoryProductList(reload),
         shopController.getTopSellerList(offset: 1, isUpdate: reload),
         shopController.getMoreStore(),
+        partnerPharmacyController.getPharmacies(force: reload),
         if (notificationController.notificationModel == null ||
             (notificationController.notificationModel?.notification?.isEmpty ??
                 true) ||
@@ -722,6 +730,10 @@ class _AsterThemeHomeScreenState extends State<AsterThemeHomeScreen> {
             ),
             SliverToBoxAdapter(
                 child: const SizedBox(height: Dimensions.paddingSizeDefault)),
+
+            const SliverToBoxAdapter(
+              child: PartnerPharmaciesHomeSection(),
+            ),
 
             SliverToBoxAdapter(
               child: Consumer<ShopController>(

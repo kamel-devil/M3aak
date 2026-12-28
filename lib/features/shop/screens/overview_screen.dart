@@ -10,6 +10,7 @@ import 'package:kk_thotix_m3aak/utill/dimensions.dart';
 import 'package:kk_thotix_m3aak/common/basewidget/title_row_widget.dart';
 import 'package:kk_thotix_m3aak/features/shop/widgets/shop_coupon_item_widget.dart';
 import 'package:kk_thotix_m3aak/features/shop/widgets/shop_featured_product_list_view.dart';
+import 'package:kk_thotix_m3aak/features/shop/widgets/shop_product_view_list.dart';
 import 'package:kk_thotix_m3aak/features/shop/widgets/shop_recommanded_product_list.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
@@ -104,10 +105,27 @@ class _ShopOverviewScreenState extends State<ShopOverviewScreen> {
 
                     Consumer<SellerProductController>(
                         builder: (context, productController, _) {
-                          return TitleRowWidget(title: productController.sellerWiseFeaturedProduct != null ?
-                          (productController.sellerWiseFeaturedProduct!.products != null &&
-                              productController.sellerWiseFeaturedProduct!.products!.isNotEmpty) ?
-                          getTranslated('featured_products', context) : getTranslated('recommanded_products', context) : '');
+                          final bool hasFeatured =
+                              productController.sellerWiseFeaturedProduct?.products?.isNotEmpty ?? false;
+                          final bool hasRecommended =
+                              productController.sellerWiseRecommendedProduct?.products?.isNotEmpty ?? false;
+                          final bool featuredLoadedEmpty =
+                              productController.sellerWiseFeaturedProduct != null && !hasFeatured;
+                          final bool recommendedLoadedEmpty =
+                              productController.sellerWiseRecommendedProduct != null && !hasRecommended;
+
+                          if (featuredLoadedEmpty && recommendedLoadedEmpty) {
+                            return TitleRowWidget(
+                              title: getTranslated('all_products', context),
+                            );
+                          }
+                          return TitleRowWidget(
+                            title: productController.sellerWiseFeaturedProduct != null
+                                ? hasFeatured
+                                    ? getTranslated('featured_products', context)
+                                    : getTranslated('recommanded_products', context)
+                                : '',
+                          );
                         }),
 
 
@@ -122,13 +140,35 @@ class _ShopOverviewScreenState extends State<ShopOverviewScreen> {
 
                     Consumer<SellerProductController>(
                         builder: (context, productController, _) {
-                          return (productController.sellerWiseFeaturedProduct != null &&
-                              productController.sellerWiseFeaturedProduct!.products != null &&
-                              productController.sellerWiseFeaturedProduct!.products!.isEmpty)?
-                          Padding(padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeSmall,
+                          final bool featuredLoadedEmpty =
+                              productController.sellerWiseFeaturedProduct != null &&
+                                  (productController.sellerWiseFeaturedProduct!.products?.isEmpty ?? true);
+                          if (!featuredLoadedEmpty) {
+                            return const SizedBox();
+                          }
+
+                          final bool recommendedLoadedEmpty =
+                              productController.sellerWiseRecommendedProduct != null &&
+                                  (productController.sellerWiseRecommendedProduct!.products?.isEmpty ?? true);
+                          if (recommendedLoadedEmpty) {
+                            return Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                Dimensions.paddingSizeSmall,
+                                Dimensions.paddingSizeDefault,
+                                Dimensions.paddingSizeSmall,
+                                0,
+                              ),
+                              child: ShopProductViewList(
+                                scrollController: widget.scrollController,
+                                sellerId: widget.sellerId,
+                              ),
+                            );
+                          }
+
+                          return Padding(padding: const EdgeInsets.fromLTRB(Dimensions.paddingSizeSmall,
                               Dimensions.paddingSizeDefault, Dimensions.paddingSizeSmall, 0),
                             child: ShopRecommandedProductViewList(scrollController: widget.scrollController,
-                                sellerId: widget.sellerId),): const SizedBox();
+                                sellerId: widget.sellerId));
                         })]);
             }
         ),

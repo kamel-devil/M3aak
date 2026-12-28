@@ -57,12 +57,12 @@ void main() {
 
   group('M3aak Backend ↔ Mobile Contract & Security Regression Tests', () {
     test(
-      'AppConstants targets https://ma3ak.thotix.net v1.0.3 with AR(SA) default + EN(US) and clean URIs',
+      'AppConstants targets https://m3aak-eg.com v1.0.3 with AR(SA) default + EN(US) and clean URIs',
       () {
         expect(
           AppConstants.baseUrl,
           anyOf(
-            'https://ma3ak.thotix.net',
+            'https://m3aak-eg.com',
             'https://ma3ak.thotix.net',
           ),
         );

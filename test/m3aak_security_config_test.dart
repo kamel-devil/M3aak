@@ -14,7 +14,7 @@ void main() {
       expect(
         AppConstants.baseUrl,
         anyOf(
-          'https://ma3ak.thotix.net',
+          'https://m3aak-eg.com',
           'https://ma3ak.thotix.net',
         ),
       );

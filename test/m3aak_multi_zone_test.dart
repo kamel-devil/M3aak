@@ -133,11 +133,11 @@ void main() {
 
   group('Multi-Zone AppConstants & Production Contract', () {
     test(
-      'AppConstants.baseUrl points to Production ma3ak.thotix.net and defines valid zone URIs',
+      'AppConstants.baseUrl points to Production m3aak-eg.com and defines valid zone URIs',
       () {
         expect(
           AppConstants.baseUrl,
-          'https://ma3ak.thotix.net',
+          'https://m3aak-eg.com',
         );
         expect(AppConstants.baseUrl.startsWith('https://'), isTrue);
         expect(AppConstants.zonesUri, '/api/v1/zones');

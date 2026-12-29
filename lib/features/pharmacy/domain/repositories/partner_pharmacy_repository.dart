@@ -14,6 +14,10 @@ class PartnerPharmacyRepository implements PartnerPharmacyRepositoryInterface {
   Future<ApiResponseModel> getPharmacies({
     bool matchCart = false,
     String? guestId,
+    int? addressId,
+    int? subZoneId,
+    double? lat,
+    double? lng,
   }) async {
     try {
       final String uri = matchCart
@@ -24,11 +28,17 @@ class PartnerPharmacyRepository implements PartnerPharmacyRepositoryInterface {
               ? guestId.trim()
               : null;
 
+      final Map<String, dynamic> query = <String, dynamic>{
+        if (cleanGuestId != null) 'guest_id': cleanGuestId,
+        if (addressId != null && addressId > 0) 'address_id': addressId,
+        if (subZoneId != null && subZoneId > 0) 'sub_zone_id': subZoneId,
+        if (lat != null && lat.isFinite) 'lat': lat,
+        if (lng != null && lng.isFinite) 'lng': lng,
+      };
+
       final Response<dynamic> response = await dioClient.get(
         uri,
-        queryParameters: cleanGuestId != null
-            ? <String, dynamic>{'guest_id': cleanGuestId}
-            : null,
+        queryParameters: query.isNotEmpty ? query : null,
       );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {

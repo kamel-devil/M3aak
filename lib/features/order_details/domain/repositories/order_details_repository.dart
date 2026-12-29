@@ -155,6 +155,23 @@ class OrderDetailsRepository implements OrderDetailsRepositoryInterface {
   }
 
   @override
+  Future<ApiResponseModel> submitOrderApproval(
+      String orderId, String decision) async {
+    try {
+      final Response<dynamic> response = await dioClient!.post(
+        AppConstants.orderApprovalUri(orderId),
+        data: <String, dynamic>{'decision': decision},
+      );
+      return ApiResponseModel.withSuccess(response);
+    } catch (e) {
+      return ApiResponseModel.withError(
+        ApiErrorHandler.getMessage(e),
+        responseValue: e is DioException ? e.response : null,
+      );
+    }
+  }
+
+  @override
   Future<HttpClientResponse> productDownload(String? url) async {
     final HttpClient client = HttpClient();
     try {

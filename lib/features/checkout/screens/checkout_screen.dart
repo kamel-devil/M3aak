@@ -4,6 +4,7 @@ import 'package:kk_thotix_m3aak/common/basewidget/custom_image_widget.dart';
 import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:kk_thotix_m3aak/common/glass/glass_widgets.dart';
 import 'package:kk_thotix_m3aak/features/address/controllers/address_controller.dart';
+import 'package:kk_thotix_m3aak/features/address/domain/models/address_model.dart';
 import 'package:kk_thotix_m3aak/features/cart/domain/models/cart_model.dart';
 import 'package:kk_thotix_m3aak/features/checkout/controllers/checkout_controller.dart';
 import 'package:kk_thotix_m3aak/features/checkout/widgets/checkout_condition_checkbox.dart';
@@ -70,9 +71,59 @@ class CheckoutScreenState extends State<CheckoutScreen> {
   late bool _billingAddress;
   double? _couponDiscount;
   double? _referralDiscount;
+  bool _initialPharmacyFetchDone = false;
+  String? _lastMatchedAddressKey;
 
   DebounceHelper debounceHelper = DebounceHelper(milliseconds: 500);
   SplashController  splashController= Provider.of<SplashController>(Get.context!, listen: false);
+
+  ({int? addressId, int? subZoneId, double? lat, double? lng})
+      _resolveSelectedAddressParams(
+    CheckoutController checkoutCtrl,
+    AddressController addressCtrl,
+  ) {
+    final List<AddressModel> list = addressCtrl.addressList ?? const <AddressModel>[];
+    final int? idx = checkoutCtrl.addressIndex;
+    if (idx == null || idx < 0 || idx >= list.length) {
+      return (addressId: null, subZoneId: null, lat: null, lng: null);
+    }
+    final AddressModel selected = list[idx];
+    final double? parsedLat = double.tryParse((selected.latitude ?? '').trim());
+    final double? parsedLng = double.tryParse((selected.longitude ?? '').trim());
+    final bool validCoords = parsedLat != null &&
+        parsedLng != null &&
+        parsedLat.isFinite &&
+        parsedLng.isFinite &&
+        (parsedLat != 0 || parsedLng != 0);
+    return (
+      addressId: selected.id,
+      subZoneId: selected.subZoneId,
+      lat: validCoords ? parsedLat : null,
+      lng: validCoords ? parsedLng : null,
+    );
+  }
+
+  String _addressParamsKey(
+    ({int? addressId, int? subZoneId, double? lat, double? lng}) params,
+  ) {
+    return '${params.addressId ?? ''}|${params.subZoneId ?? ''}|${params.lat ?? ''}|${params.lng ?? ''}';
+  }
+
+  void _triggerCheckoutPharmacyMatch(
+    BuildContext context,
+    ({int? addressId, int? subZoneId, double? lat, double? lng}) params,
+  ) {
+    try {
+      Provider.of<PartnerPharmacyController>(context, listen: false)
+          .getCheckoutMatchedPharmacies(
+        context: context,
+        addressId: params.addressId,
+        subZoneId: params.subZoneId,
+        lat: params.lat,
+        lng: params.lng,
+      );
+    } catch (_) {}
+  }
 
 
   @override
@@ -117,10 +168,14 @@ class CheckoutScreenState extends State<CheckoutScreen> {
     if (!widget.onlyDigital) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        try {
-          Provider.of<PartnerPharmacyController>(context, listen: false)
-              .getCheckoutMatchedPharmacies(context: context);
-        } catch (_) {}
+        final CheckoutController checkoutCtrl =
+            Provider.of<CheckoutController>(context, listen: false);
+        final AddressController addressCtrl =
+            Provider.of<AddressController>(context, listen: false);
+        final params = _resolveSelectedAddressParams(checkoutCtrl, addressCtrl);
+        _lastMatchedAddressKey = _addressParamsKey(params);
+        _initialPharmacyFetchDone = true;
+        _triggerCheckoutPharmacyMatch(context, params);
       });
     }
   }
@@ -342,8 +397,21 @@ class CheckoutScreenState extends State<CheckoutScreen> {
       ),
 
       appBar: CustomAppBar(title: getTranslated('checkout', context)),
-      body: Consumer<CheckoutController>(
+      body: Consumer<AddressController>(
+        builder: (context, addressController, _) => Consumer<CheckoutController>(
         builder: (context, orderProvider, _) {
+          if (!widget.onlyDigital && _initialPharmacyFetchDone) {
+            final params =
+                _resolveSelectedAddressParams(orderProvider, addressController);
+            final String nextKey = _addressParamsKey(params);
+            if (nextKey != _lastMatchedAddressKey) {
+              _lastMatchedAddressKey = nextKey;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                _triggerCheckoutPharmacyMatch(context, params);
+              });
+            }
+          }
           _couponDiscount = Provider.of<CouponController>(context).discount ?? 0;
           _referralDiscount = orderProvider.referralAmount?.amount ?? 0;
           final bool taxIncluded = splashController.configModel?.systemTaxIncludeStatus == 1;
@@ -529,6 +597,7 @@ class CheckoutScreenState extends State<CheckoutScreen> {
             ],
           );
         },
+      ),
       ),
     );
   }

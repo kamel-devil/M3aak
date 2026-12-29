@@ -3,12 +3,48 @@ import 'package:kk_thotix_m3aak/common/basewidget/custom_image_widget.dart';
 import 'package:kk_thotix_m3aak/features/checkout/widgets/checkout_ui.dart';
 import 'package:kk_thotix_m3aak/features/pharmacy/controllers/partner_pharmacy_controller.dart';
 import 'package:kk_thotix_m3aak/features/pharmacy/domain/models/partner_pharmacy_model.dart';
+import 'package:kk_thotix_m3aak/features/splash/controllers/splash_controller.dart';
+import 'package:kk_thotix_m3aak/helper/price_converter.dart';
 import 'package:kk_thotix_m3aak/localization/language_constrants.dart';
 import 'package:kk_thotix_m3aak/theme/app_palette.dart';
 import 'package:kk_thotix_m3aak/utill/custom_themes.dart';
 import 'package:kk_thotix_m3aak/utill/dimensions.dart';
 import 'package:kk_thotix_m3aak/utill/images.dart';
 import 'package:provider/provider.dart';
+
+String _formatPharmacyMoney(BuildContext context, double amount) {
+  try {
+    final SplashController splash =
+        Provider.of<SplashController>(context, listen: false);
+    if (splash.configModel != null && splash.myCurrency != null) {
+      return PriceConverter.convertPrice(context, amount);
+    }
+  } catch (_) {}
+  final bool isArabic =
+      Localizations.maybeLocaleOf(context)?.languageCode == 'ar';
+  final String formatted = amount == amount.roundToDouble()
+      ? amount.toStringAsFixed(0)
+      : amount.toStringAsFixed(2);
+  return isArabic ? '$formatted ج.م' : 'LE $formatted';
+}
+
+String? _localizedDeliveryTierLabel(BuildContext context, String? tier) {
+  switch ((tier ?? '').trim().toLowerCase()) {
+    case 'local':
+      return getTranslated('delivery_tier_local', context) ?? 'Local';
+    case 'neighbor':
+      return getTranslated('delivery_tier_neighbor', context) ??
+          'Neighboring Area';
+    case 'hub_fallback':
+      return getTranslated('delivery_tier_hub_fallback', context) ??
+          'Central Hub';
+    case 'reverse_cross':
+      return getTranslated('delivery_tier_reverse_cross', context) ??
+          'Cross-Area';
+    default:
+      return null;
+  }
+}
 
 /// Smart Checkout pharmacy selector powered by `GET /api/v1/pharmacies/match-cart`.
 ///
@@ -201,45 +237,64 @@ class CheckoutPharmacySelectorWidget extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: TextButton.icon(
-                          key: const ValueKey<String>(
-                              'checkout_switch_available_pharmacy_btn'),
-                          onPressed: () {
-                            final PartnerPharmacyModel? best =
-                                controller.firstAvailableFullMatch;
-                            if (best != null) {
-                              controller.selectPharmacy(
-                                best.id,
-                                fallbackPharmacy: best,
-                              );
-                            } else {
-                              controller.selectPharmacy(null);
-                            }
-                          },
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 12, vertical: 6),
-                            minimumSize: const Size(44, 34),
-                            backgroundColor:
-                                AppPalette.success.withValues(alpha: .16),
-                            foregroundColor: AppPalette.success,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
+                      Builder(
+                        builder: (BuildContext context) {
+                          final PartnerPharmacyModel? best =
+                              controller.firstAvailableFullMatch;
+                          final String baseLabel = getTranslated(
+                                  'switch_to_available_pharmacy', context) ??
+                              'Switch to available pharmacy';
+                          final String ctaLabel = (best != null &&
+                                  best.name.trim().isNotEmpty)
+                              ? '$baseLabel · ${best.name.trim()}'
+                              : baseLabel;
+                          final Color successFg = isDark
+                              ? const Color(0xFF34D399)
+                              : const Color(0xFF047857);
+                          return Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: TextButton.icon(
+                              key: const ValueKey<String>(
+                                  'checkout_switch_available_pharmacy_btn'),
+                              onPressed: () {
+                                if (best != null) {
+                                  controller.selectPharmacy(
+                                    best.id,
+                                    fallbackPharmacy: best,
+                                  );
+                                } else {
+                                  controller.selectPharmacy(null);
+                                }
+                              },
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 7),
+                                minimumSize: const Size(44, 36),
+                                backgroundColor:
+                                    AppPalette.success.withValues(alpha: .16),
+                                foregroundColor: successFg,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(10),
+                                  side: BorderSide(
+                                    color: AppPalette.success
+                                        .withValues(alpha: .35),
+                                  ),
+                                ),
+                              ),
+                              icon:
+                                  const Icon(Icons.swap_horiz_rounded, size: 17),
+                              label: Text(
+                                ctaLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textBold.copyWith(
+                                  fontSize: Dimensions.fontSizeSmall,
+                                  color: successFg,
+                                ),
+                              ),
                             ),
-                          ),
-                          icon: const Icon(Icons.swap_horiz_rounded, size: 17),
-                          label: Text(
-                            getTranslated(
-                                    'switch_to_available_pharmacy', context) ??
-                                'Switch to available pharmacy',
-                            style: textBold.copyWith(
-                              fontSize: Dimensions.fontSizeSmall,
-                              color: AppPalette.success,
-                            ),
-                          ),
-                        ),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -349,11 +404,99 @@ class _PharmacyOptionTile extends StatelessWidget {
     required this.onTap,
   });
 
+  Widget? _buildDeliveryFeePill(BuildContext context, bool isDark) {
+    if (pharmacy.isClosed || !pharmacy.hasDeliveryPricingInfo) {
+      return null;
+    }
+    final String minUnit = getTranslated('minutes_short', context) ?? 'min';
+    final String etaSuffix = (pharmacy.estimatedMinutes != null &&
+            pharmacy.estimatedMinutes!.isNotEmpty)
+        ? ' · ${pharmacy.estimatedMinutes} $minUnit'
+        : '';
+
+    if (pharmacy.isFreeLocalDelivery) {
+      final Color freeFg =
+          isDark ? const Color(0xFF34D399) : const Color(0xFF047857);
+      final String label =
+          '${getTranslated('free_local_delivery', context) ?? 'Free local delivery'}$etaSuffix';
+      return _StatusChip(
+        key: ValueKey<String>('pharmacy_delivery_pill_${pharmacy.id}'),
+        icon: Icons.local_shipping_rounded,
+        label: label,
+        color: AppPalette.success,
+        textColorOverride: freeFg,
+      );
+    }
+
+    if (pharmacy.deliveryFee != null) {
+      final String baseFee =
+          _formatPharmacyMoney(context, pharmacy.deliveryFee!);
+      final double delta = pharmacy.deliveryFeeDelta ?? 0;
+      final String deltaSuffix = delta > 0
+          ? ' (+${_formatPharmacyMoney(context, delta)})'
+          : '';
+      final String deliveryPrefix =
+          getTranslated('delivery_fee_label', context) ?? 'Delivery';
+      final String label = '$deliveryPrefix: $baseFee$deltaSuffix$etaSuffix';
+      final Color pillColor = delta > 0 ? AppPalette.info : AppPalette.primary;
+      final Color pillFg = delta > 0
+          ? (isDark ? const Color(0xFFA5B4FC) : const Color(0xFF3730A3))
+          : AppPalette.brandInk(context);
+      return _StatusChip(
+        key: ValueKey<String>('pharmacy_delivery_pill_${pharmacy.id}'),
+        icon: Icons.local_shipping_outlined,
+        label: label,
+        color: pillColor,
+        textColorOverride: pillFg,
+      );
+    }
+
+    if (etaSuffix.isNotEmpty) {
+      final Color etaFg =
+          isDark ? const Color(0xFFA5B4FC) : const Color(0xFF3730A3);
+      return _StatusChip(
+        key: ValueKey<String>('pharmacy_delivery_pill_${pharmacy.id}'),
+        icon: Icons.schedule_rounded,
+        label: '${pharmacy.estimatedMinutes} $minUnit',
+        color: AppPalette.info,
+        textColorOverride: etaFg,
+      );
+    }
+
+    return null;
+  }
+
+  String _buildSubZoneSubtitle(BuildContext context) {
+    final List<String> parts = <String>[];
+    if (pharmacy.subZoneName != null &&
+        pharmacy.subZoneName!.trim().isNotEmpty) {
+      parts.add(pharmacy.subZoneName!.trim());
+    }
+    final String? tierLabel =
+        _localizedDeliveryTierLabel(context, pharmacy.deliveryTier);
+    if (tierLabel != null && tierLabel.isNotEmpty) {
+      parts.add(tierLabel);
+    }
+    if (pharmacy.deliveryDistanceKm != null &&
+        pharmacy.deliveryDistanceKm! > 0) {
+      final String kmUnit = getTranslated('km_unit', context) ?? 'km';
+      parts.add('${pharmacy.deliveryDistanceKm!.toStringAsFixed(1)} $kmUnit');
+    }
+    return parts.join(' · ');
+  }
+
   @override
   Widget build(BuildContext context) {
     final Color primary = Theme.of(context).primaryColor;
     final Color? textColor = Theme.of(context).textTheme.bodyLarge?.color;
+    final bool isDark = AppPalette.isDark(context);
     final bool disabled = pharmacy.isClosed;
+    final String subZoneSubtitle = _buildSubZoneSubtitle(context);
+    final Widget? deliveryPill = _buildDeliveryFeePill(context, isDark);
+    final Color rxFg =
+        isDark ? const Color(0xFFD8B4FE) : AppPalette.primaryDeep;
+    final Color coldFg =
+        isDark ? const Color(0xFF38BDF8) : const Color(0xFF0369A1);
 
     final Color borderColor = selected
         ? (pharmacy.hasMissingItems ? AppPalette.warning : primary)
@@ -426,6 +569,32 @@ class _PharmacyOptionTile extends StatelessWidget {
                             color: textColor,
                           ),
                         ),
+                        if (subZoneSubtitle.isNotEmpty) ...<Widget>[
+                          const SizedBox(height: 2),
+                          Row(
+                            children: <Widget>[
+                              Icon(
+                                Icons.location_on_outlined,
+                                size: 13,
+                                color: AppPalette.brandInk(context),
+                              ),
+                              const SizedBox(width: 3),
+                              Expanded(
+                                child: Text(
+                                  subZoneSubtitle,
+                                  key: ValueKey<String>(
+                                      'pharmacy_subzone_subtitle_${pharmacy.id}'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textMedium.copyWith(
+                                    fontSize: Dimensions.fontSizeExtraSmall + 1,
+                                    color: AppPalette.brandInk(context),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         if (pharmacy.address != null &&
                             pharmacy.address!.isNotEmpty) ...<Widget>[
                           const SizedBox(height: 2),
@@ -442,7 +611,7 @@ class _PharmacyOptionTile extends StatelessWidget {
                         const SizedBox(height: 6),
                         Wrap(
                           spacing: 6,
-                          runSpacing: 4,
+                          runSpacing: 5,
                           children: <Widget>[
                             if (disabled)
                               _StatusChip(
@@ -474,8 +643,68 @@ class _PharmacyOptionTile extends StatelessWidget {
                                 color: AppPalette.warning,
                                 textColorOverride: amberText,
                               ),
+                            if (deliveryPill != null) deliveryPill,
+                            if (!disabled && pharmacy.hasPrescriptionItems)
+                              _StatusChip(
+                                key: ValueKey<String>(
+                                    'pharmacy_rx_badge_${pharmacy.id}'),
+                                icon: Icons.medical_information_outlined,
+                                label: getTranslated(
+                                        'prescription_required_badge',
+                                        context) ??
+                                    'Prescription required',
+                                color: AppPalette.primaryLight,
+                                textColorOverride: rxFg,
+                              ),
+                            if (!disabled && pharmacy.hasColdChainItems)
+                              _StatusChip(
+                                key: ValueKey<String>(
+                                    'pharmacy_cold_chain_badge_${pharmacy.id}'),
+                                icon: Icons.ac_unit_rounded,
+                                label: getTranslated(
+                                        'cold_chain_item_badge', context) ??
+                                    'Cold-chain',
+                                color: const Color(0xFF0284C7),
+                                textColorOverride: coldFg,
+                              ),
                           ],
                         ),
+                        if (!disabled && pharmacy.hasCustomPrices) ...<Widget>[
+                          const SizedBox(height: 6),
+                          Row(
+                            key: ValueKey<String>(
+                                'pharmacy_custom_price_note_${pharmacy.id}'),
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Padding(
+                                padding: const EdgeInsets.only(top: 1),
+                                child: Icon(
+                                  Icons.sell_outlined,
+                                  size: 13.5,
+                                  color: Theme.of(context).hintColor,
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  pharmacy.estimatedCartSubtotal != null
+                                      ? '${getTranslated('estimated_cart_subtotal', context) ?? 'Estimated subtotal'}: ${_formatPharmacyMoney(context, pharmacy.estimatedCartSubtotal!)} · ${getTranslated('custom_pharmacy_pricing_note', context) ?? 'Includes pharmacy pricing'}'
+                                      : (getTranslated(
+                                              'custom_pharmacy_pricing_note',
+                                              context) ??
+                                          'Includes pharmacy pricing'),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textMedium.copyWith(
+                                    fontSize: Dimensions.fontSizeExtraSmall + 0.5,
+                                    color: Theme.of(context).hintColor,
+                                    height: 1.35,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                         if (!disabled &&
                             pharmacy.hasMissingItems &&
                             missingNamesText.isNotEmpty) ...<Widget>[
@@ -541,6 +770,7 @@ class _StatusChip extends StatelessWidget {
   final Color? textColorOverride;
 
   const _StatusChip({
+    super.key,
     required this.icon,
     required this.label,
     required this.color,

@@ -49,6 +49,10 @@ class OrderDetailsService implements OrderDetailsServiceInterface{
     return await orderDetailsRepositoryInterface.productDownload(url);
   }
 
-
+  @override
+  Future submitOrderApproval(String orderId, String decision) async {
+    return await orderDetailsRepositoryInterface.submitOrderApproval(
+        orderId, decision);
+  }
 
 }

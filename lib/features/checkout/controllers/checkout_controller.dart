@@ -1,4 +1,6 @@
 import 'package:kk_thotix_m3aak/data/model/api_response.dart';
+import 'package:kk_thotix_m3aak/features/address/controllers/address_controller.dart';
+import 'package:kk_thotix_m3aak/features/address/domain/models/address_model.dart';
 import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_m3aak/features/cart/domain/models/cart_model.dart';
 import 'package:kk_thotix_m3aak/features/checkout/domain/services/checkout_service_interface.dart';
@@ -189,9 +191,41 @@ class CheckoutController with ChangeNotifier {
 
     if (ctx != null) {
       try {
+        int? selectedAddressId;
+        int? selectedSubZoneId;
+        double? selectedLat;
+        double? selectedLng;
+        try {
+          final List<AddressModel> list =
+              Provider.of<AddressController>(ctx, listen: false).addressList ??
+                  const <AddressModel>[];
+          final int? idx = _addressIndex;
+          if (idx != null && idx >= 0 && idx < list.length) {
+            final AddressModel addr = list[idx];
+            selectedAddressId = addr.id;
+            selectedSubZoneId = addr.subZoneId;
+            final double? lat = double.tryParse((addr.latitude ?? '').trim());
+            final double? lng = double.tryParse((addr.longitude ?? '').trim());
+            if (lat != null &&
+                lng != null &&
+                lat.isFinite &&
+                lng.isFinite &&
+                (lat != 0 || lng != 0)) {
+              selectedLat = lat;
+              selectedLng = lng;
+            }
+          }
+        } catch (_) {}
+
         unawaited(
           Provider.of<PartnerPharmacyController>(ctx, listen: false)
-              .getCheckoutMatchedPharmacies(context: ctx),
+              .getCheckoutMatchedPharmacies(
+            context: ctx,
+            addressId: selectedAddressId,
+            subZoneId: selectedSubZoneId,
+            lat: selectedLat,
+            lng: selectedLng,
+          ),
         );
       } catch (_) {}
     }

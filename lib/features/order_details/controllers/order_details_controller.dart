@@ -43,6 +43,10 @@ class OrderDetailsController with ChangeNotifier {
   List<File> reviewImages = [];
   bool _isInvoiceLoading = false;
   bool get isInvoiceLoading => _isInvoiceLoading;
+  bool _isSubmittingApproval = false;
+  bool get isSubmittingApproval => _isSubmittingApproval;
+  String? _submittingApprovalDecision;
+  String? get submittingApprovalDecision => _submittingApprovalDecision;
 
 
 
@@ -145,6 +149,45 @@ class OrderDetailsController with ChangeNotifier {
       orders = Orders.fromJson(apiResponse.response!.data);
     }
     notifyListeners();
+  }
+
+  /// Submits a customer decision (`approve` | `remove_missing` | `cancel`) for
+  /// an emergency pharmacy reroute approval (`POST /api/v1/customer/order/{id}/approval`).
+  Future<ApiResponseModel> submitOrderApproval({
+    required String orderId,
+    required String decision,
+  }) async {
+    if (_isSubmittingApproval) {
+      return ApiResponseModel.withError('Approval request already in progress');
+    }
+    _isSubmittingApproval = true;
+    _submittingApprovalDecision = decision;
+    notifyListeners();
+
+    try {
+      final ApiResponseModel apiResponse =
+          await orderDetailsServiceInterface.submitOrderApproval(
+        orderId,
+        decision,
+      );
+      final dynamic rawData = apiResponse.response?.data;
+      if (apiResponse.response?.statusCode == 200 && rawData is Map) {
+        final dynamic rawOrder = rawData['order'];
+        if (rawOrder is Map) {
+          orders = Orders.fromJson(
+            rawOrder.map(
+              (dynamic k, dynamic v) =>
+                  MapEntry<String, dynamic>(k.toString(), v),
+            ),
+          );
+        }
+      }
+      return apiResponse;
+    } finally {
+      _isSubmittingApproval = false;
+      _submittingApprovalDecision = null;
+      notifyListeners();
+    }
   }
 
 

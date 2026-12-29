@@ -9,10 +9,12 @@ import 'package:kk_thotix_m3aak/common/basewidget/show_custom_snakbar_widget.dar
 import 'package:kk_thotix_m3aak/features/auth/controllers/auth_controller.dart';
 import 'package:kk_thotix_m3aak/features/home/shimmers/order_details_shimmer.dart';
 import 'package:kk_thotix_m3aak/features/order/controllers/order_controller.dart';
+import 'package:kk_thotix_m3aak/features/order/domain/models/order_model.dart';
 import 'package:kk_thotix_m3aak/features/order_details/controllers/order_details_controller.dart';
 import 'package:kk_thotix_m3aak/features/order_details/widgets/cal_chat_widget.dart';
 import 'package:kk_thotix_m3aak/features/order_details/widgets/cancel_and_support_center_widget.dart';
 import 'package:kk_thotix_m3aak/features/order_details/widgets/delivery_man_review_dialog_widget.dart';
+import 'package:kk_thotix_m3aak/features/order_details/widgets/emergency_reroute_approval_card.dart';
 import 'package:kk_thotix_m3aak/features/order_details/widgets/order_amount_calculation.dart';
 import 'package:kk_thotix_m3aak/features/order_details/widgets/order_details_status_widget.dart';
 import 'package:kk_thotix_m3aak/features/order_details/widgets/order_payment_info_widget.dart';
@@ -50,7 +52,7 @@ class OrderDetailsScreen extends StatefulWidget {
 }
 
 class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
-  void _loadData(BuildContext context) async {
+  Future<void> _loadData(BuildContext context) async {
     if (Provider.of<AuthController>(context, listen: false).isLoggedIn() &&
         !widget.fromTrack) {
       await Provider.of<OrderDetailsController>(Get.context!, listen: false)
@@ -67,6 +69,53 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
               isUpdate: false);
       await Provider.of<OrderDetailsController>(Get.context!, listen: false)
           .getOrderFromOrderId(widget.orderId.toString());
+    }
+  }
+
+  Future<void> _handleRerouteDecision(
+    BuildContext context,
+    OrderDetailsController orderProvider,
+    int orderId,
+    String decision,
+  ) async {
+    final apiResponse = await orderProvider.submitOrderApproval(
+      orderId: orderId.toString(),
+      decision: decision,
+    );
+    if (!context.mounted) return;
+    final dynamic rawData = apiResponse.response?.data;
+    final bool ok = apiResponse.response?.statusCode == 200 &&
+        (rawData is! Map || rawData['status'] != false);
+
+    if (ok) {
+      final String? serverMsg =
+          (rawData is Map && rawData['message'] != null)
+              ? rawData['message'].toString().trim()
+              : null;
+      showCustomSnackBar(
+        (serverMsg != null && serverMsg.isNotEmpty)
+            ? serverMsg
+            : (getTranslated('reroute_decision_submitted', context) ??
+                'Your decision has been recorded'),
+        context,
+        isError: false,
+      );
+      await _loadData(context);
+    } else {
+      final String? serverMsg =
+          (rawData is Map && rawData['message'] != null)
+              ? rawData['message'].toString().trim()
+              : null;
+      final String? errMsg = (serverMsg != null && serverMsg.isNotEmpty)
+          ? serverMsg
+          : apiResponse.error?.toString();
+      showCustomSnackBar(
+        (errMsg != null && errMsg.isNotEmpty)
+            ? errMsg
+            : (getTranslated('reroute_decision_failed', context) ??
+                'Could not process your decision. Please try again.'),
+        context,
+      );
     }
   }
 
@@ -192,6 +241,69 @@ class _OrderDetailsScreenState extends State<OrderDetailsScreen> {
                                           const Padding(
                                             padding: EdgeInsets.fromLTRB(16, 12, 16, 6),
                                             child: OrderDetailsStatusWidget(),
+                                          ),
+
+                                          Builder(
+                                            builder: (BuildContext context) {
+                                              final Orders? currentOrder =
+                                                  orderProvider.orders;
+                                              final Map<String, dynamic>?
+                                                  effectivePayload =
+                                                  currentOrder
+                                                          ?.pendingApprovalPayload ??
+                                                      ((orderProvider
+                                                                  .orderDetails
+                                                                  ?.isNotEmpty ??
+                                                              false)
+                                                          ? orderProvider
+                                                              .orderDetails!
+                                                              .first
+                                                              .order
+                                                              ?.pendingApprovalPayload
+                                                          : null);
+                                              final String statusLower =
+                                                  (currentOrder?.orderStatus ??
+                                                          '')
+                                                      .trim()
+                                                      .toLowerCase();
+                                              final bool showRerouteCard =
+                                                  currentOrder?.id != null &&
+                                                      effectivePayload !=
+                                                          null &&
+                                                      effectivePayload
+                                                          .isNotEmpty &&
+                                                      (statusLower ==
+                                                              'pending' ||
+                                                          statusLower ==
+                                                              'pending_approval');
+                                              if (!showRerouteCard) {
+                                                return const SizedBox.shrink();
+                                              }
+                                              return Padding(
+                                                padding:
+                                                    const EdgeInsets.fromLTRB(
+                                                        16, 6, 16, 6),
+                                                child:
+                                                    EmergencyRerouteApprovalCard(
+                                                  payload:
+                                                      PendingApprovalPayload
+                                                          .fromMap(
+                                                              effectivePayload),
+                                                  isSubmitting: orderProvider
+                                                      .isSubmittingApproval,
+                                                  submittingDecision: orderProvider
+                                                      .submittingApprovalDecision,
+                                                  onDecision:
+                                                      (String decision) =>
+                                                          _handleRerouteDecision(
+                                                    context,
+                                                    orderProvider,
+                                                    currentOrder!.id!,
+                                                    decision,
+                                                  ),
+                                                ),
+                                              );
+                                            },
                                           ),
 
                                           const _DetailsSection(index: 1, child: OrderPaymentInfoWidget()),

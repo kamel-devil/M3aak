@@ -91,6 +91,10 @@ class ZoneController extends ChangeNotifier {
 
   bool _isLoadingZones = false;
   Future<List<ZoneModel>>? _inFlightZonesFuture;
+  bool _isLoadingSubZones = false;
+  String? _subZonesError;
+  final Map<int, List<SubZoneModel>> _subZonesByZone =
+      <int, List<SubZoneModel>>{};
   bool _isSelecting = false;
   bool _isDetecting = false;
   String? _zonesError;
@@ -107,11 +111,24 @@ class ZoneController extends ChangeNotifier {
   int? get zonesCount => _zonesCount ?? (_zones.isNotEmpty ? _zones.length : null);
 
   bool get isLoadingZones => _isLoadingZones;
+  bool get isLoadingSubZones => _isLoadingSubZones;
+  String? get subZonesError => _subZonesError;
   bool get isSelecting => _isSelecting;
   bool get isDetecting => _isDetecting;
   String? get zonesError => _zonesError;
   GpsDetectStatus get gpsStatus => _gpsStatus;
   ZoneDetectResponse? get lastDetectResponse => _lastDetectResponse;
+
+  List<SubZoneModel> subZonesForZone(int zoneId) =>
+      List<SubZoneModel>.unmodifiable(
+        _subZonesByZone[zoneId] ?? const <SubZoneModel>[],
+      );
+
+  List<SubZoneModel> get activeZoneSubZones {
+    final int? zoneId = _selectedZone?.id;
+    if (zoneId == null) return const <SubZoneModel>[];
+    return subZonesForZone(zoneId);
+  }
 
   String? get persistedZoneId =>
       _nonEmpty(sharedPreferences.getString(AppConstants.selectedZoneId));
@@ -299,6 +316,59 @@ class ZoneController extends ChangeNotifier {
       }
     }
     return null;
+  }
+
+  /// Fetches sub-zones for a zone (`GET /api/v1/zones/{id}/sub-zones`) with
+  /// clean error handling and in-memory caching.
+  Future<List<SubZoneModel>> getZoneSubZones(
+    int zoneId, {
+    bool force = false,
+  }) async {
+    if (zoneId <= 0) {
+      return const <SubZoneModel>[];
+    }
+    if (!force && _subZonesByZone.containsKey(zoneId)) {
+      return subZonesForZone(zoneId);
+    }
+
+    _isLoadingSubZones = true;
+    _subZonesError = null;
+    notifyListeners();
+
+    try {
+      final ApiResponseModel apiResponse =
+          await zoneServiceInterface.getZoneSubZones(zoneId);
+      final dynamic rawData = apiResponse.response?.data;
+      if (apiResponse.response?.statusCode == 200 && rawData is Map) {
+        final Map<String, dynamic> map = rawData.map(
+          (dynamic k, dynamic v) => MapEntry<String, dynamic>(k.toString(), v),
+        );
+        final ZoneSubZonesResponse parsed =
+            ZoneSubZonesResponse.fromJson(map);
+        if (parsed.status) {
+          _subZonesByZone[zoneId] = parsed.subZones;
+          if (parsed.zone != null && parsed.zone!.id > 0) {
+            _upsertZoneInList(parsed.zone!);
+          }
+        } else {
+          _subZonesError =
+              map['message']?.toString() ?? 'Failed to load sub-zones';
+        }
+      } else {
+        _subZonesError =
+            apiResponse.error?.toString() ?? 'Failed to load sub-zones';
+      }
+    } catch (e) {
+      _subZonesError = e.toString();
+      if (kDebugMode) {
+        debugPrint('ZoneController.getZoneSubZones error: $e');
+      }
+    } finally {
+      _isLoadingSubZones = false;
+      notifyListeners();
+    }
+
+    return subZonesForZone(zoneId);
   }
 
   /// Detects user's zone via device GPS (`Geolocator`) and `POST /api/v1/zones/detect`.

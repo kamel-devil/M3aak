@@ -17,4 +17,6 @@ abstract class OrderDetailsRepositoryInterface<T> extends RepositoryInterface{
 
   Future<HttpClientResponse> productDownload(String url);
 
+  Future<dynamic> submitOrderApproval(String orderId, String decision);
+
 }

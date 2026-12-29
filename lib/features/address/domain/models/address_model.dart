@@ -15,6 +15,7 @@ class AddressModel {
   bool? isBilling;
   String? guestId;
   String? email;
+  int? subZoneId;
   AddressModel(
       {this.id,
         this.contactPersonName,
@@ -32,6 +33,7 @@ class AddressModel {
         this.isBilling,
         this.guestId,
         this.email,
+        this.subZoneId,
       });
 
   AddressModel.fromJson(Map<String, dynamic> json) {
@@ -50,6 +52,12 @@ class AddressModel {
     longitude = json['longitude'];
     isBilling = json['is_billing']??false;
     email = json['email'];
+    final dynamic rawSubZone = json['sub_zone_id'];
+    subZoneId = rawSubZone is int
+        ? rawSubZone
+        : (rawSubZone is num
+            ? rawSubZone.toInt()
+            : int.tryParse('${rawSubZone ?? ''}'));
   }
 
   Map<String, dynamic> toJson() {
@@ -70,6 +78,9 @@ class AddressModel {
     data['is_billing'] = isBilling;
     data['guest_id'] = guestId;
     data['email'] = email;
+    if (subZoneId != null) {
+      data['sub_zone_id'] = subZoneId;
+    }
     return data;
   }
 }

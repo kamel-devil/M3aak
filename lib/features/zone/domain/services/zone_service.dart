@@ -15,6 +15,10 @@ class ZoneService implements ZoneServiceInterface {
       zoneRepositoryInterface.getZoneDetails(zoneId);
 
   @override
+  Future<ApiResponseModel> getZoneSubZones(int zoneId) =>
+      zoneRepositoryInterface.getZoneSubZones(zoneId);
+
+  @override
   Future<ApiResponseModel> detectZone({
     double? lat,
     double? lng,

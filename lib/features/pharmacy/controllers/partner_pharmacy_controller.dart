@@ -110,10 +110,21 @@ class PartnerPharmacyController extends ChangeNotifier {
     bool force = false,
     bool matchCart = false,
     String? guestId,
+    int? addressId,
+    int? subZoneId,
+    double? lat,
+    double? lng,
     BuildContext? context,
   }) async {
     if (matchCart) {
-      return getCheckoutMatchedPharmacies(guestId: guestId, context: context);
+      return getCheckoutMatchedPharmacies(
+        guestId: guestId,
+        addressId: addressId,
+        subZoneId: subZoneId,
+        lat: lat,
+        lng: lng,
+        context: context,
+      );
     }
     if (!force && _pharmacies.isNotEmpty) {
       return _pharmacies;
@@ -161,6 +172,10 @@ class PartnerPharmacyController extends ChangeNotifier {
   /// `matches_all == true` pharmacies appear first.
   Future<List<PartnerPharmacyModel>> getCheckoutMatchedPharmacies({
     String? guestId,
+    int? addressId,
+    int? subZoneId,
+    double? lat,
+    double? lng,
     BuildContext? context,
   }) async {
     _isLoadingCheckout = true;
@@ -173,6 +188,10 @@ class PartnerPharmacyController extends ChangeNotifier {
           await partnerPharmacyServiceInterface.getPharmacies(
         matchCart: true,
         guestId: resolvedGuestId,
+        addressId: addressId,
+        subZoneId: subZoneId,
+        lat: lat,
+        lng: lng,
       );
 
       final dynamic rawData = apiResponse.response?.data;

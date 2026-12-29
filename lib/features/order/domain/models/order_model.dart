@@ -1,7 +1,101 @@
 
 
+import 'dart:convert';
+
 import 'package:kk_thotix_m3aak/data/model/image_full_url.dart';
 import 'package:kk_thotix_m3aak/features/shop/domain/models/seller_model.dart';
+
+String? _cleanOrderStr(dynamic value) {
+  if (value == null) return null;
+  final String trimmed = value.toString().trim();
+  if (trimmed.isEmpty || trimmed.toLowerCase() == 'null') {
+    return null;
+  }
+  return trimmed;
+}
+
+double? _parseOrderDouble(dynamic value) {
+  if (value == null) return null;
+  if (value is double) return value;
+  if (value is num) return value.toDouble();
+  return double.tryParse(value.toString().trim());
+}
+
+bool _parseOrderBool(dynamic value, {bool fallback = false}) {
+  if (value == null) return fallback;
+  if (value is bool) return value;
+  if (value is num) return value != 0;
+  final String normalized = value.toString().trim().toLowerCase();
+  if (normalized == 'true' || normalized == '1' || normalized == 'yes') {
+    return true;
+  }
+  if (normalized == 'false' || normalized == '0' || normalized == 'no') {
+    return false;
+  }
+  return fallback;
+}
+
+Map<String, dynamic>? _parseOrderPayloadMap(dynamic raw) {
+  if (raw == null) return null;
+  if (raw is Map) {
+    if (raw.isEmpty) return null;
+    return raw.map(
+      (dynamic k, dynamic v) => MapEntry<String, dynamic>(k.toString(), v),
+    );
+  }
+  if (raw is String) {
+    final String trimmed = raw.trim();
+    if (trimmed.isEmpty || !trimmed.startsWith('{')) return null;
+    try {
+      final dynamic decoded = jsonDecode(trimmed);
+      if (decoded is Map && decoded.isNotEmpty) {
+        return decoded.map(
+          (dynamic k, dynamic v) => MapEntry<String, dynamic>(k.toString(), v),
+        );
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+/// Structured view of `Orders.pendingApprovalPayload` for emergency pharmacy rerouting.
+class PendingApprovalPayload {
+  final String? newPharmacyName;
+  final String? newSubZoneName;
+  final double? oldDeliveryFee;
+  final double? newDeliveryFee;
+  final double? feeDelta;
+  final double? priceDelta;
+  final double? totalDelta;
+  final String? estimatedMinutes;
+  final bool codDeltaRequired;
+
+  const PendingApprovalPayload({
+    this.newPharmacyName,
+    this.newSubZoneName,
+    this.oldDeliveryFee,
+    this.newDeliveryFee,
+    this.feeDelta,
+    this.priceDelta,
+    this.totalDelta,
+    this.estimatedMinutes,
+    this.codDeltaRequired = false,
+  });
+
+  factory PendingApprovalPayload.fromMap(Map<String, dynamic> map) {
+    return PendingApprovalPayload(
+      newPharmacyName: _cleanOrderStr(map['new_pharmacy_name']),
+      newSubZoneName: _cleanOrderStr(map['new_sub_zone_name']),
+      oldDeliveryFee: _parseOrderDouble(map['old_delivery_fee']),
+      newDeliveryFee: _parseOrderDouble(map['new_delivery_fee']),
+      feeDelta: _parseOrderDouble(map['fee_delta']),
+      priceDelta: _parseOrderDouble(map['price_delta']),
+      totalDelta: _parseOrderDouble(map['total_delta']),
+      estimatedMinutes: _cleanOrderStr(map['estimated_minutes']),
+      codDeltaRequired: _parseOrderBool(map['cod_delta_required']),
+    );
+  }
+}
 
 class OrderModel {
   int? totalSize;
@@ -78,6 +172,22 @@ class Orders {
   String? bringChangeAmountCurrency;
   double? totalTaxAmount;
   String? taxModel;
+  String? deliveryTier;
+  double? deliverySubsidyAmount;
+  Map<String, dynamic>? pendingApprovalPayload;
+
+  PendingApprovalPayload? get pendingApproval {
+    final Map<String, dynamic>? raw = pendingApprovalPayload;
+    if (raw == null || raw.isEmpty) return null;
+    return PendingApprovalPayload.fromMap(raw);
+  }
+
+  bool get hasPendingRerouteApproval {
+    final String status = (orderStatus ?? '').trim().toLowerCase();
+    return pendingApprovalPayload != null &&
+        pendingApprovalPayload!.isNotEmpty &&
+        (status == 'pending' || status == 'pending_approval');
+  }
 
 
   Orders(
@@ -132,14 +242,17 @@ class Orders {
         this.bringChangeAmountCurrency,
         this.deliverymanAssignedAt,
         this.totalTaxAmount,
-        this.taxModel
+        this.taxModel,
+        this.deliveryTier,
+        this.deliverySubsidyAmount,
+        this.pendingApprovalPayload,
       });
 
   Orders.fromJson(Map<String, dynamic> json) {
     id = json['id'];
     customerId = json['customer_id'];
     if(json['temporary_close'] != null){
-      isGuest = int.parse(json['temporary_close'].toString());
+      isGuest = int.tryParse(json['temporary_close'].toString()) ?? 0;
     }else{
       isGuest = 0;
     }
@@ -151,32 +264,32 @@ class Orders {
     transactionRef = json['transaction_ref'];
     paymentBy = json['payment_by'];
     paymentNote = json['payment_note'];
-    orderAmount = json['order_amount'].toDouble();
+    orderAmount = _parseOrderDouble(json['order_amount']);
     if (json['paid_amount'] != null) {
-      paidAmount = json['paid_amount'].toDouble();
+      paidAmount = _parseOrderDouble(json['paid_amount']) ?? 0;
     }else{
       paidAmount = 0;
     }
-    adminCommission = json['admin_commission'];
+    adminCommission = json['admin_commission']?.toString();
     cause = json['cause'];
     createdAt = json['created_at'];
     updatedAt = json['updated_at'];
-    discountAmount = json['discount_amount'].toDouble();
+    discountAmount = _parseOrderDouble(json['discount_amount']);
     discountType = json['discount_type'];
     couponCode = json['coupon_code'];
     couponDiscountBearer = json['coupon_discount_bearer'];
     shippingMethodId = json['shipping_method_id'];
-    shippingCost = json['shipping_cost'].toDouble();
-    isShippingFree = json['is_shipping_free']??false;
-    orderGroupId = json['order_group_id'];
-    verificationCode = json['verification_code'];
-    verificationStatus = json['verification_status']??false;
+    shippingCost = _parseOrderDouble(json['shipping_cost']);
+    isShippingFree = _parseOrderBool(json['is_shipping_free']);
+    orderGroupId = json['order_group_id']?.toString();
+    verificationCode = json['verification_code']?.toString();
+    verificationStatus = _parseOrderBool(json['verification_status']);
     sellerId = json['seller_id'];
     sellerIs = json['seller_is'];
     shippingAddressData = json['shipping_address_data'] != null ? ShippingAddressData.fromJson(json['shipping_address_data']) : null;
     deliveryManId = json['delivery_man_id'];
     if(json['deliveryman_charge'] != null){
-      deliverymanCharge = double.parse(json['deliveryman_charge'].toString());
+      deliverymanCharge = _parseOrderDouble(json['deliveryman_charge']) ?? 0;
     }else{
       deliverymanCharge = 0;
     }
@@ -187,7 +300,7 @@ class Orders {
     billingAddress = json['billing_address'];
     billingAddressData = json['billing_address_data'] != null ? BillingAddressData.fromJson(json['billing_address_data']) : null;
     orderType = json['order_type'];
-    extraDiscount = json['extra_discount'].toDouble();
+    extraDiscount = _parseOrderDouble(json['extra_discount']);
     extraDiscountType = json['extra_discount_type'];
     freeDeliveryBearer = json['free_delivery_bearer'];
     shippingType = json['shipping_type'];
@@ -195,7 +308,7 @@ class Orders {
     deliveryServiceName = json['delivery_service_name'];
     thirdPartyDeliveryTrackingId = json['third_party_delivery_tracking_id'];
     if(json['order_details_count'] != null){
-      orderDetailsCount = int.parse(json['order_details_count'].toString());
+      orderDetailsCount = int.tryParse(json['order_details_count'].toString()) ?? 0;
     }else{
       orderDetailsCount = 0;
     }
@@ -212,6 +325,10 @@ class Orders {
     bringChangeAmountCurrency = json['bring_change_amount_currency'];
     totalTaxAmount = json['total_tax_amount'] != null ? double.tryParse('${json['total_tax_amount']}') : null;
     taxModel = json['tax_model'];
+    deliveryTier = _cleanOrderStr(json['delivery_tier']);
+    deliverySubsidyAmount = _parseOrderDouble(json['delivery_subsidy_amount']);
+    pendingApprovalPayload =
+        _parseOrderPayloadMap(json['pending_approval_payload']);
   }
 
 }

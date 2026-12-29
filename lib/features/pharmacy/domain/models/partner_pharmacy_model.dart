@@ -34,6 +34,13 @@ int? _parseInt(dynamic value) {
   return int.tryParse(value.toString().trim());
 }
 
+double? _parseDouble(dynamic value) {
+  if (value == null) return null;
+  if (value is double) return value;
+  if (value is num) return value.toDouble();
+  return double.tryParse(value.toString().trim());
+}
+
 bool _parseBool(dynamic value, {bool fallback = false}) {
   if (value == null) return fallback;
   if (value is bool) return value;
@@ -96,6 +103,8 @@ class PartnerPharmacyModel {
   final int id;
   final int? shopId;
   final int? zoneId;
+  final int? subZoneId;
+  final String? subZoneName;
   final String name;
   final String? address;
   final String? phone;
@@ -110,11 +119,26 @@ class PartnerPharmacyModel {
   final int totalItemsCount;
   final int missingItemsCount;
   final List<PharmacyMissingItem> missingItems;
+  final double? estimatedCartSubtotal;
+  final bool hasCustomPrices;
+  final bool hasPrescriptionItems;
+  final bool hasColdChainItems;
+  final String? deliveryTier;
+  final double? deliveryDistanceKm;
+  final double? baseDeliveryFee;
+  final double? deliveryFee;
+  final double? deliveryFeeDelta;
+  final double? deliverySubsidy;
+  final bool freeDeliveryApplied;
+  final double? freeDeliveryMinOrder;
+  final String? estimatedMinutes;
 
   const PartnerPharmacyModel({
     required this.id,
     this.shopId,
     this.zoneId,
+    this.subZoneId,
+    this.subZoneName,
     required this.name,
     this.address,
     this.phone,
@@ -129,6 +153,19 @@ class PartnerPharmacyModel {
     this.totalItemsCount = 0,
     this.missingItemsCount = 0,
     this.missingItems = const <PharmacyMissingItem>[],
+    this.estimatedCartSubtotal,
+    this.hasCustomPrices = false,
+    this.hasPrescriptionItems = false,
+    this.hasColdChainItems = false,
+    this.deliveryTier,
+    this.deliveryDistanceKm,
+    this.baseDeliveryFee,
+    this.deliveryFee,
+    this.deliveryFeeDelta,
+    this.deliverySubsidy,
+    this.freeDeliveryApplied = false,
+    this.freeDeliveryMinOrder,
+    this.estimatedMinutes,
   });
 
   bool get isClosed => temporaryClose || vacationStatus;
@@ -147,6 +184,12 @@ class PartnerPharmacyModel {
 
   bool get isOptIn => inventoryMode == 'opt_in';
   bool get isOptOut => inventoryMode == 'opt_out';
+
+  bool get isFreeLocalDelivery =>
+      freeDeliveryApplied && (deliveryFee != null && deliveryFee == 0);
+
+  bool get hasDeliveryPricingInfo =>
+      deliveryFee != null || freeDeliveryApplied || estimatedMinutes != null;
 
   factory PartnerPharmacyModel.fromJson(Map<String, dynamic> json) {
     final List<PharmacyMissingItem> parsedMissing = <PharmacyMissingItem>[];
@@ -177,6 +220,8 @@ class PartnerPharmacyModel {
       id: _parseInt(json['id']) ?? _parseInt(json['seller_id']) ?? 0,
       shopId: _parseInt(json['shop_id']),
       zoneId: _parseInt(json['zone_id']),
+      subZoneId: _parseInt(json['sub_zone_id']),
+      subZoneName: _cleanStr(json['sub_zone_name']),
       name: _cleanStr(json['name']) ?? '',
       address: _cleanStr(json['address']),
       phone: _cleanStr(json['phone']) ?? _cleanStr(json['contact']),
@@ -191,6 +236,19 @@ class PartnerPharmacyModel {
       totalItemsCount: parsedTotalCount,
       missingItemsCount: parsedMissingCount,
       missingItems: parsedMissing,
+      estimatedCartSubtotal: _parseDouble(json['estimated_cart_subtotal']),
+      hasCustomPrices: _parseBool(json['has_custom_prices']),
+      hasPrescriptionItems: _parseBool(json['has_prescription_items']),
+      hasColdChainItems: _parseBool(json['has_cold_chain_items']),
+      deliveryTier: _cleanStr(json['delivery_tier']),
+      deliveryDistanceKm: _parseDouble(json['delivery_distance_km']),
+      baseDeliveryFee: _parseDouble(json['base_delivery_fee']),
+      deliveryFee: _parseDouble(json['delivery_fee']),
+      deliveryFeeDelta: _parseDouble(json['delivery_fee_delta']),
+      deliverySubsidy: _parseDouble(json['delivery_subsidy']),
+      freeDeliveryApplied: _parseBool(json['free_delivery_applied']),
+      freeDeliveryMinOrder: _parseDouble(json['free_delivery_min_order']),
+      estimatedMinutes: _cleanStr(json['estimated_minutes']),
     );
   }
 
@@ -198,6 +256,8 @@ class PartnerPharmacyModel {
         'id': id,
         'shop_id': shopId,
         'zone_id': zoneId,
+        'sub_zone_id': subZoneId,
+        'sub_zone_name': subZoneName,
         'name': name,
         'address': address,
         'phone': phone,
@@ -213,6 +273,19 @@ class PartnerPharmacyModel {
         'missing_items_count': missingItemsCount,
         'missing_items':
             missingItems.map((PharmacyMissingItem e) => e.toJson()).toList(),
+        'estimated_cart_subtotal': estimatedCartSubtotal,
+        'has_custom_prices': hasCustomPrices,
+        'has_prescription_items': hasPrescriptionItems,
+        'has_cold_chain_items': hasColdChainItems,
+        'delivery_tier': deliveryTier,
+        'delivery_distance_km': deliveryDistanceKm,
+        'base_delivery_fee': baseDeliveryFee,
+        'delivery_fee': deliveryFee,
+        'delivery_fee_delta': deliveryFeeDelta,
+        'delivery_subsidy': deliverySubsidy,
+        'free_delivery_applied': freeDeliveryApplied,
+        'free_delivery_min_order': freeDeliveryMinOrder,
+        'estimated_minutes': estimatedMinutes,
       };
 }
 

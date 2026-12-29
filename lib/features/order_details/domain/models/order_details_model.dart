@@ -1,4 +1,6 @@
 
+import 'dart:convert';
+
 import 'package:kk_thotix_m3aak/data/model/image_full_url.dart';
 import 'package:kk_thotix_m3aak/features/product/domain/models/product_model.dart';
 import 'package:kk_thotix_m3aak/features/product_details/domain/models/product_details_model.dart';
@@ -219,20 +221,54 @@ class Order {
   String? status;
   DeliveryManReview? deliveryManReview;
   double? referAndEarnDiscount;
+  String? deliveryTier;
+  double? deliverySubsidyAmount;
+  Map<String, dynamic>? pendingApprovalPayload;
 
-  Order({this.isShippingFree, this.sellerIs, this.status, this.deliveryManReview, this.referAndEarnDiscount});
+  Order({
+    this.isShippingFree,
+    this.sellerIs,
+    this.status,
+    this.deliveryManReview,
+    this.referAndEarnDiscount,
+    this.deliveryTier,
+    this.deliverySubsidyAmount,
+    this.pendingApprovalPayload,
+  });
 
   Order.fromJson(Map<String, dynamic> json) {
     try{
       isShippingFree = int.parse(json['is_shipping_free'].toString());
     }catch(e){
-      isShippingFree = json['is_shipping_free']?1:0;
+      isShippingFree = (json['is_shipping_free'] == true) ? 1 : 0;
     }
     sellerIs = json['seller_is'];
     status = json['order_status'];
     deliveryManReview = json['delivery_man_review'] != null
         ? DeliveryManReview.fromJson(json['delivery_man_review']) : null;
-    referAndEarnDiscount =  double.tryParse(json['refer_and_earn_discount'].toString());
+    referAndEarnDiscount = double.tryParse(json['refer_and_earn_discount'].toString());
+    final dynamic rawTier = json['delivery_tier'];
+    deliveryTier = (rawTier != null && rawTier.toString().trim().isNotEmpty && rawTier.toString().trim().toLowerCase() != 'null')
+        ? rawTier.toString().trim()
+        : null;
+    deliverySubsidyAmount = json['delivery_subsidy_amount'] != null
+        ? double.tryParse('${json['delivery_subsidy_amount']}')
+        : null;
+    final dynamic rawPayload = json['pending_approval_payload'];
+    if (rawPayload is Map && rawPayload.isNotEmpty) {
+      pendingApprovalPayload = rawPayload.map(
+        (dynamic k, dynamic v) => MapEntry<String, dynamic>(k.toString(), v),
+      );
+    } else if (rawPayload is String && rawPayload.trim().startsWith('{')) {
+      try {
+        final dynamic decoded = jsonDecode(rawPayload.trim());
+        if (decoded is Map && decoded.isNotEmpty) {
+          pendingApprovalPayload = decoded.map(
+            (dynamic k, dynamic v) => MapEntry<String, dynamic>(k.toString(), v),
+          );
+        }
+      } catch (_) {}
+    }
   }
 
 

@@ -47,6 +47,13 @@ class OrderAmountCalculation extends StatelessWidget {
         if (!pos)
           CheckoutSummaryRow(label: getTranslated('shipping_fee', context) ?? '',
               value: PriceConverter.convertPrice(context, shippingCost)),
+        if (!pos && (order.deliverySubsidyAmount ?? 0) > 0)
+          CheckoutSummaryRow(
+            label: getTranslated('delivery_subsidy', context) ??
+                'M3aak delivery subsidy',
+            value: '− ${PriceConverter.convertPrice(context, order.deliverySubsidyAmount)}',
+            valueColor: AppPalette.success,
+          ),
         CheckoutSummaryRow(label: getTranslated('discount', context) ?? '', value: minus(discount), valueColor: saving(discount)),
         if (pos)
           CheckoutSummaryRow(label: getTranslated('extra_discount', context) ?? '',

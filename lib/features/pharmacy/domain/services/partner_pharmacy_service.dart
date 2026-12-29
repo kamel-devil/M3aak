@@ -13,10 +13,18 @@ class PartnerPharmacyService implements PartnerPharmacyServiceInterface {
   Future<ApiResponseModel> getPharmacies({
     bool matchCart = false,
     String? guestId,
+    int? addressId,
+    int? subZoneId,
+    double? lat,
+    double? lng,
   }) {
     return partnerPharmacyRepositoryInterface.getPharmacies(
       matchCart: matchCart,
       guestId: guestId,
+      addressId: addressId,
+      subZoneId: subZoneId,
+      lat: lat,
+      lng: lng,
     );
   }
 }

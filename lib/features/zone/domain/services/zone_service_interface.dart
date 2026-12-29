@@ -5,6 +5,8 @@ abstract class ZoneServiceInterface {
 
   Future<ApiResponseModel> getZoneDetails(int zoneId);
 
+  Future<ApiResponseModel> getZoneSubZones(int zoneId);
+
   Future<ApiResponseModel> detectZone({
     double? lat,
     double? lng,

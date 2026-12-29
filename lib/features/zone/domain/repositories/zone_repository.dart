@@ -33,6 +33,20 @@ class ZoneRepository implements ZoneRepositoryInterface {
   }
 
   @override
+  Future<ApiResponseModel> getZoneSubZones(int zoneId) async {
+    try {
+      final Response<dynamic> response =
+          await dioClient.get(AppConstants.zoneSubZonesUri(zoneId));
+      return ApiResponseModel.withSuccess(response);
+    } catch (e) {
+      return ApiResponseModel.withError(
+        ApiErrorHandler.getMessage(e),
+        responseValue: e is DioException ? e.response : null,
+      );
+    }
+  }
+
+  @override
   Future<ApiResponseModel> detectZone({
     double? lat,
     double? lng,

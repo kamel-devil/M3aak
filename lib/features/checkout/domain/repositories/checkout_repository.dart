@@ -44,6 +44,8 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
         'password': password,
         'bring_change_amount': cashChangeAmount,
         'current_currency_code': currentCurrencyCode,
+        'idempotency_key':
+            'cod_${DateTime.now().microsecondsSinceEpoch}_${pharmacyId ?? 0}',
         if (pharmacyId != null && pharmacyId > 0) 'pharmacy_id': pharmacyId,
       };
 
@@ -126,6 +128,8 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
             : '1',
         'is_check_create_account': isCheckAccount.toString(),
         'password': password ?? '',
+        'idempotency_key':
+            'off_${DateTime.now().microsecondsSinceEpoch}_${pharmacyId ?? 0}',
         if (pharmacyId != null && pharmacyId > 0)
           'pharmacy_id': pharmacyId.toString(),
       });
@@ -174,8 +178,10 @@ class CheckoutRepository implements CheckoutRepositoryInterface {
     try {
       final String pharmacyQuery =
           (pharmacyId != null && pharmacyId > 0) ? '&pharmacy_id=$pharmacyId' : '';
+      final String idemKey =
+          'wal_${DateTime.now().microsecondsSinceEpoch}_${pharmacyId ?? 0}';
       final response = await dioClient!.get(
-        '${AppConstants.walletPayment}?address_id=$addressID&coupon_code=$couponCode&coupon_discount=$couponDiscountAmount&billing_address_id=$billingAddressId&order_note=$orderNote&guest_id=${Provider.of<AuthController>(Get.context!, listen: false).getGuestToken()}&is_guest=${Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn() ? 0 : 1}&is_check_create_account=$isCheckAccount&password=$password$pharmacyQuery',
+        '${AppConstants.walletPayment}?address_id=$addressID&coupon_code=$couponCode&coupon_discount=$couponDiscountAmount&billing_address_id=$billingAddressId&order_note=$orderNote&guest_id=${Provider.of<AuthController>(Get.context!, listen: false).getGuestToken()}&is_guest=${Provider.of<AuthController>(Get.context!, listen: false).isLoggedIn() ? 0 : 1}&is_check_create_account=$isCheckAccount&password=$password$pharmacyQuery&idempotency_key=$idemKey',
       );
       return ApiResponseModel.withSuccess(response);
     } catch (e) {

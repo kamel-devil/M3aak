@@ -11,6 +11,7 @@ import 'package:kk_thotix_m3aak/features/checkout/widgets/checkout_condition_che
 import 'package:kk_thotix_m3aak/features/checkout/widgets/checkout_pharmacy_selector_widget.dart';
 import 'package:kk_thotix_m3aak/features/checkout/widgets/payment_method_bottom_sheet_widget.dart';
 import 'package:kk_thotix_m3aak/features/pharmacy/controllers/partner_pharmacy_controller.dart';
+import 'package:kk_thotix_m3aak/features/pharmacy/domain/models/partner_pharmacy_model.dart';
 import 'package:kk_thotix_m3aak/features/profile/controllers/profile_contrroller.dart';
 import 'package:kk_thotix_m3aak/features/shipping/controllers/shipping_controller.dart';
 import 'package:kk_thotix_m3aak/helper/cart_healper.dart';
@@ -53,6 +54,41 @@ class CheckoutScreen extends StatefulWidget {
   const CheckoutScreen({super.key, required this.cartList, this.fromProductDetails = false,
     required this.discount, required this.tax, required this.totalOrderAmount, required this.shippingFee,
     this.sellerId, this.onlyDigital = false, required this.quantity, required this.hasPhysical});
+
+  /// Resolves live checkout shipping fee and item subtotal from the currently
+  /// selected (or best full-match) partner pharmacy so the Order Summary and
+  /// Confirm Order button always match the dynamic Sub-Zone delivery fee
+  /// (15/25/30/0 EGP) and any valid cosmetics custom prices immediately.
+  static ({double shippingFee, double orderSubtotal, bool freeDeliveryApplied})
+      resolveEffectivePricing({
+    required double fallbackShippingFee,
+    required double fallbackOrderSubtotal,
+    required double fallbackDiscount,
+    required bool onlyDigital,
+    PartnerPharmacyModel? activePharmacy,
+  }) {
+    if (onlyDigital || activePharmacy == null) {
+      return (
+        shippingFee: fallbackShippingFee,
+        orderSubtotal: fallbackOrderSubtotal,
+        freeDeliveryApplied: fallbackShippingFee <= 0,
+      );
+    }
+
+    final double resolvedShipping = activePharmacy.deliveryFee ?? fallbackShippingFee;
+    final bool hasCustomSubtotal = activePharmacy.hasCustomPrices &&
+        activePharmacy.estimatedCartSubtotal != null &&
+        activePharmacy.estimatedCartSubtotal! > 0;
+    final double resolvedSubtotal = hasCustomSubtotal
+        ? (activePharmacy.estimatedCartSubtotal! + fallbackDiscount)
+        : fallbackOrderSubtotal;
+
+    return (
+      shippingFee: resolvedShipping,
+      orderSubtotal: resolvedSubtotal,
+      freeDeliveryApplied: activePharmacy.freeDeliveryApplied || resolvedShipping <= 0,
+    );
+  }
 
 
   @override
@@ -209,182 +245,192 @@ class CheckoutScreenState extends State<CheckoutScreen> {
                     builder: (context, cartProvider,_) {
                       return Consumer<ProfileController>(
                         builder: (context, profileProvider,_) {
-                          final double payable = _order + widget.shippingFee - widget.discount
-                              - (orderProvider.referralAmount?.amount ?? 0) - (couponProvider.discount ?? 0) + _tax;
-                          final String? supportPhone =
-                              WhatsAppSupportButton.resolveEffectivePhone(
-                            zoneController:
-                                Provider.of<ZoneController>(context),
-                            fallbackCompanyPhone: Provider.of<SplashController>(
-                                    context,
-                                    listen: false)
-                                .configModel
-                                ?.companyPhone,
-                          );
-                          return orderProvider.isLoading ? const Row(
-                            mainAxisAlignment: MainAxisAlignment.center, children: [
-                              SizedBox(width: 30,height: 30,child: CircularProgressIndicator())]) :
+                          return Consumer<PartnerPharmacyController>(
+                            builder: (context, pharmacyProvider, _) {
+                              final PartnerPharmacyModel? activePharmacy =
+                                  pharmacyProvider.selectedPharmacy ??
+                                      pharmacyProvider.firstAvailableFullMatch;
+                              final effectivePricing =
+                                  CheckoutScreen.resolveEffectivePricing(
+                                fallbackShippingFee: widget.shippingFee,
+                                fallbackOrderSubtotal: _order,
+                                fallbackDiscount: widget.discount,
+                                onlyDigital: widget.onlyDigital,
+                                activePharmacy: activePharmacy,
+                              );
+                              final double effectiveShippingFee =
+                                  effectivePricing.shippingFee;
+                              final double effectiveOrder =
+                                  effectivePricing.orderSubtotal;
+                              final double payable = effectiveOrder + effectiveShippingFee - widget.discount
+                                  - (orderProvider.referralAmount?.amount ?? 0) - (couponProvider.discount ?? 0) + _tax;
+                              final String? supportPhone =
+                                  WhatsAppSupportButton.resolveEffectivePhone(
+                                zoneController:
+                                    Provider.of<ZoneController>(context),
+                                fallbackCompanyPhone: Provider.of<SplashController>(
+                                        context,
+                                        listen: false)
+                                    .configModel
+                                    ?.companyPhone,
+                              );
+                              return orderProvider.isLoading ? const Row(
+                                mainAxisAlignment: MainAxisAlignment.center, children: [
+                                  SizedBox(width: 30,height: 30,child: CircularProgressIndicator())]) :
 
-                          SafeArea(
-                            top: false,
-                            child: Container(
-                              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context).cardColor.withValues(alpha: .96),
-                                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-                                border: Border(top: BorderSide(color: AppPalette.glassBorder(context))),
-                                boxShadow: [BoxShadow(color: AppPalette.primaryDeep.withValues(alpha: .10), blurRadius: 30, offset: const Offset(0, -10))],
-                              ),
-                              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                                const CheckoutConditionCheckBox(),
-                                const SizedBox(height: 10),
-                                Row(children: [
-                                  if ((supportPhone ?? '').isNotEmpty) ...[
-                                    WhatsAppSupportButton(
-                                      compact: true,
-                                      phoneNumber: supportPhone,
-                                      orderDetails: 'السلام عليكم\n\n🛒 تفاصيل الطلب:\n━━━━━━━━━━━━━━━━\n📌 عدد المنتجات: ${widget.quantity}\n💰 الإجمالي: ${PriceConverter.convertPrice(context, payable)}\n📍 الشحن: ${PriceConverter.convertPrice(context, widget.shippingFee)}\n\nأتمنى إتمام الطلب بنجاح',
-                                    ),
-                                    const SizedBox(width: 10),
-                                  ],
-                                Expanded(child: _ConfirmButton(total: payable, onTap: (orderProvider.isLoading || !orderProvider.isAcceptTerms) ? null : () async {
-                                  if(orderProvider.addressIndex == null && widget.hasPhysical) {
-                                    RouterHelper.getSavedAddressListRoute(fromGuest: !Provider.of<AuthController>(context, listen: false).isLoggedIn());
-                                    showCustomSnackBar(getTranslated('select_a_shipping_address', context), context, isToaster: true);
-                                  } else if((orderProvider.billingAddressIndex == null && !widget.hasPhysical &&  !_billingAddress)) {
-                                    showCustomSnackBar(getTranslated('you_cant_place_order_of_digital_product_without_billing_address', context), context, isToaster: true);
-                                  }
-                                  // else if((orderProvider.billingAddressIndex == null && !widget.hasPhysical && !orderProvider.sameAsBilling && _billingAddress) || (orderProvider.billingAddressIndex == null && _billingAddress && !orderProvider.sameAsBilling)){
-                                  //   RouterHelper.getSavedBillingAddressListRoute(fromGuest: !Provider.of<AuthController>(context, listen: false).isLoggedIn());
-                                  //   showCustomSnackBar(getTranslated('select_a_billing_address', context), context, isToaster: true);
-                                  // }
-                                  else {
-                                    if(!orderProvider.isCheckCreateAccount || (orderProvider.isCheckCreateAccount && (passwordFormKey.currentState?.validate() ?? false))) {
-                                      String orderNote = orderProvider.orderNoteController.text.trim();
-                                      String couponCode = couponProvider.discount != null && couponProvider.discount != 0? couponProvider.couponCode : '';
-                                      String couponCodeAmount = couponProvider.discount != null && couponProvider.discount != 0?
-                                      couponProvider.discount.toString() : '0';
-
-
-                                      final addresses =
-                                          locationProvider.addressList ?? const [];
-                                      final int? shipIdx =
-                                          orderProvider.addressIndex;
-                                      final int? billIdx =
-                                          orderProvider.billingAddressIndex;
-
-                                      if (widget.hasPhysical &&
-                                          (shipIdx == null ||
-                                              shipIdx < 0 ||
-                                              shipIdx >= addresses.length)) {
-                                        showCustomSnackBar(
-                                            getTranslated(
-                                                'select_a_shipping_address',
-                                                context),
-                                            context,
-                                            isToaster: true);
-                                        return;
-                                      }
-
-                                      String addressId = (shipIdx != null &&
-                                              shipIdx >= 0 &&
-                                              shipIdx < addresses.length)
-                                          ? addresses[shipIdx].id.toString()
-                                          : '';
-
-                                      String billingAddressId = (_billingAddress)
-                                          ? (!orderProvider.sameAsBilling &&
-                                                  billIdx != null &&
-                                                  billIdx >= 0 &&
-                                                  billIdx < addresses.length)
-                                              ? addresses[billIdx].id.toString()
-                                              : addressId
-                                          : '';
-
-
-
-                                      final int? selectedPharmacyId =
-                                          _resolveSelectedPharmacyId(context);
-
-                                      if(orderProvider.paymentMethodIndex != -1) {
-                                        orderProvider.digitalPaymentPlaceOrder(
-                                            orderNote: orderNote,
-                                            customerId: Provider.of<AuthController>(context, listen: false).isLoggedIn() ?
-                                            profileProvider.userInfoModel?.id.toString() : Provider.of<AuthController>(context, listen: false).getGuestToken(),
-                                            addressId: addressId,
-                                            billingAddressId: billingAddressId,
-                                            couponCode: couponCode,
-                                            couponDiscount: couponCodeAmount,
-                                            paymentMethod: orderProvider.selectedDigitalPaymentMethodName,
-                                            pharmacyId: selectedPharmacyId);
-
-                                      } else if (orderProvider.isCODChecked && !widget.onlyDigital){
-                                        orderProvider.placeOrder(callback: _callback,
-                                            addressID : addressId,
-                                            couponCode : couponCode,
-                                            couponAmount : couponCodeAmount,
-                                            billingAddressId : billingAddressId,
-                                            orderNote : orderNote,
-                                            pharmacyId: selectedPharmacyId);
-                                      }
-
-                                      else if(orderProvider.isOfflineChecked && _selectedOfflineMethodHasNoInputs(orderProvider)){
-                                        // The admin set this method up without customer inputs
-                                        // (e.g. pay the courier on delivery): choosing it is enough.
-                                        orderProvider.placeOrder(callback: _callback,
-                                            addressID : addressId,
-                                            couponCode : couponCode,
-                                            couponAmount : couponCodeAmount,
-                                            billingAddressId : billingAddressId,
-                                            orderNote : orderNote,
-                                            isfOffline: true,
-                                            pharmacyId: selectedPharmacyId);
-                                      }
-
-                                      else if(orderProvider.isOfflineChecked){
-                                        // Navigator.of(context).push(MaterialPageRoute(builder: (_)=> OfflinePaymentScreen(payableAmount: _order + widget.shippingFee - widget.discount - (_referralDiscount ?? 0) - _couponDiscount! + _tax, callback: _callback)));
-                                        RouterHelper.getOfflinePaymentScreen(payableAmount: (_order + widget.shippingFee - widget.discount - (_referralDiscount ?? 0) - _couponDiscount! + _tax), callback: _callback);
-                                      }
-
-                                      else if(orderProvider.isWalletChecked) {
-                                        final double currentBalance = profileProvider.balance ?? 0;
-                                        final double finalAmount = _order + widget.shippingFee - widget.discount - (_referralDiscount ?? 0) - (_couponDiscount ?? 0) + _tax;
-                                        showAnimatedDialog(context, WalletPaymentWidget(
-                                            currentBalance: currentBalance,
-                                            orderAmount: finalAmount,
-                                            onTap: (){
-                                              if (orderProvider.isLoading) return;
-                                              if(currentBalance < finalAmount){
-                                                showCustomSnackBar(getTranslated('insufficient_balance', context), context, isToaster: true);
-                                              }else{
-                                                Navigator.pop(context);
-                                                orderProvider.placeOrder(callback: _callback,wallet: true,
-                                                    addressID : addressId,
-                                                    couponCode : couponCode,
-                                                    couponAmount : couponCodeAmount,
-                                                    billingAddressId : billingAddressId,
-                                                    orderNote : orderNote,
-                                                    pharmacyId: selectedPharmacyId);
-                                              }
-                                            }), dismissible: false, willFlip: true);
+                              SafeArea(
+                                top: false,
+                                child: Container(
+                                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context).cardColor.withValues(alpha: .96),
+                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+                                    border: Border(top: BorderSide(color: AppPalette.glassBorder(context))),
+                                    boxShadow: [BoxShadow(color: AppPalette.primaryDeep.withValues(alpha: .10), blurRadius: 30, offset: const Offset(0, -10))],
+                                  ),
+                                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                    const CheckoutConditionCheckBox(),
+                                    const SizedBox(height: 10),
+                                    Row(children: [
+                                      if ((supportPhone ?? '').isNotEmpty) ...[
+                                        WhatsAppSupportButton(
+                                          compact: true,
+                                          phoneNumber: supportPhone,
+                                          orderDetails: 'السلام عليكم\n\n🛒 تفاصيل الطلب:\n━━━━━━━━━━━━━━━━\n📌 عدد المنتجات: ${widget.quantity}\n💰 الإجمالي: ${PriceConverter.convertPrice(context, payable)}\n📍 الشحن: ${PriceConverter.convertPrice(context, effectiveShippingFee)}\n\nأتمنى إتمام الطلب بنجاح',
+                                        ),
+                                        const SizedBox(width: 10),
+                                      ],
+                                    Expanded(child: _ConfirmButton(total: payable, onTap: (orderProvider.isLoading || !orderProvider.isAcceptTerms) ? null : () async {
+                                      if(orderProvider.addressIndex == null && widget.hasPhysical) {
+                                        RouterHelper.getSavedAddressListRoute(fromGuest: !Provider.of<AuthController>(context, listen: false).isLoggedIn());
+                                        showCustomSnackBar(getTranslated('select_a_shipping_address', context), context, isToaster: true);
+                                      } else if((orderProvider.billingAddressIndex == null && !widget.hasPhysical &&  !_billingAddress)) {
+                                        showCustomSnackBar(getTranslated('you_cant_place_order_of_digital_product_without_billing_address', context), context, isToaster: true);
                                       }
                                       else {
-                                        showModalBottomSheet(
-                                          context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
-                                          builder: (c) {
-                                            return PaymentMethodBottomSheetWidget(onlyDigital: widget.onlyDigital);
-                                          },
-                                        );
+                                        if(!orderProvider.isCheckCreateAccount || (orderProvider.isCheckCreateAccount && (passwordFormKey.currentState?.validate() ?? false))) {
+                                          String orderNote = orderProvider.orderNoteController.text.trim();
+                                          String couponCode = couponProvider.discount != null && couponProvider.discount != 0? couponProvider.couponCode : '';
+                                          String couponCodeAmount = couponProvider.discount != null && couponProvider.discount != 0?
+                                          couponProvider.discount.toString() : '0';
+
+
+                                          final addresses =
+                                              locationProvider.addressList ?? const [];
+                                          final int? shipIdx =
+                                              orderProvider.addressIndex;
+                                          final int? billIdx =
+                                              orderProvider.billingAddressIndex;
+
+                                          if (widget.hasPhysical &&
+                                              (shipIdx == null ||
+                                                  shipIdx < 0 ||
+                                                  shipIdx >= addresses.length)) {
+                                            showCustomSnackBar(
+                                                getTranslated(
+                                                    'select_a_shipping_address',
+                                                    context),
+                                                context,
+                                                isToaster: true);
+                                            return;
+                                          }
+
+                                          String addressId = (shipIdx != null &&
+                                                  shipIdx >= 0 &&
+                                                  shipIdx < addresses.length)
+                                              ? addresses[shipIdx].id.toString()
+                                              : '';
+
+                                          String billingAddressId = (_billingAddress)
+                                              ? (!orderProvider.sameAsBilling &&
+                                                      billIdx != null &&
+                                                      billIdx >= 0 &&
+                                                      billIdx < addresses.length)
+                                                  ? addresses[billIdx].id.toString()
+                                                  : addressId
+                                              : '';
+
+
+
+                                          final int? selectedPharmacyId =
+                                              _resolveSelectedPharmacyId(context);
+
+                                          if(orderProvider.paymentMethodIndex != -1) {
+                                            orderProvider.digitalPaymentPlaceOrder(
+                                                orderNote: orderNote,
+                                                customerId: Provider.of<AuthController>(context, listen: false).isLoggedIn() ?
+                                                profileProvider.userInfoModel?.id.toString() : Provider.of<AuthController>(context, listen: false).getGuestToken(),
+                                                addressId: addressId,
+                                                billingAddressId: billingAddressId,
+                                                couponCode: couponCode,
+                                                couponDiscount: couponCodeAmount,
+                                                paymentMethod: orderProvider.selectedDigitalPaymentMethodName,
+                                                pharmacyId: selectedPharmacyId);
+
+                                          } else if (orderProvider.isCODChecked && !widget.onlyDigital){
+                                            orderProvider.placeOrder(callback: _callback,
+                                                addressID : addressId,
+                                                couponCode : couponCode,
+                                                couponAmount : couponCodeAmount,
+                                                billingAddressId : billingAddressId,
+                                                orderNote : orderNote,
+                                                pharmacyId: selectedPharmacyId);
+                                          }
+
+                                          else if(orderProvider.isOfflineChecked && _selectedOfflineMethodHasNoInputs(orderProvider)){
+                                            orderProvider.placeOrder(callback: _callback,
+                                                addressID : addressId,
+                                                couponCode : couponCode,
+                                                couponAmount : couponCodeAmount,
+                                                billingAddressId : billingAddressId,
+                                                orderNote : orderNote,
+                                                isfOffline: true,
+                                                pharmacyId: selectedPharmacyId);
+                                          }
+
+                                          else if(orderProvider.isOfflineChecked){
+                                            RouterHelper.getOfflinePaymentScreen(payableAmount: payable, callback: _callback);
+                                          }
+
+                                          else if(orderProvider.isWalletChecked) {
+                                            final double currentBalance = profileProvider.balance ?? 0;
+                                            final double finalAmount = payable;
+                                            showAnimatedDialog(context, WalletPaymentWidget(
+                                                currentBalance: currentBalance,
+                                                orderAmount: finalAmount,
+                                                onTap: (){
+                                                  if (orderProvider.isLoading) return;
+                                                  if(currentBalance < finalAmount){
+                                                    showCustomSnackBar(getTranslated('insufficient_balance', context), context, isToaster: true);
+                                                  }else{
+                                                    Navigator.pop(context);
+                                                    orderProvider.placeOrder(callback: _callback,wallet: true,
+                                                        addressID : addressId,
+                                                        couponCode : couponCode,
+                                                        couponAmount : couponCodeAmount,
+                                                        billingAddressId : billingAddressId,
+                                                        orderNote : orderNote,
+                                                        pharmacyId: selectedPharmacyId);
+                                                  }
+                                                }), dismissible: false, willFlip: true);
+                                          }
+                                          else {
+                                            showModalBottomSheet(
+                                              context: context, isScrollControlled: true, backgroundColor: Colors.transparent,
+                                              builder: (c) {
+                                                return PaymentMethodBottomSheetWidget(onlyDigital: widget.onlyDigital);
+                                              },
+                                            );
+                                          }
+                                        }
                                       }
-                                    }
-                                  }
-                                },
-                                )),
-                                ]),
-                              ]),
-                            ));
-
-
+                                    },
+                                    )),
+                                    ]),
+                                  ]),
+                                ));
+                            },
+                          );
                         }
                       );
                     }
@@ -414,8 +460,22 @@ class CheckoutScreenState extends State<CheckoutScreen> {
           }
           _couponDiscount = Provider.of<CouponController>(context).discount ?? 0;
           _referralDiscount = orderProvider.referralAmount?.amount ?? 0;
+          final PartnerPharmacyController pharmacyController =
+              Provider.of<PartnerPharmacyController>(context);
+          final PartnerPharmacyModel? activePharmacy =
+              pharmacyController.selectedPharmacy ??
+                  pharmacyController.firstAvailableFullMatch;
+          final effectivePricing = CheckoutScreen.resolveEffectivePricing(
+            fallbackShippingFee: widget.shippingFee,
+            fallbackOrderSubtotal: _order,
+            fallbackDiscount: widget.discount,
+            onlyDigital: widget.onlyDigital,
+            activePharmacy: activePharmacy,
+          );
+          final double effectiveShippingFee = effectivePricing.shippingFee;
+          final double effectiveOrder = effectivePricing.orderSubtotal;
           final bool taxIncluded = splashController.configModel?.systemTaxIncludeStatus == 1;
-          final double total = _order + widget.shippingFee - (_referralDiscount ?? 0) - widget.discount - _couponDiscount! + _tax;
+          final double total = effectiveOrder + effectiveShippingFee - (_referralDiscount ?? 0) - widget.discount - _couponDiscount! + _tax;
           final Color? textColor = Theme.of(context).textTheme.bodyLarge?.color;
           final thumbs = widget.cartList.where((c) => (c.thumbnailFullUrl?.path ?? '').isNotEmpty).toList();
           final String instructions = splashController.configModel?.orderInstructions ?? '';
@@ -502,11 +562,14 @@ class CheckoutScreenState extends State<CheckoutScreen> {
 
                   CheckoutSummaryRow(
                     label: getTranslated('sub_total', context) ?? '',
-                    value: PriceConverter.convertPrice(context, _order),
+                    value: PriceConverter.convertPrice(context, effectiveOrder),
                   ),
                   CheckoutSummaryRow(
                     label: getTranslated('shipping_fee', context) ?? '',
-                    value: PriceConverter.convertPrice(context, widget.shippingFee),
+                    value: effectiveShippingFee <= 0
+                        ? (getTranslated('free', context) ?? PriceConverter.convertPrice(context, 0))
+                        : PriceConverter.convertPrice(context, effectiveShippingFee),
+                    valueColor: effectiveShippingFee <= 0 ? AppPalette.success : null,
                   ),
                   CheckoutSummaryRow(
                     label: getTranslated('discount', context) ?? '',

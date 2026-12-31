@@ -77,6 +77,7 @@ class CheckoutController with ChangeNotifier {
       bool isfOffline = false,
       bool wallet = false,
       int? pharmacyId}) async {
+    if (_isLoading) return;
     inputValueList = [];
     for (int fieldIndex = 0;
         fieldIndex < inputFieldControllerList.length;
